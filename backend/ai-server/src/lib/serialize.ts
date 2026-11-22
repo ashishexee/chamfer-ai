@@ -1,4 +1,5 @@
 import type { ModelSource } from '../services/db';
+import type { ArtifactReceipts, StorageBackend } from '../services/artifacts';
 
 /** Serialize a `saved_models` row into the camelCase shape the client uses. */
 export function toIteration(row: Record<string, any>) {
@@ -13,6 +14,8 @@ export function toIteration(row: Record<string, any>) {
     restoredFrom: (row.restored_from || null) as string | null,
     uploadStatus: row.upload_status as 'pending' | 'complete' | 'failed',
     uploadError: (row.upload_error || null) as string | null,
+    storageBackend: (row.storage_backend || '0g') as StorageBackend,
+    artifacts: (row.artifacts || null) as ArtifactReceipts | null,
     rootHashes: {
       code: row.root_hash_code || undefined,
       stl: row.root_hash_stl || undefined,

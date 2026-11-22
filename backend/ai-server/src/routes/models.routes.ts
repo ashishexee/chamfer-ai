@@ -15,44 +15,33 @@ import {
   rewindToVersion,
   type ModelSource,
 } from '../services/db';
-import { uploadTo0G, fetchFrom0G } from '../services/zgStorage';
+import { fetchFrom0G } from '../services/zgStorage';
+import {
+  ARTIFACT_FILES,
+  ARTIFACT_KINDS,
+  artifactKey,
+  buildArtifactInputs,
+  isArtifactKind,
+  type ArtifactKind,
+  type ArtifactReceipts,
+} from '../services/artifacts';
+import { getArtifactStore, sanitizeDownloadName } from '../services/artifactStore';
+import { deleteArtifacts, fetchModelContents } from '../services/modelContents';
 import { toIteration } from '../lib/serialize';
 
 export const router = express.Router();
 
-/** Decrypt and fetch every artifact for a version from 0G. */
-async function fetchModelContents(row: Record<string, any>) {
-  const [code, stlBase64, stepBase64, glbBase64, dimViewsJson] = await Promise.all([
-    row.root_hash_code ? fetchFrom0G(row.root_hash_code, false) : Promise.resolve(undefined),
-    row.root_hash_stl ? fetchFrom0G(row.root_hash_stl, true) : Promise.resolve(undefined),
-    row.root_hash_step ? fetchFrom0G(row.root_hash_step, true) : Promise.resolve(undefined),
-    row.root_hash_glb ? fetchFrom0G(row.root_hash_glb, true) : Promise.resolve(undefined),
-    row.root_hash_dim_views ? fetchFrom0G(row.root_hash_dim_views, false) : Promise.resolve(undefined),
-  ]);
-
-  let dimViews: Record<string, string> | undefined;
-  if (dimViewsJson) {
-    try {
-      dimViews = JSON.parse(dimViewsJson);
-    } catch {
-      console.error('[0G] Failed to parse dim views JSON from 0G');
-    }
-  }
-
-  return {
-    ...toIteration(row),
-    code,
-    stlBase64,
-    stepBase64,
-    glbBase64,
-    // DB mirror is a fast fallback if the 0G JSON is missing/corrupt.
-    dimViews: dimViews || (row.dim_views ?? undefined),
-  };
-}
+const ARTIFACT_LABELS: Record<ArtifactKind, string> = {
+  code: 'Code',
+  stl: 'STL',
+  step: 'STEP',
+  glb: 'GLB',
+  dimViews: 'Dim Views',
+};
 
 /**
  * Upload one iteration: create the pending version row first (so the version
- * number is stable), then stream the five 0G uploads, then complete by id.
+ * number is stable), then stream the five B2 uploads, then complete by id.
  */
 router.post('/upload-to-0g', authMiddleware, async (req, res) => {
   try {
@@ -96,6 +85,10 @@ router.post('/upload-to-0g', authMiddleware, async (req, res) => {
 
     console.log(`[0G] Upload request received — session ${chatSessionId} turn ${msgOrder} (${modelSource})`);
 
+    // Construct the store before creating the row: a config/client failure
+    // must not leave a pending version that no upload will ever resolve.
+    const store = getArtifactStore();
+
     const created = await createModelVersion(walletAddress, {
       name: modelName,
       chatSessionId,
@@ -109,6 +102,7 @@ router.post('/upload-to-0g', authMiddleware, async (req, res) => {
       boundingBox,
       snapshots,
       dimViews,
+      storageBackend: 'b2',
     });
 
     if (!created) {
@@ -134,89 +128,69 @@ router.post('/upload-to-0g', authMiddleware, async (req, res) => {
       source: modelSource,
     });
 
-    const rootHashes: { code?: string; stl?: string; step?: string; glb?: string; dimViews?: string } = {};
-    const txSeqs: { code?: number; stl?: number; step?: number; glb?: number; dimViews?: number } = {};
+    const artifacts: ArtifactReceipts = {};
+    // Cleanup must cover every deterministic key, not only the PUTs whose
+    // responses arrived: a committed PUT with a lost response is still an
+    // object to hide.
+    const allKeys = ARTIFACT_KINDS.map((kind) =>
+      artifactKey(walletAddress, chatSessionId, created.version, kind),
+    );
 
     try {
-      // Upload 1/5: Code
-      sendEvent({ type: 'progress', file: 'code', label: 'Code', status: 'uploading', step: 1, total: 5 });
-      console.log(`[0G] Upload 1/5 (code) initiated...`);
-      const codeResult = await uploadTo0G(code, false);
-      rootHashes.code = codeResult.rootHash;
-      txSeqs.code = codeResult.txSeq;
-      sendEvent({ type: 'progress', file: 'code', label: 'Code', status: 'done', rootHash: codeResult.rootHash, txSeq: codeResult.txSeq, step: 1, total: 5 });
-      console.log(`[0G] Upload 1/5 (code) successful: ${rootHashes.code} (seq=${codeResult.txSeq})`);
+      const inputs = buildArtifactInputs({
+        code,
+        stlBase64,
+        stepBase64,
+        glbBase64,
+        dimViews,
+      });
+      const byKind = new Map(inputs.map((input) => [input.kind, input]));
 
-      // Upload 2/5: STL
-      if (stlBase64) {
-        sendEvent({ type: 'progress', file: 'stl', label: 'STL', status: 'uploading', step: 2, total: 5 });
-        console.log(`[0G] Upload 2/5 (STL) initiated...`);
-        const stlResult = await uploadTo0G(stlBase64, true);
-        rootHashes.stl = stlResult.rootHash;
-        txSeqs.stl = stlResult.txSeq;
-        sendEvent({ type: 'progress', file: 'stl', label: 'STL', status: 'done', rootHash: stlResult.rootHash, txSeq: stlResult.txSeq, step: 2, total: 5 });
-        console.log(`[0G] Upload 2/5 (STL) successful: ${rootHashes.stl} (seq=${stlResult.txSeq})`);
-      } else {
-        sendEvent({ type: 'progress', file: 'stl', label: 'STL', status: 'skipped', step: 2, total: 5 });
-        console.log(`[0G] Upload 2/5 (STL) skipped — no data`);
+      for (let index = 0; index < ARTIFACT_KINDS.length; index += 1) {
+        const kind = ARTIFACT_KINDS[index];
+        const step = index + 1;
+        const total = ARTIFACT_KINDS.length;
+        const label = ARTIFACT_LABELS[kind];
+        const input = byKind.get(kind);
+
+        if (!input) {
+          sendEvent({ type: 'progress', file: kind, label, status: 'skipped', step, total });
+          continue;
+        }
+
+        sendEvent({ type: 'progress', file: kind, label, status: 'uploading', step, total });
+        const key = artifactKey(walletAddress, chatSessionId, created.version, kind);
+        const receipt = await store.put({
+          key,
+          body: input.body,
+          contentType: input.contentType,
+          metadata: {
+            modelId: created.id,
+            sessionId: chatSessionId,
+            version: String(created.version),
+          },
+        });
+        artifacts[kind] = receipt;
+        console.log(`[storage] Uploaded ${kind} for v${created.version}: ${receipt.sha256}`);
+        sendEvent({
+          type: 'progress',
+          file: kind,
+          label,
+          status: 'done',
+          artifact: receipt,
+          step,
+          total,
+        });
       }
 
-      // Upload 3/5: STEP
-      if (stepBase64) {
-        sendEvent({ type: 'progress', file: 'step', label: 'STEP', status: 'uploading', step: 3, total: 5 });
-        console.log(`[0G] Upload 3/5 (STEP) initiated...`);
-        const stepResult = await uploadTo0G(stepBase64, true);
-        rootHashes.step = stepResult.rootHash;
-        txSeqs.step = stepResult.txSeq;
-        sendEvent({ type: 'progress', file: 'step', label: 'STEP', status: 'done', rootHash: stepResult.rootHash, txSeq: stepResult.txSeq, step: 3, total: 5 });
-        console.log(`[0G] Upload 3/5 (STEP) successful: ${rootHashes.step} (seq=${stepResult.txSeq})`);
-      } else {
-        sendEvent({ type: 'progress', file: 'step', label: 'STEP', status: 'skipped', step: 3, total: 5 });
-        console.log(`[0G] Upload 3/5 (STEP) skipped — no data`);
-      }
-
-      // Upload 4/5: GLB
-      if (glbBase64) {
-        sendEvent({ type: 'progress', file: 'glb', label: 'GLB', status: 'uploading', step: 4, total: 5 });
-        console.log(`[0G] Upload 4/5 (GLB) initiated...`);
-        const glbResult = await uploadTo0G(glbBase64, true);
-        rootHashes.glb = glbResult.rootHash;
-        txSeqs.glb = glbResult.txSeq;
-        sendEvent({ type: 'progress', file: 'glb', label: 'GLB', status: 'done', rootHash: glbResult.rootHash, txSeq: glbResult.txSeq, step: 4, total: 5 });
-        console.log(`[0G] Upload 4/5 (GLB) successful: ${rootHashes.glb} (seq=${glbResult.txSeq})`);
-      } else {
-        sendEvent({ type: 'progress', file: 'glb', label: 'GLB', status: 'skipped', step: 4, total: 5 });
-        console.log(`[0G] Upload 4/5 (GLB) skipped — no data`);
-      }
-
-      // Upload 5/5: Dim Views (JSON-serialized)
-      if (dimViews && Object.keys(dimViews).length > 0) {
-        sendEvent({ type: 'progress', file: 'dimViews', label: 'Dim Views', status: 'uploading', step: 5, total: 5 });
-        console.log(`[0G] Upload 5/5 (dim views) initiated...`);
-        const dimViewsJson = JSON.stringify(dimViews);
-        const dimResult = await uploadTo0G(dimViewsJson, false);
-        rootHashes.dimViews = dimResult.rootHash;
-        txSeqs.dimViews = dimResult.txSeq;
-        sendEvent({ type: 'progress', file: 'dimViews', label: 'Dim Views', status: 'done', rootHash: dimResult.rootHash, txSeq: dimResult.txSeq, step: 5, total: 5 });
-        console.log(`[0G] Upload 5/5 (dim views) successful: ${rootHashes.dimViews} (seq=${dimResult.txSeq})`);
-      } else {
-        sendEvent({ type: 'progress', file: 'dimViews', label: 'Dim Views', status: 'skipped', step: 5, total: 5 });
-        console.log(`[0G] Upload 5/5 (dim views) skipped — no data`);
-      }
-
-      console.log(`[0G] All uploads complete. Saving metadata to Supabase...`);
       const saved = await completeModelVersion(walletAddress, created.id, {
         name: modelName,
         chatSessionId,
         messageOrder: msgOrder,
         source: modelSource,
         restoredFrom,
-        rootHashCode: rootHashes.code!,
-        rootHashStl: rootHashes.stl,
-        rootHashStep: rootHashes.step,
-        rootHashGlb: rootHashes.glb,
-        rootHashDimViews: rootHashes.dimViews,
-        txSeqs,
+        storageBackend: 'b2',
+        artifacts,
         parameters,
         inspection,
         boundingBox,
@@ -225,24 +199,44 @@ router.post('/upload-to-0g', authMiddleware, async (req, res) => {
       });
 
       if (!saved) {
-        // The artifacts are on 0G but the pointer row could not be completed.
-        // Never report success: persist the partial hashes, mark the version
-        // failed, and surface the error.
-        console.error(`[0G] Failed to save metadata to Supabase for version ${created.version}`);
+        // The update response may have been lost even though the row committed.
+        // Re-read before deleting anything: never destroy a completed version.
+        const latest = await getModelVersion(created.id, walletAddress);
+        if (latest?.upload_status === 'complete') {
+          sendEvent({
+            type: 'done',
+            success: true,
+            message: 'Upload to B2 complete',
+            chatSessionId,
+            messageOrder: msgOrder,
+            modelId: created.id,
+            version: created.version,
+            source: modelSource,
+            uploadStatus: 'complete',
+            storageBackend: 'b2',
+            artifacts: (latest.artifacts ?? artifacts) as ArtifactReceipts,
+            snapshots: snapshots || null,
+            dimViews: dimViews || null,
+          });
+          res.end();
+          return;
+        }
+
+        // The pointer row did not commit. Hide the objects and fail the row.
+        console.error(`[storage] Failed to save metadata to Supabase for version ${created.version}`);
+        await Promise.allSettled(allKeys.map((key) => store.delete(key)));
         await failModelVersion(
           walletAddress,
           created.id,
-          'Uploaded to 0G but failed to save version metadata',
-          { rootHashes, txSeqs },
+          'Uploaded to B2 but failed to save version metadata',
         );
         sendEvent({
           type: 'error',
           success: false,
-          error: 'Uploaded to 0G but failed to save version metadata',
+          error: 'Uploaded to B2 but failed to save version metadata',
           modelId: created.id,
           version: created.version,
-          rootHashes,
-          txSeqs,
+          storageBackend: 'b2',
         });
         res.end();
         return;
@@ -251,36 +245,33 @@ router.post('/upload-to-0g', authMiddleware, async (req, res) => {
       sendEvent({
         type: 'done',
         success: true,
-        message: 'Upload to 0G complete',
+        message: 'Upload to B2 complete',
         chatSessionId,
         messageOrder: msgOrder,
         modelId: created.id,
         version: created.version,
         source: modelSource,
         uploadStatus: 'complete',
-        rootHashes,
-        txSeqs,
+        storageBackend: 'b2',
+        artifacts,
         snapshots: snapshots || null,
         dimViews: dimViews || null,
       });
       res.end();
     } catch (uploadErr) {
-      console.error(`[0G] Upload failed:`, uploadErr instanceof Error ? uploadErr.message : String(uploadErr));
-      await failModelVersion(
-        walletAddress,
-        created.id,
-        uploadErr instanceof Error ? uploadErr.message : String(uploadErr),
-        // Persist whatever landed on 0G so the artifacts are not orphaned.
-        { rootHashes, txSeqs },
-      );
+      const message = uploadErr instanceof Error ? uploadErr.message : String(uploadErr);
+      console.error('[storage] Upload failed:', message);
+      await Promise.allSettled(allKeys.map((key) => store.delete(key)));
+      // Do not persist receipts for objects that were just hidden. A failed
+      // row must not advertise downloads that cannot work.
+      await failModelVersion(walletAddress, created.id, message);
       sendEvent({
         type: 'error',
         success: false,
-        error: uploadErr instanceof Error ? uploadErr.message : String(uploadErr),
+        error: message,
         modelId: created.id,
         version: created.version,
-        rootHashes,
-        txSeqs,
+        storageBackend: 'b2',
       });
       res.end();
     }
@@ -318,7 +309,12 @@ router.get('/session/:sessionId/latest', authMiddleware, async (req, res) => {
       return;
     }
 
-    if (model.upload_status !== 'complete' || !model.root_hash_code) {
+    const hasCode =
+      model.storage_backend === 'b2'
+        ? !!model.artifacts?.code
+        : !!model.root_hash_code;
+
+    if (model.upload_status !== 'complete' || !hasCode) {
       res.status(404).json({ error: 'No completed model found for this session' });
       return;
     }
@@ -341,7 +337,7 @@ router.get('/session/:sessionId/latest', authMiddleware, async (req, res) => {
     });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
-    res.status(500).json({ error: msg });
+    res.status(502).json({ error: 'Could not load artifacts from storage', detail: msg });
   }
 });
 
@@ -366,13 +362,76 @@ router.get('/:id/contents', authMiddleware, async (req, res) => {
       res.status(404).json({ error: 'Model version not found' });
       return;
     }
-    if (model.upload_status !== 'complete') {
-      res.status(409).json({ error: 'This iteration has no stored artifacts', uploadStatus: model.upload_status });
+    const hasCode =
+      model.storage_backend === 'b2'
+        ? !!model.artifacts?.code
+        : !!model.root_hash_code;
+
+    if (model.upload_status !== 'complete' || !hasCode) {
+      res.status(409).json({
+        error: 'This iteration has no stored artifacts',
+        uploadStatus: model.upload_status,
+      });
       return;
     }
 
     const contents = await fetchModelContents(model);
     res.json({ success: true, model: contents });
+  } catch (e: unknown) {
+    const msg = e instanceof Error ? e.message : String(e);
+    res.status(502).json({ error: 'Could not load artifacts from storage', detail: msg });
+  }
+});
+
+/** Short-lived download URL for one artifact of a B2-backed version. */
+router.get('/:id/artifacts/:kind/url', authMiddleware, async (req, res) => {
+  try {
+    const walletAddress = (req as any).walletAddress;
+    const kind = req.params.kind;
+
+    if (!isArtifactKind(kind)) {
+      res.status(400).json({ error: 'Unknown artifact kind' });
+      return;
+    }
+
+    const model = await getModelVersion(req.params.id, walletAddress);
+    if (!model) {
+      res.status(404).json({ error: 'Model version not found' });
+      return;
+    }
+    if (model.upload_status !== 'complete') {
+      res.status(409).json({
+        error: 'This iteration has no stored artifacts',
+        uploadStatus: model.upload_status,
+      });
+      return;
+    }
+    if (model.storage_backend === '0g') {
+      res.status(409).json({
+        error: 'This version is stored on 0G',
+        storageBackend: '0g',
+      });
+      return;
+    }
+
+    const receipt = (model.artifacts ?? {})[kind];
+    if (!receipt) {
+      res.status(404).json({ error: `No ${kind} artifact` });
+      return;
+    }
+
+    const fallback = ARTIFACT_FILES[kind].filename;
+    const requested =
+      typeof req.query.filename === 'string' ? req.query.filename : undefined;
+    const filename = sanitizeDownloadName(requested ?? fallback, fallback);
+    const url = await getArtifactStore().signedUrl(receipt.key, 600, filename);
+    res.json({
+      url,
+      sha256: receipt.sha256,
+      size: receipt.size,
+      contentType: receipt.contentType,
+      filename,
+    });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
     res.status(500).json({ error: msg });
@@ -403,16 +462,29 @@ router.post('/:id/rewind', authMiddleware, async (req, res) => {
       return;
     }
 
-    // Fetch the target artifacts BEFORE deleting anything. If 0G is down, the
-    // user keeps their history instead of losing it to a half-applied rewind.
+    // Capture the versions the RPC will delete so their B2 objects can be
+    // hidden afterward. A failure here must not block the rewind.
+    let doomed: Record<string, any>[] = [];
+    try {
+      const versionsBefore = (await listSessionIterations(
+        model.chat_session_id,
+        walletAddress,
+      )) as Record<string, any>[];
+      doomed = versionsBefore.filter((row) => row.version > model.version);
+    } catch (err) {
+      console.error('[storage] rewind cleanup plan failed:', err);
+    }
+
+    // Fetch the target artifacts BEFORE deleting anything. If storage is down,
+    // the user keeps their history instead of losing it to a half-applied rewind.
     let contents;
     try {
       contents = await fetchModelContents(model);
     } catch (fetchErr) {
       const detail = fetchErr instanceof Error ? fetchErr.message : String(fetchErr);
-      console.error('[0G] rewind pre-fetch failed, aborting before any delete:', detail);
+      console.error('[storage] rewind pre-fetch failed, aborting before any delete:', detail);
       res.status(502).json({
-        error: 'Could not load this version from 0G. Nothing was deleted.',
+        error: 'Could not load this version from storage. Nothing was deleted.',
         detail,
       });
       return;
@@ -446,8 +518,12 @@ router.post('/:id/rewind', authMiddleware, async (req, res) => {
 
     const target = result.target!;
 
-    // The deletion is committed. The transcript read is best-effort so a read
-    // failure cannot make the client believe the rewind failed.
+    // The deletion is committed. Hide the removed versions' B2 objects
+    // best-effort; the bucket lifecycle rule reclaims the bytes later.
+    await Promise.allSettled(doomed.map((row) => deleteArtifacts(row)));
+
+    // The transcript read is best-effort so a read failure cannot make the
+    // client believe the rewind failed.
     let history: Awaited<ReturnType<typeof getChatSession>> = null;
     let transcriptError: string | null = null;
     try {
@@ -543,11 +619,13 @@ router.get('/:id', authMiddleware, async (req, res) => {
 router.delete('/:id', authMiddleware, async (req, res) => {
   try {
     const walletAddress = (req as any).walletAddress;
+    const model = await getModelVersion(req.params.id, walletAddress);
     const ok = await deleteSavedModel(req.params.id, walletAddress);
     if (!ok) {
       res.status(404).json({ error: 'Model version not found' });
       return;
     }
+    if (model) await deleteArtifacts(model);
     res.json({ success: true });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);

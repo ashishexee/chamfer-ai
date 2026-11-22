@@ -1,13 +1,14 @@
 import { createClient } from '@supabase/supabase-js';
 import WebSocket from 'ws';
 import type { Parameter } from '../types';
-import { canRestoreIteration, planRewind } from '../lib/iterations';
+import { canRestoreIteration, hasStoredArtifacts, planRewind } from '../lib/iterations';
+import type { ArtifactReceipts, StorageBackend } from './artifacts';
 
 const supabaseUrl = process.env.SUPABASE_URL || '';
 const supabaseKey = process.env.SUPABASE_SERVICE_KEY || '';
 
 export const supabase = createClient(supabaseUrl, supabaseKey, {
-  realtime: { transport: WebSocket },
+  realtime: { transport: WebSocket as any },
 });
 
 // ─── Profiles ─────────────────────────────────────────────────
@@ -51,6 +52,8 @@ const DERIVED_MESSAGE_FIELDS = new Set([
   'rootHashes',
   'iterations',
   'txSeqs',
+  'artifacts',
+  'storageBackend',
   'messageOrder',
   'role',
   'content',
@@ -365,20 +368,23 @@ export interface ModelVersionInput {
   boundingBox?: { size?: number[] } | null;
   snapshots?: Record<string, string> | null;
   dimViews?: Record<string, string> | null;
+  storageBackend?: StorageBackend;
 }
 
 export interface ModelVersionCompleteInput extends ModelVersionInput {
-  rootHashCode: string;
+  rootHashCode?: string;
   rootHashStl?: string;
   rootHashStep?: string;
   rootHashGlb?: string;
   rootHashDimViews?: string;
   txSeqs?: Record<string, number> | null;
+  artifacts?: ArtifactReceipts;
 }
 
 export interface PartialArtifacts {
   rootHashes?: { code?: string; stl?: string; step?: string; glb?: string; dimViews?: string };
   txSeqs?: Record<string, number> | null;
+  artifacts?: ArtifactReceipts;
 }
 
 function modelVersionRow(walletAddress: string, model: ModelVersionInput) {
@@ -394,6 +400,7 @@ function modelVersionRow(walletAddress: string, model: ModelVersionInput) {
     bounding_box: model.boundingBox ?? null,
     snapshots: model.snapshots ?? null,
     dim_views: model.dimViews ?? null,
+    storage_backend: model.storageBackend ?? '0g',
     updated_at: new Date().toISOString(),
   };
 
@@ -474,12 +481,13 @@ export async function completeModelVersion(
     .from('saved_models')
     .update({
       ...modelVersionRow(walletAddress, model),
-      root_hash_code: model.rootHashCode,
+      root_hash_code: model.rootHashCode ?? null,
       root_hash_stl: model.rootHashStl || null,
       root_hash_step: model.rootHashStep || null,
       root_hash_glb: model.rootHashGlb || null,
       root_hash_dim_views: model.rootHashDimViews || null,
       tx_seqs: model.txSeqs ?? null,
+      artifacts: model.artifacts ?? null,
       upload_status: 'complete',
       upload_error: null,
     })
@@ -504,7 +512,7 @@ export async function failModelVersion(
   // Never downgrade a previously completed version to failed.
   const { data: existing } = await supabase
     .from('saved_models')
-    .select('id, upload_status, root_hash_code')
+    .select('id, upload_status, root_hash_code, artifacts')
     .eq('id', modelId)
     .eq('user_wallet', walletAddress)
     .maybeSingle();
@@ -523,12 +531,15 @@ export async function failModelVersion(
   if (!existing.root_hash_code && partial?.txSeqs) {
     partialPayload.tx_seqs = partial.txSeqs;
   }
+  if (!existing.artifacts && partial?.artifacts) {
+    partialPayload.artifacts = partial.artifacts;
+  }
 
   const { data, error } = await supabase
     .from('saved_models')
     .update({
       ...partialPayload,
-      upload_status: existing.root_hash_code ? existing.upload_status : 'failed',
+      upload_status: hasStoredArtifacts(existing) ? existing.upload_status : 'failed',
       upload_error: errorMessage,
       updated_at: new Date().toISOString(),
     })
@@ -557,6 +568,8 @@ const ITERATION_COLUMNS = [
   'root_hash_step',
   'root_hash_glb',
   'root_hash_dim_views',
+  'storage_backend',
+  'artifacts',
   'snapshots',
   'dim_views',
   'tx_seqs',

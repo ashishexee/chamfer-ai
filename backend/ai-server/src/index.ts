@@ -6,6 +6,8 @@ import { router as authRouter } from './routes/auth.routes';
 import { router as chatRouter } from './routes/chat.routes';
 import { router as modelsRouter } from './routes/models.routes';
 import { router as teeRouter } from './routes/tee.routes';
+import { router as exportRouter } from './routes/export.routes';
+import { assertB2Config } from './services/artifactStore';
 import { config } from './config';
 
 const app = express();
@@ -27,8 +29,10 @@ app.use('/api/auth', authRouter);
 app.use('/api/chat', chatRouter);
 app.use('/api/models', modelsRouter);
 app.use('/api/tee', teeRouter);
+app.use('/api/export', exportRouter);
 
 if (process.env.NODE_ENV !== 'test') {
+  assertB2Config();
   app.listen(config.port, () => {
     console.log(`AI server on port ${config.port}`);
     console.log(`CAD server at ${config.cadServerUrl}`);

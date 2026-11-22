@@ -21,6 +21,23 @@ export function canRestoreIteration(row: Pick<IterationRowLike, 'upload_status'>
 }
 
 /**
+ * A failed-upload report must not downgrade a row that already has usable
+ * artifacts. B2 rows have no root hash, so the status/artifacts check is
+ * required alongside the legacy root-hash check.
+ */
+export function hasStoredArtifacts(row: {
+  upload_status?: string | null;
+  root_hash_code?: string | null;
+  artifacts?: { code?: unknown } | null;
+}): boolean {
+  return (
+    row.upload_status === 'complete' ||
+    !!row.root_hash_code ||
+    !!row.artifacts?.code
+  );
+}
+
+/**
  * Everything a rewind intends to delete, computed from the session's version
  * list. Expressed as version numbers so the intent is readable in logs.
  * The authoritative transaction is `rewind_model_version` in Postgres; this
