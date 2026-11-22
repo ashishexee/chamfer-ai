@@ -171,10 +171,25 @@ The product is built around verifiable results, not infrastructure branding.
 - **Execution proof** — the model must run in the CAD kernel to be delivered.
 - **Geometry proof** — the B-rep must pass inspection before it is treated as a valid result.
 - **Visual proof** — the rendered part is compared against the request when vision is enabled.
-- **Artifact persistence** — completed artifacts can be content-addressed and persisted to 0G Storage; supported compute responses can carry TEE attestations. The UI surfaces that verification state so a team can see what was generated and how it was checked.
+- **Artifact persistence** — completed artifacts are stored in a private Backblaze B2 bucket with a SHA-256 receipt per file. Versions whose upload completed on 0G remain readable through the legacy path. Supported compute responses can carry TEE attestations, and the UI surfaces that verification state so a team can see what was generated and how it was checked.
 - **Honest failure** — an exhausted run is reported as a best-effort result or an error, never as a silent success.
 
-0G Storage and TEE attestation are supporting infrastructure for persistence and verification. They are not the product surface, and the generation workflow is not tied to a single model vendor.
+Backblaze B2 (with a read-only legacy 0G path) and TEE attestation are supporting infrastructure for persistence and verification. They are not the product surface, and the generation workflow is not tied to a single model vendor.
+
+### Storage operations
+
+Run these from `backend/ai-server` with the B2/0G values in `.env`:
+
+- Apply `docs/supabase_migration_v8.sql` once in the Supabase SQL editor.
+- `npx tsx scripts/configure-b2-lifecycle.ts` — verifies the `v1/` noncurrent-version expiry rule (1 day) that reclaims deleted and failed-upload bytes.
+- `npx tsx scripts/smoke-b2.ts` — put/get/SHA-256/signed-url/delete smoke test against the real bucket.
+- `npx tsx scripts/backfill-0g-to-b2.ts --dry-run --no-bytes` — fast list of complete 0G versions; omit `--no-bytes` to estimate the copy size.
+- `npx tsx scripts/backfill-0g-to-b2.ts --limit 3` — migrate and verify a small batch.
+- `npx tsx scripts/backfill-0g-to-b2.ts` — migrate the rest; unreadable rows get `backfill_error` and stay on 0G.
+- `npx tsx scripts/verify-storage-paths.ts [modelId]` — read one B2 or legacy 0G version end-to-end.
+- `npx tsx scripts/check-0g-availability.ts` — count how many legacy 0G versions still have their root hashes on the network.
+
+Legacy 0G reads tolerate a missing optional artifact (STL/STEP/GLB/dim views), but a version whose **code** blob is gone cannot be restored.
 
 ---
 
@@ -262,7 +277,9 @@ Docker must be running before the first generation; the CAD service spawns a san
 | `SUPABASE_URL` | Supabase project URL |
 | `SUPABASE_SERVICE_KEY` | Supabase service role key (server-side only) |
 | `OG_API_KEY`, `OG_BASE_URL`, `OG_MODEL` | Compute provider configuration when the 0G provider is enabled |
-| `OG_PRIVATE_KEY`, `OG_RPC_URL`, `OG_INDEXER_RPC`, `FILE_MASTER_KEY` | Artifact persistence configuration |
+| `B2_BUCKET`, `B2_REGION`, `B2_ENDPOINT`, `B2_KEY_ID`, `B2_APPLICATION_KEY` | Private Backblaze B2 artifact storage; all new uploads go here |
+| `OG_INDEXER_RPC`, `FILE_MASTER_KEY` | Legacy read/decrypt path for versions uploaded to 0G before the B2 migration |
+| `OG_PRIVATE_KEY`, `OG_RPC_URL` | Legacy 0G values, no longer used for uploads |
 | `FIREWORKS_API_KEY`, `MUSE_API_KEY`, `MUSE_BASE_URL` | Alternate OpenAI-compatible providers |
 | `GROQ_API_KEY` | Optional legacy provider; disabled by default in `config.ts` |
 | `SSE_HEARTBEAT_MS`, `PROVIDER_*_TIMEOUT_MS`, `MAX_VISION_FIXES` | Streaming and generation tuning |
