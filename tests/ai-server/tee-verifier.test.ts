@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { Wallet } from 'ethers';
 import { createHash } from 'node:crypto';
-import { extractChatId, normalizeChatId, parseSignatureReceipt, mapTeeOutcome } from '../src/0g/tee-verifier';
-import type { TeeSignatureReceipt } from '../src/0g/tee-verifier';
+import { extractChatId, normalizeChatId, parseSignatureReceipt, mapTeeOutcome } from '../../backend/ai-server/src/0g/tee-verifier';
+import type { TeeSignatureReceipt } from '../../backend/ai-server/src/0g/tee-verifier';
 
 // Fixed key → deterministic signature across runs
 const wallet = new Wallet('0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d');

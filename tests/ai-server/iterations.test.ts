@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   canRestoreIteration,
+  hasStoredArtifacts,
   planRewind,
   type IterationRowLike,
-} from '../src/lib/iterations';
+} from '../../backend/ai-server/src/lib/iterations';
 
 function row(
   version: number,
@@ -25,6 +26,38 @@ describe('canRestoreIteration', () => {
     expect(canRestoreIteration({ upload_status: 'complete' })).toBe(true);
     expect(canRestoreIteration({ upload_status: 'pending' })).toBe(false);
     expect(canRestoreIteration({ upload_status: 'failed' })).toBe(false);
+  });
+});
+
+describe('hasStoredArtifacts', () => {
+  it('keeps a completed B2 row completed', () => {
+    expect(
+      hasStoredArtifacts({
+        upload_status: 'complete',
+        root_hash_code: null,
+        artifacts: { code: { key: 'k' } },
+      }),
+    ).toBe(true);
+  });
+
+  it('does not protect a failed row with no artifacts', () => {
+    expect(
+      hasStoredArtifacts({
+        upload_status: 'failed',
+        root_hash_code: null,
+        artifacts: null,
+      }),
+    ).toBe(false);
+  });
+
+  it('protects a legacy row with a code root hash', () => {
+    expect(
+      hasStoredArtifacts({
+        upload_status: 'pending',
+        root_hash_code: 'rh',
+        artifacts: null,
+      }),
+    ).toBe(true);
   });
 });
 

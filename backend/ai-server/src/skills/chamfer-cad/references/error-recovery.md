@@ -408,10 +408,10 @@ engraved/embossed lettering ALWAYS fails.
 (rects, cylinders) instead, or state in the description that text could not
 be rendered.
 
-```python
+```text
 import cadquery as cq
 
-# EXPECTED-FAIL — no fonts available
+# EXPECTED-FAIL — no fonts available in the production sandbox
 result = cq.Workplane("XY").box(20, 10, 2).faces(">Z").workplane().text("HI", 5, 1)
 ```
 

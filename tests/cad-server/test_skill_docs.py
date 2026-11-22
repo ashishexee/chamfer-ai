@@ -6,7 +6,7 @@ so CI treats doc blocks as executable tests.
 
 Run inside a CadQuery environment (e.g., the chamfer-ai-cad-executor sandbox):
 
-    python tests/test_skill_docs.py [skills_root]
+    python tests/cad-server/test_skill_docs.py [skills_root]
 
 Defaults to ../src/skills relative to this file. Exit code 0 means every
 executable block passed.
@@ -35,7 +35,12 @@ import sys
 import traceback
 from pathlib import Path
 
-import cadquery as cq
+try:
+    import cadquery as cq
+except ImportError:  # pytest environment without CadQuery: skip the suite
+    import pytest
+
+    cq = pytest.importorskip("cadquery")
 
 HEADER = "import cadquery as cq\n"
 BLOCK_RE = re.compile(r"```python\s*\n(.*?)```", re.S)
@@ -234,7 +239,13 @@ def main(argv):
     if len(argv) > 1:
         root = Path(argv[1])
     else:
-        root = Path(__file__).resolve().parents[1] / "src" / "skills"
+        root = (
+            Path(__file__).resolve().parents[2]
+            / "backend"
+            / "ai-server"
+            / "src"
+            / "skills"
+        )
     if not root.is_dir():
         print(f"skills root not found: {root}")
         return 2

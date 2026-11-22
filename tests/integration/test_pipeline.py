@@ -1,5 +1,6 @@
 import base64
 import httpx
+import pytest
 
 
 class TestFullPipeline:
@@ -7,9 +8,17 @@ class TestFullPipeline:
 
     def test_generate_simple_box(self, ai_server):
         """Full pipeline: prompt → LLM → code → Docker → STL."""
+        providers = httpx.get(f"{ai_server}/api/providers", timeout=10).json()["providers"]
+        available = [p["id"] for p in providers if p.get("hasKey")]
+        if not available:
+            pytest.skip("No configured provider has an API key")
+
+        # Prefer the fast 0G DeepSeek route when present; otherwise use the
+        # first configured provider so the test survives provider-list changes.
+        provider = "0g-deepseek" if "0g-deepseek" in available else available[0]
         r = httpx.post(
             f"{ai_server}/api/generate",
-            json={"prompt": "a simple cube 10x10x10mm", "provider": "mimo-pro"},
+            json={"prompt": "a simple cube 10x10x10mm", "provider": provider},
             timeout=120,
         )
         assert r.status_code == 200

@@ -3,7 +3,7 @@ import {
   isEffortRejection,
   isMaxTokensRejection,
   lowerReasoningEffort,
-} from '../src/services/llm';
+} from '../../backend/ai-server/src/services/llm';
 
 describe('lowerReasoningEffort', () => {
   it('walks the ladder down one rung', () => {

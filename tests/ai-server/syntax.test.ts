@@ -4,7 +4,7 @@ import {
   classifyError,
   fastSyntaxCheck,
   formatPythonSyntaxError,
-} from '../src/services/llm';
+} from '../../backend/ai-server/src/services/llm';
 
 describe('formatPythonSyntaxError', () => {
   it('keeps the parser message, line, column, source line and caret', () => {
