@@ -47,6 +47,8 @@ export function useIterations(store: AppStore) {
     setInspection,
     setRootHashes,
     setTxSeqs,
+    setArtifacts,
+    setStorageBackend,
     setLatestMessageOrder,
     setUploadProgress,
     setRootHashesLoading,
@@ -87,6 +89,8 @@ export function useIterations(store: AppStore) {
 
       setRootHashes(model.rootHashes);
       setTxSeqs(model.txSeqs ?? null);
+      setArtifacts(model.artifacts ?? null);
+      setStorageBackend(model.storageBackend ?? null);
       setRootHashesLoading(false);
       setUploadProgress(null);
       setLatestMessageOrder(model.messageOrder);
@@ -108,6 +112,8 @@ export function useIterations(store: AppStore) {
       setParamValues,
       setRootHashes,
       setTxSeqs,
+      setArtifacts,
+      setStorageBackend,
       setRootHashesLoading,
       setUploadProgress,
       setLatestMessageOrder,
@@ -242,7 +248,7 @@ export function useIterations(store: AppStore) {
       // Only THIS chat's upload blocks a rewind; an abandoned upload in a chat
       // the user left must not freeze actions here.
       if (isSessionUploading(store.chatSessionId)) {
-        setIterationError("Wait for the current 0G upload to finish before going back.");
+        setIterationError("Wait for the current upload to finish before going back.");
         return;
       }
       if (iteration.uploadStatus !== "complete") {

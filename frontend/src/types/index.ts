@@ -27,6 +27,19 @@ export interface TxSeqData {
   dimViews?: number;
 }
 
+export type StorageBackend = '0g' | 'b2';
+export type ArtifactKind = 'code' | 'stl' | 'step' | 'glb' | 'dimViews';
+
+/** A verifiable receipt for one stored artifact. */
+export interface ArtifactReceipt {
+  key: string;
+  sha256: string;
+  size: number;
+  contentType: string;
+}
+
+export type ArtifactReceipts = Partial<Record<ArtifactKind, ArtifactReceipt>>;
+
 export type ModelSource = 'generate' | 'param_tweak' | 'restored';
 export type IterationUploadStatus = 'pending' | 'complete' | 'failed';
 
@@ -43,6 +56,8 @@ export interface ModelIteration {
   restoredFrom?: string | null;
   uploadStatus: IterationUploadStatus;
   uploadError?: string | null;
+  storageBackend?: StorageBackend;
+  artifacts?: ArtifactReceipts | null;
   rootHashes: RootHashData;
   txSeqs?: TxSeqData | null;
   snapshots?: Record<string, string> | null;
@@ -108,6 +123,7 @@ export interface Message {
   clarificationAnswers?: ClarificationAnswer[];
   teeProof?: TEEProof;
   zeroG?: ZeroGMetadata;
+  stats?: GenerationStats;
   steps?: WorkflowStep[];
   bestEffort?: boolean;
   images?: string[];
@@ -120,6 +136,8 @@ export interface Message {
   visionVerified?: boolean;
   visionFeedback?: string;
   timestamp?: number;
+  storageBackend?: StorageBackend;
+  artifacts?: ArtifactReceipts | null;
   rootHashes?: RootHashData;
   /** Index of this message in the persisted transcript (turn identity). */
   messageOrder?: number;
@@ -208,6 +226,19 @@ export interface ZeroGMetadata {
     reasoning: number;
     total: number;
   };
+}
+
+/** Provider-neutral usage for one generation. */
+export interface GenerationStats {
+  model: string;
+  promptTokens: number;
+  completionTokens: number;
+  reasoningTokens: number;
+  totalTokens: number;
+  durationMs?: number;
+  reasoningMs?: number;
+  /** True when the token counts were estimated from text length. */
+  estimated?: boolean;
 }
 
 export interface GenerationResult {

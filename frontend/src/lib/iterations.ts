@@ -57,6 +57,8 @@ export function attachIterationsToMessages(
       messageOrder: order,
       iterations: versions,
       rootHashes: message.rootHashes ?? active?.rootHashes,
+      storageBackend: active?.storageBackend ?? message.storageBackend,
+      artifacts: active?.artifacts ?? message.artifacts,
     };
   });
 }

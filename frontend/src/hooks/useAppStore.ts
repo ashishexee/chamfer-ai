@@ -12,7 +12,13 @@ import type {
   ModelIteration,
   IterationContents,
 } from "@/types";
-import type { RootHashData, TxSeqData } from "@/types";
+import type {
+  ArtifactReceipt,
+  ArtifactReceipts,
+  RootHashData,
+  StorageBackend,
+  TxSeqData,
+} from "@/types";
 import { API_URL, CHAT_ENDPOINTS, MODEL_ENDPOINTS } from "@/lib/constants";
 import { useAuth } from "@/hooks/useAuth";
 import { useAutoScroll } from "@/hooks/useAutoScroll";
@@ -90,11 +96,11 @@ export function useAppStore() {
   const [inspection, setInspection] = useState<InspectionData | null>(null);
   const [exportFilename, setExportFilename] = useState("model");
 
-  // ── 0G storage state ──
+  // ── Artifact storage state ──
   const [hasUnsavedParamIteration, setHasUnsavedParamIteration] =
     useState(false);
   const [isStoringIteration, setIsStoringIteration] = useState(false);
-  /** 0G uploads in flight, scoped per chat (auto generation + manual stores). */
+  /** Artifact uploads in flight, scoped per chat (auto generation + manual stores). */
   const uploadsBySessionRef = useRef<Map<string, number>>(new Map());
   const [isUploading, setIsUploading] = useState(false);
   const beginUpload = useCallback((sessionId: string) => {
@@ -120,9 +126,11 @@ export function useAppStore() {
   const [rootHashes, setRootHashes] = useState<RootHashData | null>(null);
   const [rootHashesLoading, setRootHashesLoading] = useState(false);
   const [txSeqs, setTxSeqs] = useState<TxSeqData | null>(null);
+  const [artifacts, setArtifacts] = useState<ArtifactReceipts | null>(null);
+  const [storageBackend, setStorageBackend] = useState<StorageBackend | null>(null);
   const [uploadProgress, setUploadProgress] = useState<Record<
     string,
-    { status: string; rootHash?: string; txSeq?: number }
+    { status: string; rootHash?: string; txSeq?: number; artifact?: ArtifactReceipt }
   > | null>(null);
 
   // ── Iteration history (append-only versions) ──
@@ -137,7 +145,7 @@ export function useAppStore() {
   const [rewindTarget, setRewindTarget] = useState<ModelIteration | null>(null);
   const [rewinding, setRewinding] = useState(false);
   const [iterationError, setIterationError] = useState<string | null>(null);
-  /** True while a stored chat is being hydrated (history + 0G artifacts). */
+  /** True while a stored chat is being hydrated (history + artifacts). */
   const [sessionLoading, setSessionLoading] = useState(false);
 
   // ── Panel UI state ──
@@ -259,7 +267,7 @@ export function useAppStore() {
     exportFilename,
     setExportFilename,
 
-    // 0G storage
+    // Artifact storage
     hasUnsavedParamIteration,
     setHasUnsavedParamIteration,
     isStoringIteration,
@@ -276,6 +284,10 @@ export function useAppStore() {
     setRootHashesLoading,
     txSeqs,
     setTxSeqs,
+    artifacts,
+    setArtifacts,
+    storageBackend,
+    setStorageBackend,
     uploadProgress,
     setUploadProgress,
 

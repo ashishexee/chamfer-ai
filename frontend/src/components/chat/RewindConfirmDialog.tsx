@@ -88,7 +88,7 @@ export function RewindConfirmDialog({
             </li>
           </ul>
           <p className="text-[11px] leading-relaxed text-adam-text-tertiary">
-            The 0G blobs themselves stay on-chain, but their pointers are removed from this chat.
+            Stored artifacts stay in their bucket, but their pointers are removed from this chat.
           </p>
           {error && (
             <div className="flex items-start gap-2 rounded-lg bg-red-500/[0.07] px-3 py-2 text-[11px] text-red-300 ring-1 ring-red-500/15">

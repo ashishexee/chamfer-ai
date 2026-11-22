@@ -82,6 +82,9 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
     exportFilename,
     setExportFilename,
     rootHashes,
+    artifacts,
+    activeIterationId,
+    authHeaders,
     exportExpanded,
     setExportExpanded,
     codeExpanded,
@@ -91,7 +94,7 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
   const hasInspection = inspection != null;
   const hasSnapshots = Object.keys(snapshots).length > 0;
   const hasParameters = Object.keys(parameters).length > 0;
-  const hasExport = !!(stlBase64 || stepBase64);
+  const hasExport = !!(stlBase64 || stepBase64 || artifacts?.stl || artifacts?.step);
   const hasCode = !!currentCode;
   const isEmpty = !hasParameters && !hasCode;
 
@@ -199,11 +202,7 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
                   >
                     <Save className="h-3.5 w-3.5" />
                     {isStoringIteration ? (
-                      <span>
-                        Starting{" "}
-                        <span className="text-pink-400 font-bold">0G</span>{" "}
-                        storage...
-                      </span>
+                      <span>Starting storage...</span>
                     ) : (
                       "Store this iteration"
                     )}
@@ -242,6 +241,9 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
                 setExportFilename={setExportFilename}
                 rootHashStl={rootHashes?.stl}
                 rootHashStep={rootHashes?.step}
+                modelId={activeIterationId ?? undefined}
+                artifacts={artifacts}
+                authHeaders={authHeaders}
               />
             )}
           </div>

@@ -11,6 +11,7 @@ import {
   ResizableHandle,
 } from "@/components/ui/resizable";
 import { cn } from "@/lib/utils";
+import { API_URL, EXPORT_ENDPOINT } from "@/lib/constants";
 
 // Hooks
 import { useAppStore } from "@/hooks/useAppStore";
@@ -43,7 +44,7 @@ export default function App() {
     cancelRewind,
     confirmRewind,
   } = useIterations(store);
-  const { uploadModelTo0G, storeCurrentIteration } = useModelStorage(
+  const { uploadModelArtifacts, storeCurrentIteration } = useModelStorage(
     store,
     refreshIterations,
   );
@@ -58,7 +59,7 @@ export default function App() {
     handleRetry,
     handleNewTask,
   } = useGeneration(store, {
-    uploadModelTo0G,
+    uploadModelArtifacts,
     saveCurrentSession,
     resetParams: store.resetParams,
   });
@@ -73,6 +74,30 @@ export default function App() {
     togglePanel,
     hasModel,
   } = usePanelLayout(store);
+
+  const handleExportData = async () => {
+    try {
+      const res = await fetch(`${API_URL}${EXPORT_ENDPOINT}`, {
+        headers: store.authHeaders(),
+      });
+      if (!res.ok) {
+        console.error("[export] failed:", res.status);
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `vibecad-export-${store.auth.address?.slice(0, 6) ?? "wallet"}.zip`;
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+    } catch (err) {
+      console.error("[export] failed:", err);
+    }
+  };
 
   // ── Render ──
   return (
@@ -93,6 +118,7 @@ export default function App() {
         activeSessionId={store.chatSessionId}
         onSelectSession={handleLoadSession}
         onRenameSession={renameSession}
+        onExportData={handleExportData}
       />
 
       <div className="relative flex-1 overflow-auto bg-adam-bg-dark">

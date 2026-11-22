@@ -6,19 +6,15 @@ import {
   AlertTriangle,
   Pencil,
   RotateCcw,
-  Shield,
-  RefreshCw,
   ChevronDown,
   ChevronUp,
   Brain,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import type { Message } from '@/types';
+import type { GenerationStats, Message } from '@/types';
 import { getProviderDisplayName } from '@/lib/constants';
 import { ClarificationAnswers } from './ClarificationAnswers';
 import { WorkflowTimeline } from './WorkflowTimeline';
-import { TeeVerifyModal } from './TeeVerifyModal';
-import { TeeVerifiedInfo } from './TeeVerifiedInfo';
 import { DimViews } from './DimViews';
 import { CollapsibleText, isLongMessage } from './CollapsibleText';
 import { REASONING_LABELS } from './ReasoningSelector';
@@ -36,78 +32,86 @@ function formatTime(ts?: number) {
   return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-function formatCost(raw: string): string {
-  if (!raw) return '—';
-  try {
-    const wei = BigInt(raw);
-    const og = Number(wei) / 1e18;
-    if (og < 0.000001) return `${(og * 1e6).toFixed(0)}μ 0G`;
-    if (og < 0.001) return `${(og * 1000).toFixed(1)}m 0G`;
-    if (og < 1) return `${og.toFixed(4)} 0G`;
-    return `${og.toFixed(2)} 0G`;
-  } catch {
-    return '—';
-  }
+function formatDuration(ms?: number): string | null {
+  if (ms === undefined || !Number.isFinite(ms)) return null;
+  if (ms < 1000) return `${Math.round(ms)}ms`;
+  if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`;
+  const minutes = Math.floor(ms / 60_000);
+  const seconds = Math.round((ms % 60_000) / 1000);
+  return `${minutes}m ${seconds}s`;
 }
 
-function teeStatusLabel(status: NonNullable<NonNullable<Message['zeroG']>['teeStatus']>): string {
-  switch (status) {
-    case 'verified': return 'Cryptographically verified';
-    case 'failed': return 'Signature verification FAILED';
-    case 'not-verifiable': return 'Provider not TEE-verifiable';
-    default: return 'Unverified';
-  }
+function tokenCount(value: number, estimated?: boolean): string {
+  return `${estimated ? '~' : ''}${value.toLocaleString()}`;
 }
 
-function ZeroGMetadataPanel({ zeroG }: { zeroG: NonNullable<Message['zeroG']> }) {
+/** Old 0G messages predate `stats`; derive a neutral card from what they stored. */
+function legacyStats(message: Message): GenerationStats {
+  const zeroG = message.zeroG!;
+  const prompt = zeroG.tokens.prompt;
+  const completion = zeroG.tokens.completion;
+  const reasoning =
+    zeroG.tokens.reasoning || Math.ceil((message.reasoning?.length ?? 0) / 4);
+  const estimated = zeroG.tokens.total === 0;
+  const total =
+    zeroG.tokens.total ||
+    prompt + completion ||
+    Math.ceil(((message.content?.length ?? 0) + (message.reasoning?.length ?? 0)) / 4);
+
+  return {
+    model: zeroG.model,
+    promptTokens: prompt,
+    completionTokens: completion,
+    reasoningTokens: reasoning,
+    totalTokens: total,
+    estimated,
+  };
+}
+
+function StatRow({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 px-3.5 py-2 transition-all hover:bg-white/[0.01]">
+      <span className="w-20 shrink-0 text-[10px] font-semibold uppercase tracking-wider text-adam-text-tertiary">
+        {label}
+      </span>
+      <span className="truncate text-right text-[10.5px] text-adam-text-secondary/90">
+        {value}
+      </span>
+    </div>
+  );
+}
+
+function GenerationStatsPanel({ stats }: { stats: GenerationStats }) {
   const [copied, setCopied] = useState(false);
-  const [receiptCopied, setReceiptCopied] = useState(false);
+  const duration = formatDuration(stats.durationMs);
+  const reasoningDuration = formatDuration(stats.reasoningMs);
 
   const handleCopy = () => {
     const text = [
-      `0G TEE Compute`,
-      `Model: ${zeroG.model}`,
-      `Provider: ${zeroG.providerAddress}`,
-      `Request ID: ${zeroG.requestId}`,
-      ...(zeroG.chatId ? [`Chat ID: ${zeroG.chatId}`] : []),
-      `Tokens: ${zeroG.tokens.total} (prompt: ${zeroG.tokens.prompt}, completion: ${zeroG.tokens.completion}, reasoning: ${zeroG.tokens.reasoning})`,
-      `Cost: ${formatCost(zeroG.billing.totalCost)}`,
-      zeroG.teeStatus ? `TEE: ${teeStatusLabel(zeroG.teeStatus)}${zeroG.teeSource ? ` (${zeroG.teeSource})` : ''}` : '',
-    ].filter(Boolean).join('\n');
+      `Model: ${stats.model}`,
+      `Total tokens: ${tokenCount(stats.totalTokens, stats.estimated)}`,
+      `Prompt: ${tokenCount(stats.promptTokens, stats.estimated)} tokens`,
+      `Completion: ${tokenCount(stats.completionTokens, stats.estimated)} tokens`,
+      `Reasoning: ${tokenCount(stats.reasoningTokens, stats.estimated)} tokens`,
+      duration
+        ? `Time: ${duration}${reasoningDuration ? ` (reasoning ${reasoningDuration})` : ''}`
+        : '',
+      stats.estimated
+        ? 'Token counts are estimated from text length; the provider did not report usage.'
+        : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-  };
-
-  // Everything a third party needs to re-verify the TEE signature without access to us
-  const handleCopyReceipt = () => {
-    const r = zeroG.teeReceipt;
-    if (!r) return;
-    const base = `${r.providerEndpoint ?? '{providerEndpoint}'}/signature/${zeroG.chatId ?? '{chatId}'}?model=${r.model ?? '{model}'}`;
-    const text = [
-      'ChamferAI · 0G TEE Verification Receipt',
-      `status:            ${zeroG.teeStatus ?? 'unknown'} (independent EIP-191 check)`,
-      `provider:          ${zeroG.providerAddress}`,
-      ...(r.providerEndpoint ? [`providerEndpoint:  ${r.providerEndpoint}`] : []),
-      ...(zeroG.chatId ? [`chatId:            ${zeroG.chatId}`] : []),
-      ...(r.model ? [`model:             ${r.model}`] : []),
-      `signature:         ${r.signature}`,
-      ...(r.recoveredSigner ? [`recoveredSigner:   ${r.recoveredSigner}`] : []),
-      `signedTextSha256:  ${r.signedTextSha256}`,
-      `signedTextFormat:  ${r.signedTextFormat}`,
-      '',
-      'Verify it yourself:',
-      `1. GET ${base}  →  {text, signature}`,
-      '   (providers may purge old signatures — verify soon after generation)',
-      '2. Recover the signer — must equal recoveredSigner above:',
-      "   node -e \"require('ethers').verifyMessage(process.argv[1],process.argv[2]).then(console.log)\" <text> <signature>",
-      '3. Integrity: sha256(text) must equal signedTextSha256 above',
-      '4. On-chain: recoveredSigner must equal the provider teeSignerAddress in the',
-      '   0G Compute Service record (mainnet RPC https://evmrpc.0g.ai)',
-    ].join('\n');
-    navigator.clipboard.writeText(text);
-    setReceiptCopied(true);
-    setTimeout(() => setReceiptCopied(false), 2000);
   };
 
   return (
@@ -115,140 +119,53 @@ function ZeroGMetadataPanel({ zeroG }: { zeroG: NonNullable<Message['zeroG']> })
       initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: 0.1 }}
-      className="mt-3 rounded-xl border border-white/[0.05] bg-white/[0.015] backdrop-blur-md overflow-hidden shadow-lg"
+      className="mt-3 overflow-hidden rounded-xl border border-white/[0.05] bg-white/[0.015] shadow-lg backdrop-blur-md"
     >
-      {/* Header */}
-      <div className="px-3.5 py-2.5 border-b border-white/[0.04] bg-white/[0.02]">
-        <div className="flex items-center gap-2">
-          <Shield className="h-3.5 w-3.5 text-emerald-400" />
-          <span className="font-title font-bold text-emerald-400 tracking-widest uppercase text-[11px]">
-            0G TEE Compute
-          </span>
-          <span className="ml-auto inline-flex items-center">
-            <TeeVerifiedInfo />
-          </span>
+      <div className="grid grid-cols-2 divide-x divide-white/[0.04]">
+        <div className="px-3.5 py-3 text-center">
+          <div className="font-mono text-[18px] font-bold leading-none text-white">
+            {tokenCount(stats.totalTokens, stats.estimated)}
+          </div>
+          <div className="mt-1.5 text-[9px] uppercase tracking-wider text-adam-text-tertiary">
+            Total Tokens
+          </div>
+        </div>
+        <div className="px-3.5 py-3 text-center">
+          <div className="font-mono text-[18px] font-bold leading-none text-white">
+            {tokenCount(stats.reasoningTokens, stats.estimated)}
+          </div>
+          <div className="mt-1.5 text-[9px] uppercase tracking-wider text-adam-text-tertiary">
+            Reasoning
+          </div>
         </div>
       </div>
 
-      {/* Stats row */}
-      <div className="grid grid-cols-3 divide-x divide-white/[0.04]">
-        <div className="px-3.5 py-3 text-center">
-          <div className="text-[18px] font-bold text-white font-mono leading-none">
-            {zeroG.tokens.total.toLocaleString()}
-          </div>
-          <div className="text-[9px] text-adam-text-tertiary mt-1.5 uppercase tracking-wider">Total Tokens</div>
-        </div> 
-        <div className="px-3.5 py-3 text-center">
-          <div className="text-[18px] font-bold text-emerald-400 font-mono leading-none whitespace-nowrap">
-            {formatCost(zeroG.billing.totalCost)}
-          </div>
-          <div className="text-[9px] text-adam-text-tertiary mt-1.5 uppercase tracking-wider">Cost</div>
-        </div>
-        <div className="px-3.5 py-3 text-center">
-          <div className="text-[18px] font-bold text-white font-mono leading-none">
-            {zeroG.tokens.reasoning.toLocaleString()}
-          </div>
-          <div className="text-[9px] text-adam-text-tertiary mt-1.5 uppercase tracking-wider">Reasoning</div>
-        </div>
-      </div>
-
-      {/* Detail rows */}
       <div className="divide-y divide-white/[0.04] border-t border-white/[0.04]">
-        <div className="flex items-center justify-between gap-3 px-3.5 py-2 hover:bg-white/[0.01] transition-all">
-          <span className="text-[10px] font-semibold text-adam-text-tertiary uppercase tracking-wider w-20 shrink-0">Model</span>
-          <span className="text-[10.5px] font-mono text-adam-text-secondary/90 truncate flex-1 text-right">{zeroG.model}</span>
-        </div>
-        <div className="flex items-center justify-between gap-3 px-3.5 py-2 hover:bg-white/[0.01] transition-all">
-          <span className="text-[10px] font-semibold text-adam-text-tertiary uppercase tracking-wider w-20 shrink-0">Provider</span>
-          <div className="flex items-center gap-1.5 flex-1 justify-end">
-            <span className="text-[10.5px] font-mono text-adam-text-secondary/90">{zeroG.providerAddress.slice(0, 8)}...{zeroG.providerAddress.slice(-6)}</span>
-            <button
-              onClick={() => navigator.clipboard.writeText(zeroG.providerAddress)}
-              className="p-1 rounded-md hover:bg-white/[0.04] text-adam-text-tertiary/40 hover:text-adam-text-tertiary transition-all"
-              title="Copy address"
-            >
-              <Copy className="h-3 w-3" />
-            </button>
-          </div>
-        </div>
-        <div className="flex items-center justify-between gap-3 px-3.5 py-2 hover:bg-white/[0.01] transition-all">
-          <span className="text-[10px] font-semibold text-adam-text-tertiary uppercase tracking-wider w-20 shrink-0">Request</span>
-          <div className="flex items-center gap-1.5 flex-1 justify-end">
-            <span className="text-[10.5px] font-mono text-adam-text-secondary/90">{zeroG.requestId.slice(0, 10)}...{zeroG.requestId.slice(-6)}</span>
-            <button
-              onClick={() => navigator.clipboard.writeText(zeroG.requestId)}
-              className="p-1 rounded-md hover:bg-white/[0.04] text-adam-text-tertiary/40 hover:text-adam-text-tertiary transition-all"
-              title="Copy request ID"
-            >
-              <Copy className="h-3 w-3" />
-            </button>
-          </div>
-        </div>
-        <div className="flex items-center justify-between gap-3 px-3.5 py-2 hover:bg-white/[0.01] transition-all">
-          <span className="text-[10px] font-semibold text-adam-text-tertiary uppercase tracking-wider w-20 shrink-0">Prompt</span>
-          <span className="text-[10.5px] font-mono text-adam-text-secondary/90">{zeroG.tokens.prompt.toLocaleString()} tokens</span>
-        </div>
-        <div className="flex items-center justify-between gap-3 px-3.5 py-2 hover:bg-white/[0.01] transition-all">
-          <span className="text-[10px] font-semibold text-adam-text-tertiary uppercase tracking-wider w-20 shrink-0">Completion</span>
-          <span className="text-[10.5px] font-mono text-adam-text-secondary/90">{zeroG.tokens.completion.toLocaleString()} tokens</span>
-        </div>
-        {zeroG.teeStatus && (
-          <div className="flex items-center justify-between gap-3 px-3.5 py-2 hover:bg-white/[0.01] transition-all">
-            <span className="text-[10px] font-semibold text-adam-text-tertiary uppercase tracking-wider w-20 shrink-0">TEE</span>
-            <span
-              className={`text-[10.5px] font-mono text-right ${
-                zeroG.teeStatus === 'verified'
-                  ? 'text-emerald-400'
-                  : zeroG.teeStatus === 'failed'
-                    ? 'text-red-400'
-                    : 'text-amber-400'
-              }`}
-              title={zeroG.teeDetail || undefined}
-            >
-              {teeStatusLabel(zeroG.teeStatus)}
-              {zeroG.teeSource === 'router-only' ? ' (router-reported)' : ''}
-            </span>
-          </div>
-        )}
-        {zeroG.chatId && (
-          <div className="flex items-center justify-between gap-3 px-3.5 py-2 hover:bg-white/[0.01] transition-all">
-            <span className="text-[10px] font-semibold text-adam-text-tertiary uppercase tracking-wider w-20 shrink-0">Chat ID</span>
-            <div className="flex items-center gap-1.5 flex-1 justify-end">
-              <span className="text-[10.5px] font-mono text-adam-text-secondary/90">{zeroG.chatId.slice(0, 10)}...{zeroG.chatId.slice(-6)}</span>
-              <button
-                onClick={() => navigator.clipboard.writeText(zeroG.chatId!)}
-                className="p-1 rounded-md hover:bg-white/[0.04] text-adam-text-tertiary/40 hover:text-adam-text-tertiary transition-all"
-                title="Copy chat ID (used for TEE re-verification)"
-              >
-                <Copy className="h-3 w-3" />
-              </button>
-            </div>
-          </div>
-        )}
-        {zeroG.teeReceipt?.recoveredSigner && (
-          <div className="flex items-center justify-between gap-3 px-3.5 py-2 hover:bg-white/[0.01] transition-all">
-            <span className="text-[10px] font-semibold text-adam-text-tertiary uppercase tracking-wider w-20 shrink-0">TEE Signer</span>
-            <div className="flex items-center gap-1.5 flex-1 justify-end">
-              <span className="text-[10.5px] font-mono text-adam-text-secondary/90">
-                {zeroG.teeReceipt.recoveredSigner.slice(0, 8)}...{zeroG.teeReceipt.recoveredSigner.slice(-6)}
-              </span>
-              <button
-                onClick={() => navigator.clipboard.writeText(zeroG.teeReceipt!.recoveredSigner!)}
-                className="p-1 rounded-md hover:bg-white/[0.04] text-adam-text-tertiary/40 hover:text-adam-text-tertiary transition-all"
-                title="Copy TEE signer address (verify it against the provider's on-chain Service record)"
-              >
-                <Copy className="h-3 w-3" />
-              </button>
-            </div>
-          </div>
+        <StatRow label="Model" value={stats.model} />
+        <StatRow
+          label="Prompt"
+          value={`${tokenCount(stats.promptTokens, stats.estimated)} tokens`}
+        />
+        <StatRow
+          label="Completion"
+          value={`${tokenCount(stats.completionTokens, stats.estimated)} tokens`}
+        />
+        {duration && (
+          <StatRow
+            label="Time"
+            value={
+              reasoningDuration
+                ? `${duration} · reasoning ${reasoningDuration}`
+                : duration
+            }
+          />
         )}
       </div>
 
-      {/* Footer with copy all + TEE receipt */}
-      <div className={`px-3.5 py-2 border-t border-white/[0.04] bg-white/[0.02] ${zeroG.teeReceipt ? 'grid grid-cols-2 gap-2' : ''}`}>
+      <div className="border-t border-white/[0.04] bg-white/[0.02] px-3.5 py-2">
         <button
           onClick={handleCopy}
-          className="flex items-center gap-1.5 text-[10px] text-adam-text-tertiary hover:text-emerald-400 transition-colors justify-center py-1 rounded-md hover:bg-emerald-400/[0.05]"
+          className="flex w-full items-center justify-center gap-1.5 rounded-md py-1 text-[10px] text-adam-text-tertiary transition-colors hover:bg-emerald-400/[0.05] hover:text-emerald-400"
         >
           {copied ? (
             <>
@@ -258,37 +175,18 @@ function ZeroGMetadataPanel({ zeroG }: { zeroG: NonNullable<Message['zeroG']> })
           ) : (
             <>
               <Copy className="h-3 w-3" />
-              <span>Copy all metadata</span>
+              <span>Copy metadata</span>
             </>
           )}
         </button>
-        {zeroG.teeReceipt && (
-          <button
-            onClick={handleCopyReceipt}
-            className="flex items-center gap-1.5 text-[10px] text-adam-text-tertiary hover:text-emerald-400 transition-colors justify-center py-1 rounded-md hover:bg-emerald-400/[0.05]"
-            title="Copy everything needed to re-verify the TEE signature independently"
-          >
-            {receiptCopied ? (
-              <>
-                <Check className="h-3 w-3 text-emerald-400" />
-                <span className="text-emerald-400">Receipt copied</span>
-              </>
-            ) : (
-              <>
-                <Shield className="h-3 w-3" />
-                <span>Copy TEE receipt</span>
-              </>
-            )}
-          </button>
-        )}
       </div>
     </motion.div>
   );
 }
 
+
 export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubbleProps) {
   const [copied, setCopied] = useState(false);
-  const [verifyOpen, setVerifyOpen] = useState(false);
   const [promptExpanded, setPromptExpanded] = useState(false);
   const isUser = message.role === 'user';
   const isError = !!message.error;
@@ -296,7 +194,8 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
   const isBestEffort = message.bestEffort;
   // The canned "Generated with …" line is now represented by the hover footer.
   const isGeneratedSummary = isAssistant && /^\s*Generated with\b/i.test(message.content || '');
-  const modelId = message.provider || message.zeroG?.model;
+  const stats = message.stats ?? (message.zeroG ? legacyStats(message) : undefined);
+  const modelId = stats?.model ?? message.provider;
   const modelName = modelId ? getProviderDisplayName(modelId) : null;
   // Legacy messages predate stored timestamps; the iteration's createdAt is
   // the same generation moment, so use it rather than leaving the footer blank.
@@ -323,12 +222,11 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
     (message.steps?.length ?? 0) > 0 ||
     (!!message.snapshots && Object.keys(message.snapshots).length > 0) ||
     (!!message.dimViews && Object.keys(message.dimViews).length > 0) ||
-    !!message.zeroG ||
+    !!stats ||
     !!message.warning ||
     !!message.bestEffort ||
     !!message.error ||
-    !!message.visionVerified ||
-    !!message.teeProof;
+    !!message.visionVerified;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(message.content);
@@ -496,41 +394,6 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
               <Eye className="h-3 w-3" /> Vision-verified
             </span>
           )}
-          {message.teeProof && (
-            <span
-              className="inline-flex items-center gap-1.5 text-[10px] text-emerald-400 bg-emerald-400/[0.08] rounded-full px-2.5 py-1 ring-1 ring-emerald-400/15"
-              title={message.teeProof.signature
-                ? `Independently verified against the provider's on-chain TEE signer (chat ${message.teeProof.chatId.slice(0, 10)}...)`
-                : 'Independently verified — signature receipt unavailable'}
-            >
-              🔒 TEE Verified{message.teeProof.signature ? ` (0x${message.teeProof.signature.slice(0, 12)}...)` : ''}
-            </span>
-          )}
-          {message.zeroG?.chatId && (
-            <button
-              onClick={() => setVerifyOpen(true)}
-              className="inline-flex items-center gap-1.5 text-[10px] text-adam-text-tertiary hover:text-emerald-400 bg-white/[0.03] hover:bg-emerald-400/[0.08] rounded-full px-2.5 py-1 ring-1 ring-white/[0.06] hover:ring-emerald-400/20 transition-all"
-              title="Re-run TEE verification right now — see every check live"
-            >
-              <RefreshCw className="h-3 w-3" /> Re-verify
-            </button>
-          )}
-          {message.zeroG?.teeStatus === 'failed' && (
-            <span
-              className="inline-flex items-center gap-1.5 text-[10px] text-red-400 bg-red-400/[0.08] rounded-full px-2.5 py-1 ring-1 ring-red-400/15"
-              title={message.zeroG.teeDetail || 'The provider TEE signature did not verify'}
-            >
-              <AlertTriangle className="h-3 w-3" /> TEE verification failed
-            </span>
-          )}
-          {!message.teeProof && message.zeroG?.teeStatus === 'unverified' && (
-            <span
-              className="inline-flex items-center gap-1.5 text-[10px] text-amber-400 bg-amber-400/[0.08] rounded-full px-2.5 py-1 ring-1 ring-amber-400/15"
-              title={message.zeroG.teeDetail || 'Only the 0G Router reported this response as verified'}
-            >
-              <Shield className="h-3 w-3" /> TEE unverified
-            </span>
-          )}
           {message.bestEffort && (
             <span className="inline-flex items-center gap-1.5 text-[10px] text-yellow-400 bg-yellow-400/[0.08] rounded-full px-2.5 py-1 ring-1 ring-yellow-400/15">
               Best effort
@@ -538,10 +401,8 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
           )}
         </div>
 
-        {/* 0G Provider Metadata */}
-        {message.zeroG && (
-          <ZeroGMetadataPanel zeroG={message.zeroG} />
-        )}
+        {/* Provider-neutral generation usage */}
+        {stats && <GenerationStatsPanel stats={stats} />}
 
         {/* Best-effort failure detail — placed *after* the Workflow so the
             timeline (including the red Executing CadQuery / API_ERROR line)
@@ -563,16 +424,6 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
           </div>
         )}
 
-        {/* On-demand TEE re-verification */}
-        {verifyOpen && message.zeroG?.chatId && (
-          <TeeVerifyModal
-            onClose={() => setVerifyOpen(false)}
-            providerAddress={message.zeroG.providerAddress}
-            chatId={message.zeroG.chatId}
-            model={message.zeroG.model}
-            expectedSignedTextSha256={message.zeroG.teeReceipt?.signedTextSha256}
-          />
-        )}
           </div>
         </div>
 

@@ -1,6 +1,7 @@
 import { Download, Loader2 } from 'lucide-react';
 import { useState } from 'react';
-import { API_URL } from '@/lib/constants';
+import { API_URL, MODEL_ENDPOINTS } from '@/lib/constants';
+import type { ArtifactReceipts } from '@/types';
 
 interface ExportSectionProps {
   stlBase64?: string;
@@ -9,12 +10,52 @@ interface ExportSectionProps {
   setExportFilename: (v: string) => void;
   rootHashStl?: string;
   rootHashStep?: string;
+  modelId?: string;
+  artifacts?: ArtifactReceipts | null;
+  authHeaders?: () => Record<string, string>;
 }
 
-export function ExportSection({ stlBase64, stepBase64, exportFilename, setExportFilename, rootHashStl, rootHashStep }: ExportSectionProps) {
+export function ExportSection({
+  stlBase64,
+  stepBase64,
+  exportFilename,
+  setExportFilename,
+  rootHashStl,
+  rootHashStep,
+  modelId,
+  artifacts,
+  authHeaders,
+}: ExportSectionProps) {
   const [downloading, setDownloading] = useState<string | null>(null);
 
-  if (!stlBase64 && !stepBase64) return null;
+  if (!stlBase64 && !stepBase64 && !artifacts?.stl && !artifacts?.step) return null;
+
+  const downloadArtifact = async (kind: 'stl' | 'step') => {
+    if (!modelId) return;
+    const filename = `${exportFilename || 'model'}.${kind}`;
+    setDownloading(kind);
+    try {
+      const res = await fetch(
+        `${API_URL}${MODEL_ENDPOINTS.ARTIFACT_URL(modelId, kind, filename)}`,
+        { headers: authHeaders?.() ?? {} },
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.url) {
+        throw new Error(data.error || `Download failed: ${res.status}`);
+      }
+      const a = document.createElement('a');
+      a.href = data.url;
+      a.download = data.filename || filename;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } catch (err) {
+      console.error('[storage] Download failed:', err);
+    } finally {
+      setDownloading(null);
+    }
+  };
 
   const downloadFrom0G = async (rootHash: string, ext: string) => {
     setDownloading(ext);
@@ -31,7 +72,7 @@ export function ExportSection({ stlBase64, stepBase64, exportFilename, setExport
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      console.error('[0G] Download failed:', err);
+      console.error('[storage] Download failed:', err);
     } finally {
       setDownloading(null);
     }
@@ -49,6 +90,10 @@ export function ExportSection({ stlBase64, stepBase64, exportFilename, setExport
   };
 
   const handleDownload = (ext: 'stl' | 'step') => {
+    if (artifacts?.[ext] && modelId) {
+      void downloadArtifact(ext);
+      return;
+    }
     const rootHash = ext === 'stl' ? rootHashStl : rootHashStep;
     const base64 = ext === 'stl' ? stlBase64 : stepBase64;
     if (rootHash) {
@@ -58,7 +103,10 @@ export function ExportSection({ stlBase64, stepBase64, exportFilename, setExport
     }
   };
 
-  const formats = [stlBase64 ? 'stl' : null, stepBase64 ? 'step' : null].filter(Boolean) as ('stl' | 'step')[];
+  const formats = [
+    artifacts?.stl || stlBase64 ? 'stl' : null,
+    artifacts?.step || stepBase64 ? 'step' : null,
+  ].filter(Boolean) as ('stl' | 'step')[];
 
   return (
     <div className="px-4 pb-4">
@@ -89,7 +137,7 @@ export function ExportSection({ stlBase64, stepBase64, exportFilename, setExport
           ))}
         </div>
         <div className="border-t border-white/[0.04] px-3.5 py-1.5 text-[10px] text-adam-text-tertiary/70">
-          Pulls from 0G Storage when available
+          Downloads from storage, with a legacy 0G fallback
         </div>
       </div>
     </div>

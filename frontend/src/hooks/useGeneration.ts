@@ -18,7 +18,7 @@ import type {
 export function useGeneration(
   store: AppStore,
   helpers: {
-    uploadModelTo0G: (model: any) => Promise<any>;
+    uploadModelArtifacts: (model: any) => Promise<any>;
     saveCurrentSession: () => void;
     resetParams: () => void;
   },
@@ -73,7 +73,7 @@ export function useGeneration(
     setUploadProgress,
   } = store;
 
-  const { uploadModelTo0G, saveCurrentSession, resetParams } = helpers;
+  const { uploadModelArtifacts, saveCurrentSession, resetParams } = helpers;
   const abortControllerRef = useRef<AbortController | null>(null);
 
   // Check if current provider supports vision
@@ -115,6 +115,14 @@ export function useGeneration(
         setPrompt("");
         return;
       }
+
+      // A new generation must not inherit the previous model's receipts or
+      // progress while its own upload has not started yet.
+      store.setArtifacts(null);
+      store.setStorageBackend(null);
+      store.setRootHashes(null);
+      store.setTxSeqs(null);
+      store.setUploadProgress(null);
 
       // Edit mode also passes an overridePrompt, but it is a NEW user turn, not
       // a clarification continuation: it must be shown and persisted.
@@ -544,11 +552,8 @@ export function useGeneration(
             visionFeedback: visionFeedback || undefined,
             teeProof: finalData.teeProof,
             zeroG: finalData.zeroG,
-            warning:
-              streamWarning ||
-              (finalData.zeroG?.teeStatus === "failed"
-                ? "TEE signature verification failed — this response should be treated as untrusted."
-                : undefined),
+            stats: finalData.stats,
+            warning: streamWarning || undefined,
             sessionId: finalData.sessionId,
             editMode: editMode || false,
             steps: liveSteps,
@@ -672,11 +677,11 @@ export function useGeneration(
                   finalData.code &&
                   !finalData.bestEffort
                 ) {
-                  setModelStorageStatus("Starting 0G upload...");
+                  setModelStorageStatus("Starting upload...");
                   // Pin the bubble now: assistantMessageIdRef may point at a
                   // newer message by the time the upload resolves.
                   const uploadedMessageIndex = assistantMessageIdRef.current;
-                  uploadModelTo0G({
+                  uploadModelArtifacts({
                     sessionId: savedSessionId,
                     messageOrder: savedMessageOrder,
                     name: `Iteration ${savedMessageOrder + 1}`,
@@ -700,14 +705,22 @@ export function useGeneration(
                     .then((uploadResult) => {
                       // The user may have switched chats while uploading.
                       if (chatSessionIdRef.current !== savedSessionId) return;
-                      setModelStorageStatus("0G storage complete");
-                      if (uploadResult?.rootHashes && uploadedMessageIndex !== null) {
+                      setModelStorageStatus("Storage complete");
+                      const receipts = uploadResult?.artifacts;
+                      if ((receipts || uploadResult?.rootHashes) && uploadedMessageIndex !== null) {
                         setMessages((prev) => {
                           const next = [...prev];
                           if (next[uploadedMessageIndex]) {
                             next[uploadedMessageIndex] = {
                               ...next[uploadedMessageIndex],
-                              rootHashes: uploadResult.rootHashes,
+                              rootHashes:
+                                uploadResult.rootHashes ??
+                                next[uploadedMessageIndex].rootHashes,
+                              artifacts:
+                                receipts ?? next[uploadedMessageIndex].artifacts,
+                              storageBackend:
+                                uploadResult.storageBackend ??
+                                next[uploadedMessageIndex].storageBackend,
                             };
                           }
                           return next;
@@ -726,7 +739,7 @@ export function useGeneration(
                 setModelStorageStatus(
                   saveRes.status === 409
                     ? "This chat changed in another tab — reload before saving."
-                    : `Chat save failed (${saveRes.status}); the model was not stored on 0G.`,
+                    : `Chat save failed (${saveRes.status}); the model was not stored.`,
                 );
               }
             } catch {}
@@ -789,7 +802,7 @@ export function useGeneration(
       auth.isConnected,
       authHeaders,
       chatSessionId,
-      uploadModelTo0G,
+      uploadModelArtifacts,
     ],
   );
 
@@ -938,6 +951,8 @@ export function useGeneration(
     setModelStorageStatus(null);
     setRootHashes(null);
     setTxSeqs(null);
+    store.setArtifacts(null);
+    store.setStorageBackend(null);
     setRootHashesLoading(false);
     resetParams();
     sidebarManuallyToggled.current = false;

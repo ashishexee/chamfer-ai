@@ -4,7 +4,7 @@ import { API_URL, MODEL_ENDPOINTS } from "@/lib/constants";
 import type { ParameterSchema, InspectionData } from "@/types";
 
 /**
- * Handles 0G decentralized storage uploads and iteration storage.
+ * Handles Backblaze B2 artifact uploads and iteration storage.
  *
  * Uploads outlive the generation call by seconds. Every state write is scoped
  * to the chat the upload started in, so switching chats mid-upload can never
@@ -30,13 +30,13 @@ export function useModelStorage(
     setRootHashesLoading,
     setRootHashes,
     setTxSeqs,
+    setArtifacts,
+    setStorageBackend,
     setUploadProgress,
     setIsStoringIteration,
     setModelStorageStatus,
     setHasUnsavedParamIteration,
     setActiveIterationId,
-    setMessages,
-    assistantMessageIdRef,
     beginUpload,
     endUpload,
   } = store;
@@ -48,7 +48,7 @@ export function useModelStorage(
     latestVersionRef.current = 0;
   }, [chatSessionId]);
 
-  const uploadModelTo0G = useCallback(
+  const uploadModelArtifacts = useCallback(
     async (model: {
       sessionId: string;
       messageOrder: number;
@@ -77,9 +77,11 @@ export function useModelStorage(
         setRootHashesLoading(true);
         setRootHashes(null);
         setTxSeqs(null);
+        setArtifacts(null);
+        setStorageBackend(null);
         setUploadProgress({});
 
-        const res = await fetch(`${API_URL}${MODEL_ENDPOINTS.UPLOAD_0G}`, {
+        const res = await fetch(`${API_URL}${MODEL_ENDPOINTS.UPLOAD_ARTIFACTS}`, {
           method: "POST",
           headers: { "Content-Type": "application/json", ...authHeaders() },
           body: JSON.stringify({
@@ -103,14 +105,14 @@ export function useModelStorage(
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
           console.error(
-            `[0G] Frontend: upload failed — ${data.error || res.status}`,
+            `[storage] Frontend: upload failed — ${data.error || res.status}`,
           );
           if (isCurrent()) {
             setRootHashesLoading(false);
             setUploadProgress(null);
           }
           throw new Error(
-            data.error || `0G upload request failed: ${res.status}`,
+            data.error || `Upload request failed: ${res.status}`,
           );
         }
 
@@ -140,6 +142,7 @@ export function useModelStorage(
                         status: data.status,
                         rootHash: data.rootHash,
                         txSeq: data.txSeq,
+                        artifact: data.artifact,
                       },
                     }));
                   }
@@ -167,6 +170,8 @@ export function useModelStorage(
                       setRootHashes(data.rootHashes);
                       if (data.txSeqs) setTxSeqs(data.txSeqs);
                     }
+                    setArtifacts(data.artifacts ?? null);
+                    setStorageBackend(data.storageBackend ?? null);
                     if (data.modelId) setActiveIterationId(data.modelId);
                   }
                 } else if (data.type === "error") {
@@ -182,6 +187,14 @@ export function useModelStorage(
               }
             }
           }
+        }
+
+        if (!finalData?.success) {
+          if (isCurrent()) {
+            setRootHashesLoading(false);
+            setUploadProgress(null);
+          }
+          throw new Error("Upload stream ended before completion");
         }
 
         if (isCurrent()) {
@@ -206,6 +219,8 @@ export function useModelStorage(
       setRootHashesLoading,
       setRootHashes,
       setTxSeqs,
+      setArtifacts,
+      setStorageBackend,
       setUploadProgress,
     ],
   );
@@ -216,9 +231,9 @@ export function useModelStorage(
     const isCurrent = () => chatSessionIdRef.current === sidAtStart;
 
     setIsStoringIteration(true);
-    setModelStorageStatus("Starting 0G upload...");
+    setModelStorageStatus("Starting upload...");
     try {
-      await uploadModelTo0G({
+      await uploadModelArtifacts({
         sessionId: chatSessionId,
         messageOrder: latestMessageOrder,
         name: `Iteration ${latestMessageOrder + 1}`,
@@ -235,7 +250,7 @@ export function useModelStorage(
       });
       if (isCurrent()) {
         setHasUnsavedParamIteration(false);
-        setModelStorageStatus("0G storage complete");
+        setModelStorageStatus("Storage complete");
       }
     } catch (err) {
       if (isCurrent()) {
@@ -257,12 +272,12 @@ export function useModelStorage(
     snapshots,
     parameters,
     inspection,
-    uploadModelTo0G,
+    uploadModelArtifacts,
     refreshIterations,
     setIsStoringIteration,
     setModelStorageStatus,
     setHasUnsavedParamIteration,
   ]);
 
-  return { uploadModelTo0G, storeCurrentIteration };
+  return { uploadModelArtifacts, storeCurrentIteration };
 }

@@ -13,20 +13,36 @@ import {
   ScanLine,
   type LucideIcon,
 } from 'lucide-react';
-import { API_URL } from '@/lib/constants';
+import { API_URL, MODEL_ENDPOINTS } from '@/lib/constants';
 import { cn } from '@/lib/utils';
-import type { RootHashData, TxSeqData } from '@/types';
+import type {
+  ArtifactKind,
+  ArtifactReceipt,
+  ArtifactReceipts,
+  RootHashData,
+  StorageBackend,
+  TxSeqData,
+} from '@/types';
 
 // Re-exported for the existing imports that point at this module.
 export type { RootHashData, TxSeqData };
 
 export interface UploadProgress {
-  [key: string]: { status: string; rootHash?: string; txSeq?: number };
+  [key: string]: {
+    status: string;
+    rootHash?: string;
+    txSeq?: number;
+    artifact?: ArtifactReceipt;
+  };
 }
 
 interface RootHashesProps {
   hashes: RootHashData | null;
   txSeqs?: TxSeqData | null;
+  artifacts?: ArtifactReceipts | null;
+  storageBackend?: StorageBackend | null;
+  modelId?: string;
+  authHeaders?: () => Record<string, string>;
   loading: boolean;
   progress?: UploadProgress | null;
   /** Override the outer spacing (defaults to mt-3). */
@@ -36,7 +52,7 @@ interface RootHashesProps {
 const EXPLORER_BASE = 'https://storagescan-galileo.0g.ai/submission/';
 
 const FILE_META: {
-  key: keyof RootHashData;
+  key: ArtifactKind;
   label: string;
   ext: string;
   isBase64: boolean;
@@ -55,7 +71,7 @@ const ACTION =
 // Per-button reveal. The label sits BEFORE the icon and grows to the left, so
 // the icon under the cursor never moves as the label opens.
 const ACTION_LABEL =
-  'max-w-0 overflow-hidden whitespace-nowrap text-right text-[10px] font-medium opacity-0 transition-[margin,max-width,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover/action:mr-1.5 group-hover/action:max-w-[56px] group-hover/action:opacity-100 group-focus/action:mr-1.5 group-focus/action:max-w-[56px] group-focus/action:opacity-100';
+  'max-w-0 overflow-hidden whitespace-nowrap text-right text-[10px] font-medium opacity-0 transition-[margin,max-width,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover/action:mr-1.5 group-hover/action:max-w-[64px] group-hover/action:opacity-100 group-focus/action:mr-1.5 group-focus/action:max-w-[64px] group-focus/action:opacity-100';
 
 function ActionIcon({
   active,
@@ -72,7 +88,7 @@ function ActionIcon({
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.7 }}
         transition={{ duration: 0.15, ease: 'easeOut' }}
-        className="flex h-3.5 w-3.5 items-center justify-center"
+        className="flex h-[15px] w-[15px] items-center justify-center"
       >
         {children}
       </motion.span>
@@ -82,11 +98,13 @@ function ActionIcon({
 
 function ActionButton({
   label,
+  title,
   onClick,
   disabled,
   children,
 }: {
   label: string;
+  title?: string;
   onClick: () => void;
   disabled?: boolean;
   children: React.ReactNode;
@@ -96,7 +114,8 @@ function ActionButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      aria-label={label}
+      aria-label={title ?? label}
+      title={title}
       className={ACTION}
     >
       <span className={ACTION_LABEL}>{label}</span>
@@ -127,6 +146,99 @@ function ActionLink({
       <span className={ACTION_LABEL}>{label}</span>
       {children}
     </a>
+  );
+}
+
+function formatBytes(size: number): string {
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+  return `${(size / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function ReceiptRow({
+  label,
+  icon: Icon,
+  receipt,
+  kind,
+  modelId,
+  authHeaders,
+}: {
+  label: string;
+  icon: LucideIcon;
+  receipt: ArtifactReceipt;
+  kind: ArtifactKind;
+  modelId?: string;
+  authHeaders?: () => Record<string, string>;
+}) {
+  const [copied, setCopied] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+
+  const copy = () => {
+    navigator.clipboard.writeText(receipt.sha256);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
+  const download = async () => {
+    if (!modelId) return;
+    setDownloading(true);
+    try {
+      const res = await fetch(
+        `${API_URL}${MODEL_ENDPOINTS.ARTIFACT_URL(modelId, kind)}`,
+        { headers: authHeaders?.() ?? {} },
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.url) {
+        throw new Error(data.error || `Download failed: ${res.status}`);
+      }
+      const a = document.createElement('a');
+      a.href = data.url;
+      a.download = data.filename || 'download';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } catch (err) {
+      console.error('[storage] Download failed:', err);
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  return (
+    <div className="flex h-[38px] items-center justify-between gap-3 px-3.5 transition-colors hover:bg-white/[0.025]">
+      <span className="flex min-w-0 items-center gap-2.5">
+        <Icon className="h-[15px] w-[15px] shrink-0 text-adam-text-tertiary/50" />
+        <span className="truncate text-[11.5px] font-semibold uppercase tracking-[0.06em] text-adam-text-secondary/80">
+          {label}
+        </span>
+        <span className="hidden shrink-0 text-[10.5px] text-adam-text-tertiary/60 sm:block">
+          {formatBytes(receipt.size)}
+        </span>
+      </span>
+
+      <div className="flex shrink-0 items-center gap-0.5">
+        <ActionButton
+          label={copied ? 'Copied' : 'Copy SHA'}
+          title="Copy SHA-256 hash"
+          onClick={copy}
+        >
+          <ActionIcon active={copied ? 'check' : 'copy'}>
+            {copied
+              ? <Check className="h-[15px] w-[15px] text-emerald-400" />
+              : <Copy className="h-[15px] w-[15px]" />}
+          </ActionIcon>
+        </ActionButton>
+
+        <ActionButton label="Save" onClick={download} disabled={downloading || !modelId}>
+          <ActionIcon active={downloading ? 'loading' : 'download'}>
+            {downloading
+              ? <Loader2 className="h-[15px] w-[15px] animate-spin" />
+              : <Download className="h-[15px] w-[15px]" />}
+          </ActionIcon>
+        </ActionButton>
+      </div>
+    </div>
   );
 }
 
@@ -179,17 +291,17 @@ function ArtifactRow({
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 0);
     } catch (err) {
-      console.error('[0G] Download failed:', err);
+      console.error('[storage] Download failed:', err);
     } finally {
       setDownloading(false);
     }
   };
 
   return (
-    <div className="flex h-9 items-center justify-between gap-3 px-3 transition-colors hover:bg-white/[0.025]">
-      <span className="flex min-w-0 items-center gap-2">
-        <Icon className="h-3.5 w-3.5 shrink-0 text-adam-text-tertiary/50" />
-        <span className="truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-adam-text-secondary/75">
+    <div className="flex h-[38px] items-center justify-between gap-3 px-3.5 transition-colors hover:bg-white/[0.025]">
+      <span className="flex min-w-0 items-center gap-2.5">
+        <Icon className="h-[15px] w-[15px] shrink-0 text-adam-text-tertiary/50" />
+        <span className="truncate text-[11.5px] font-semibold uppercase tracking-[0.06em] text-adam-text-secondary/80">
           {label}
         </span>
       </span>
@@ -198,8 +310,8 @@ function ArtifactRow({
         <ActionButton label={copied ? 'Copied' : 'Copy'} onClick={copy}>
           <ActionIcon active={copied ? 'check' : 'copy'}>
             {copied
-              ? <Check className="h-3.5 w-3.5 text-emerald-400" />
-              : <Copy className="h-3.5 w-3.5" />}
+              ? <Check className="h-[15px] w-[15px] text-emerald-400" />
+              : <Copy className="h-[15px] w-[15px]" />}
           </ActionIcon>
         </ActionButton>
 
@@ -216,8 +328,8 @@ function ArtifactRow({
         <ActionButton label="Save" onClick={download} disabled={downloading}>
           <ActionIcon active={downloading ? 'loading' : 'download'}>
             {downloading
-              ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              : <Download className="h-3.5 w-3.5" />}
+              ? <Loader2 className="h-[15px] w-[15px] animate-spin" />
+              : <Download className="h-[15px] w-[15px]" />}
           </ActionIcon>
         </ActionButton>
       </div>
@@ -235,10 +347,10 @@ function StatusRow({
   status: string;
 }) {
   return (
-    <div className="flex h-9 items-center justify-between gap-3 px-3">
-      <span className="flex min-w-0 items-center gap-2">
-        <Icon className="h-3.5 w-3.5 shrink-0 text-adam-text-tertiary/50" />
-        <span className="truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-adam-text-secondary/60">
+    <div className="flex h-[38px] items-center justify-between gap-3 px-3.5">
+      <span className="flex min-w-0 items-center gap-2.5">
+        <Icon className="h-[15px] w-[15px] shrink-0 text-adam-text-tertiary/50" />
+        <span className="truncate text-[11.5px] font-semibold uppercase tracking-[0.06em] text-adam-text-secondary/60">
           {label}
         </span>
       </span>
@@ -263,16 +375,28 @@ function StatusRow({
  * the row is the artifact name plus Copy / Open / Save. The whole icon group
  * shares one hover reveal, so the labels expand together in a single motion.
  */
-export function RootHashes({ hashes, txSeqs, loading, progress, className }: RootHashesProps) {
+export function RootHashes({
+  hashes,
+  txSeqs,
+  artifacts,
+  storageBackend,
+  modelId,
+  authHeaders,
+  loading,
+  progress,
+  className,
+}: RootHashesProps) {
   const isUploading = loading && !!progress && Object.keys(progress).length > 0;
+  const isB2 = storageBackend === 'b2' || !!artifacts;
 
   const rows = FILE_META.map(({ key, label, ext, isBase64, icon }) => {
     const p = progress?.[key];
+    const receipt = artifacts?.[key] ?? p?.artifact;
     const hash = hashes?.[key] ?? p?.rootHash;
     const tx = txSeqs?.[key] ?? p?.txSeq;
-    const status = hash ? 'stored' : p?.status;
-    return { key, label, ext, isBase64, icon, hash, tx, status };
-  }).filter((r) => r.hash || r.status);
+    const status = receipt || hash ? 'stored' : p?.status;
+    return { key, label, ext, isBase64, icon, hash, tx, status, receipt };
+  }).filter((r) => r.receipt || r.hash || r.status);
 
   if (loading && !isUploading && rows.length === 0) {
     return (
@@ -308,8 +432,24 @@ export function RootHashes({ hashes, txSeqs, loading, progress, className }: Roo
         className ?? 'mt-3',
       )}
     >
+      {isB2 && (
+        <div className="flex h-9 items-center justify-between px-3.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-adam-text-tertiary/55">
+          <span>Backblaze B2</span>
+          <span>{rows.filter((row) => row.receipt).length} artifacts</span>
+        </div>
+      )}
       {rows.map((row) =>
-        row.hash ? (
+        row.receipt ? (
+          <ReceiptRow
+            key={row.key}
+            label={row.label}
+            icon={row.icon}
+            receipt={row.receipt}
+            kind={row.key}
+            modelId={modelId}
+            authHeaders={authHeaders}
+          />
+        ) : row.hash ? (
           <ArtifactRow
             key={row.key}
             label={row.label}

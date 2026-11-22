@@ -10,14 +10,20 @@ export const CHAT_ENDPOINTS = {
   HISTORY: (sessionId: string) => `/api/chat/history/${sessionId}`,
 } as const;
 
-// ── Model storage (0G) ──
+// ── Model storage ──
 export const MODEL_ENDPOINTS = {
-  UPLOAD_0G: '/api/models/upload-to-0g',
+  UPLOAD_ARTIFACTS: '/api/models/upload-to-0g',
   LATEST_FOR_SESSION: (sessionId: string) => `/api/models/session/${sessionId}/latest`,
   SESSION_ITERATIONS: (sessionId: string) => `/api/models/session/${sessionId}/iterations`,
   ITERATION_CONTENTS: (modelId: string) => `/api/models/${modelId}/contents`,
   REWIND_ITERATION: (modelId: string) => `/api/models/${modelId}/rewind`,
+  ARTIFACT_URL: (modelId: string, kind: string, filename?: string) =>
+    `/api/models/${modelId}/artifacts/${kind}/url${
+      filename ? `?filename=${encodeURIComponent(filename)}` : ''
+    }`,
 } as const;
+
+export const EXPORT_ENDPOINT = '/api/export';
 
 export const PROVIDERS: Provider[] = [
   { id: '0g', name: '0GM-1.0-35B-A3B', desc: 'TEE · 262K ctx · Vision · In-house' },

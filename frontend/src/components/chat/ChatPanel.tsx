@@ -64,6 +64,9 @@ export function ChatPanel({
     setEditingMessageIndex,
     rootHashes,
     txSeqs,
+    artifacts,
+    storageBackend,
+    authHeaders,
     rootHashesLoading,
     uploadProgress,
     activeIterationId,
@@ -128,6 +131,14 @@ export function ChatPanel({
                     msg.rootHashes ?? (i === messages.length - 1 ? rootHashes : null)
                   }
                   fallbackTxSeqs={i === messages.length - 1 ? txSeqs : null}
+                  fallbackArtifacts={
+                    msg.artifacts ?? (i === messages.length - 1 ? artifacts : null)
+                  }
+                  fallbackStorageBackend={
+                    msg.storageBackend ??
+                    (i === messages.length - 1 ? storageBackend : null)
+                  }
+                  authHeaders={authHeaders}
                   previewId={previewIteration?.id ?? null}
                   previewLoadingId={previewLoadingId}
                   sessionLoading={sessionLoading}

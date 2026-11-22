@@ -238,7 +238,7 @@ export function PreviewPanel({
         )}
 
         {/* Preview banner — the working model is untouched until "Go back".
-            Also shown while the 0G fetch is in flight so the click has feedback. */}
+            Also shown while the artifact fetch is in flight so the click has feedback. */}
         {(previewActive || previewLoading) && (
           <div className="absolute left-1/2 top-4 z-20 flex max-w-[92%] -translate-x-1/2 items-center gap-2 rounded-xl border border-amber-400/20 bg-adam-bg-secondary-dark/95 px-3 py-2 shadow-lg backdrop-blur-md">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold text-amber-300 ring-1 ring-amber-400/20">

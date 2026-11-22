@@ -681,6 +681,18 @@ export interface ZeroGMetadata {
   };
 }
 
+export interface GenerationStats {
+  model: string;
+  promptTokens: number;
+  completionTokens: number;
+  reasoningTokens: number;
+  totalTokens: number;
+  durationMs?: number;
+  reasoningMs?: number;
+  /** True when the token counts were estimated from text length. */
+  estimated?: boolean;
+}
+
 export interface LLMResult {
   code: string;
   rawResponse: string;
@@ -691,6 +703,29 @@ export interface LLMResult {
   description: string;
   tags: string[];
   zeroG?: ZeroGMetadata;
+  stats?: GenerationStats;
+}
+
+/** Rough token estimate used only when a provider omits `usage`. */
+export function estimateTextTokens(text: string): number {
+  return text.length === 0 ? 0 : Math.ceil(text.length / 4);
+}
+
+function estimateMessagesTokens(messages: any[]): number {
+  let total = 0;
+  for (const message of messages) {
+    if (typeof message.content === 'string') {
+      total += estimateTextTokens(message.content);
+      continue;
+    }
+    if (Array.isArray(message.content)) {
+      for (const part of message.content) {
+        if (part?.type === 'text') total += estimateTextTokens(part.text || '');
+        else if (part?.type === 'image_url') total += 85;
+      }
+    }
+  }
+  return total;
 }
 
 export interface PhaseProgress {
@@ -738,6 +773,7 @@ export async function generateCadQueryCodeStream(
   const provider = config.providers[providerId || '0g'] || config.providers['0g'];
   const llm = new OpenAI({ apiKey: provider.apiKey, baseURL: provider.baseUrl, fetchOptions: { dispatcher: getProviderDispatcher() } });
   const isZeroG = provider.isZeroG === true;
+  const generationStartedAt = Date.now();
 
   // Code attempts are the real budget. Context loads and truncation retries are
   // free: a complex prompt can pull every reference it needs and can re-run the
@@ -851,6 +887,7 @@ ${messageContent}`;
     let fullContent = '';
     let fullReasoning = '';
     let lastChunk: any = null;
+    let firstContentAt: number | null = null;
     let streamRetryAttempt = 0;
 
     try {
@@ -863,6 +900,7 @@ ${messageContent}`;
       fullContent = '';
       fullReasoning = '';
       lastChunk = null;
+      firstContentAt = null;
       try {
         const stream = await llm.chat.completions.create({
           model: provider.model,
@@ -875,7 +913,7 @@ ${messageContent}`;
         } as any, { signal: watchdog.signal });
 
         let firstByteSeen = false;
-        for await (const chunk of stream) {
+        for await (const chunk of stream as any) {
           if (!firstByteSeen) {
             firstByteSeen = true;
             watchdog.disarm();
@@ -892,6 +930,7 @@ ${messageContent}`;
 
           const contentChunk = delta?.content;
           if (contentChunk) {
+            if (firstContentAt === null) firstContentAt = Date.now();
             fullContent += contentChunk;
             callbacks?.onContent(contentChunk);
           }
@@ -1082,7 +1121,35 @@ ${messageContent}`;
 
     // Code generated — return result
     console.log(`[LLM] Code generated: ${data.code.length} chars, Params: ${Object.keys(data.parameters).length}`);
-    
+
+    // Provider-neutral usage. OpenAI-compatible providers may report `usage` in
+    // the final stream chunk; 0G often does not, so fall back to a length-based
+    // estimate rather than showing a misleading zero.
+    const usage = (lastChunk as any)?.usage;
+    const promptTokens = usage?.prompt_tokens || estimateMessagesTokens(messages);
+    const completionTokens = usage?.completion_tokens || estimateTextTokens(fullContent);
+    const reasoningTokens =
+      usage?.completion_tokens_details?.reasoning_tokens ||
+      usage?.reasoning_tokens ||
+      estimateTextTokens(fullReasoning);
+    const totalTokens =
+      usage?.total_tokens || promptTokens + completionTokens + reasoningTokens;
+    const estimated = !usage || !usage.total_tokens;
+    const durationMs = Date.now() - generationStartedAt;
+    const reasoningMs = firstContentAt
+      ? firstContentAt - generationStartedAt
+      : durationMs;
+    const stats: GenerationStats = {
+      model: (lastChunk as any)?.model || provider.model,
+      promptTokens,
+      completionTokens,
+      reasoningTokens,
+      totalTokens,
+      durationMs,
+      reasoningMs,
+      ...(estimated ? { estimated: true } : {}),
+    };
+
     // Extract 0G-specific metadata if available
     let zeroGMeta: ZeroGMetadata | undefined;
     if (isZeroG && lastChunk) {
@@ -1149,6 +1216,7 @@ ${messageContent}`;
       description: data.description,
       tags: data.tags,
       zeroG: zeroGMeta,
+      stats,
     };
     
     callbacks?.onDone(result);

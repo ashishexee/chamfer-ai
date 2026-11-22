@@ -1,7 +1,14 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { AlertTriangle, Eye, History, Loader2 } from "lucide-react";
-import type { Message, ModelIteration, ModelSource, RootHashData, TxSeqData } from "@/types";
-import { pickActiveIteration } from "@/lib/iterations";
+import type {
+  ArtifactReceipts,
+  Message,
+  ModelIteration,
+  ModelSource,
+  RootHashData,
+  StorageBackend,
+  TxSeqData,
+} from "@/types";
 import { RootHashes, type UploadProgress } from "@/components/chat/RootHashes";
 import { cn } from "@/lib/utils";
 
@@ -15,6 +22,9 @@ interface IterationHistoryProps {
   progress?: UploadProgress | null;
   fallbackHashes?: RootHashData | null;
   fallbackTxSeqs?: TxSeqData | null;
+  fallbackArtifacts?: ArtifactReceipts | null;
+  fallbackStorageBackend?: StorageBackend | null;
+  authHeaders?: () => Record<string, string>;
   previewId: string | null;
   previewLoadingId: string | null;
   /** Session hydration still in flight — show an artifact skeleton. */
@@ -82,6 +92,9 @@ export function IterationHistory({
   progress,
   fallbackHashes,
   fallbackTxSeqs,
+  fallbackArtifacts,
+  fallbackStorageBackend,
+  authHeaders,
   previewId,
   previewLoadingId,
   sessionLoading,
@@ -100,14 +113,20 @@ export function IterationHistory({
       );
     }
     const hashes = fallbackHashes ?? message.rootHashes ?? null;
-    const hasLiveData = loading || !!progress || (isNewest && !!hashes);
-    if (!hasLiveData && !hashes) return null;
+    const artifacts = fallbackArtifacts ?? message.artifacts ?? null;
+    const backend = fallbackStorageBackend ?? message.storageBackend ?? null;
+    const hasLiveData = loading || !!progress || (isNewest && (!!hashes || !!artifacts));
+    if (!hasLiveData && !hashes && !artifacts) return null;
 
     return (
       <div className="mr-auto w-full max-w-[92%]">
         <RootHashes
           hashes={hashes}
           txSeqs={fallbackTxSeqs}
+          artifacts={artifacts}
+          storageBackend={backend}
+          modelId={activeIterationId ?? undefined}
+          authHeaders={authHeaders}
           loading={loading}
           progress={progress}
           className="mt-0"
@@ -133,10 +152,11 @@ export function IterationHistory({
   const hasProgress =
     isUploading && !!progress && Object.keys(progress).length > 0;
 
-  const artifactCount = useMemo(
-    () => Object.values(selected.rootHashes || {}).filter(Boolean).length,
-    [selected.rootHashes],
-  );
+  const storedArtifacts =
+    selected.uploadStatus === "complete" ? selected.artifacts : null;
+  const artifactCount =
+    Object.values(storedArtifacts || {}).filter(Boolean).length +
+    Object.values(selected.rootHashes || {}).filter(Boolean).length;
   const showArtifacts = artifactCount > 0 || hasProgress;
 
   // A pending row that is not actively uploading is a dead upload: say so
@@ -277,6 +297,12 @@ export function IterationHistory({
           <RootHashes
             hashes={selected.rootHashes}
             txSeqs={selected.txSeqs ?? undefined}
+            artifacts={storedArtifacts}
+            storageBackend={
+              selected.uploadStatus === "complete" ? selected.storageBackend ?? null : null
+            }
+            modelId={selected.id}
+            authHeaders={authHeaders}
             loading={isUploading}
             progress={isUploading ? progress : undefined}
             className="mt-0 bg-transparent ring-0"

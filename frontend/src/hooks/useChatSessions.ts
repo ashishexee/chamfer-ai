@@ -11,7 +11,7 @@ import {
 /**
  * Handles chat session CRUD — save, load, list, and auth verification.
  * A load restores the FULL interface: every message keeps its reasoning,
- * workflow steps, 0G/TEE metadata, snapshots, dim views and images, and every
+ * workflow steps, storage/TEE metadata, snapshots, dim views and images, and every
  * stored iteration is attached to the turn that produced it.
  */
 export function useChatSessions(store: AppStore) {
@@ -39,6 +39,8 @@ export function useChatSessions(store: AppStore) {
     setGlbBase64,
     setRootHashes,
     setTxSeqs,
+    setArtifacts,
+    setStorageBackend,
     setRootHashesLoading,
     setUploadProgress,
     setInspection,
@@ -111,6 +113,8 @@ export function useChatSessions(store: AppStore) {
         setGlbBase64(undefined);
         setRootHashes(null);
         setTxSeqs(null);
+        setArtifacts(null);
+        setStorageBackend(null);
         setRootHashesLoading(false);
         // An upload abandoned mid-flight must not paint its per-file rows into
         // the chat we just opened.
@@ -176,10 +180,12 @@ export function useChatSessions(store: AppStore) {
               setTxSeqs(model.txSeqs ?? null);
               setRootHashesLoading(false);
             }
+            setArtifacts(model.artifacts ?? null);
+            setStorageBackend(model.storageBackend ?? null);
             if (model.id) setActiveIterationId(model.id);
 
             // Stamp the matching assistant bubble with the active hashes so the
-            // 0G proof card is visible before any user interaction.
+            // storage proof card is visible before any user interaction.
             if (model.messageOrder !== undefined) {
               setMessages((prev) =>
                 prev.map((m) =>
@@ -187,6 +193,8 @@ export function useChatSessions(store: AppStore) {
                     ? {
                         ...m,
                         rootHashes: m.rootHashes ?? model.rootHashes,
+                        artifacts: m.artifacts ?? model.artifacts,
+                        storageBackend: m.storageBackend ?? model.storageBackend,
                         dimViews:
                           m.dimViews ??
                           (model.dimViews && Object.keys(model.dimViews).length > 0

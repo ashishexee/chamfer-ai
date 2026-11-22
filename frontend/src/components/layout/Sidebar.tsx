@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Plus, LogOut, Wallet, Copy, Check, Search, X, ChevronsUpDown, PanelLeftClose, PanelLeftOpen, Pencil } from 'lucide-react';
+import { Plus, LogOut, Wallet, Copy, Check, Search, X, ChevronsUpDown, PanelLeftClose, PanelLeftOpen, Pencil, Download } from 'lucide-react';
 import { WalletAvatar } from '@/components/layout/WalletAvatar';
 import { GlideMenu } from '@/components/ui/glide-menu';
 import type { SessionListItem } from '@/types';
@@ -18,6 +18,7 @@ interface SidebarProps {
   activeSessionId?: string | null;
   onSelectSession?: (id: string) => void;
   onRenameSession?: (id: string, title: string) => void | Promise<void>;
+  onExportData?: () => void | Promise<void>;
 }
 
 /* Width + copy-fade motion, from Beautiful UI's sidebar-nav storyboard.
@@ -36,7 +37,7 @@ function truncateAddress(addr: string): string {
 export function Sidebar({
   isOpen, onNewTask, onToggleSidebar, walletAddress, isConnected,
   isAuthLoading, onConnect, onDisconnect,
-  sessions, activeSessionId, onSelectSession, onRenameSession,
+  sessions, activeSessionId, onSelectSession, onRenameSession, onExportData,
 }: SidebarProps) {
   const [copied, setCopied] = useState(false);
   const [query, setQuery] = useState('');
@@ -376,6 +377,17 @@ export function Sidebar({
                             <Copy className="h-3.5 w-3.5 shrink-0" />
                           )}
                           {copied ? 'Copied' : 'Copy address'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setWalletMenuOpen(false);
+                            void onExportData?.();
+                          }}
+                          className="relative z-10 flex h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-[12.5px] text-adam-text-secondary transition-colors duration-100 hover:bg-white/[0.04] hover:text-white"
+                        >
+                          <Download className="h-3.5 w-3.5 shrink-0" />
+                          Download my data
                         </button>
                         <div className="my-1 h-px bg-white/[0.05]" />
                         <button
