@@ -379,7 +379,6 @@ export function RootHashes({
   hashes,
   txSeqs,
   artifacts,
-  storageBackend,
   modelId,
   authHeaders,
   loading,
@@ -387,7 +386,6 @@ export function RootHashes({
   className,
 }: RootHashesProps) {
   const isUploading = loading && !!progress && Object.keys(progress).length > 0;
-  const isB2 = storageBackend === 'b2' || !!artifacts;
 
   const rows = FILE_META.map(({ key, label, ext, isBase64, icon }) => {
     const p = progress?.[key];
@@ -432,12 +430,6 @@ export function RootHashes({
         className ?? 'mt-3',
       )}
     >
-      {isB2 && (
-        <div className="flex h-9 items-center justify-between px-3.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-adam-text-tertiary/55">
-          <span>Backblaze B2</span>
-          <span>{rows.filter((row) => row.receipt).length} artifacts</span>
-        </div>
-      )}
       {rows.map((row) =>
         row.receipt ? (
           <ReceiptRow

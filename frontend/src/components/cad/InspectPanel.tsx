@@ -3,6 +3,7 @@ import { CheckCircle, AlertTriangle, XCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import type { AppStore } from "@/hooks/useAppStore";
 import { PARAM_PHASES } from "@/lib/constants";
+import { normalizeParameters, parameterDefaults } from "@/lib/iterations";
 import { ParameterPanel } from "@/components/cad/ParameterPanel";
 import { ExportSection } from "@/components/cad/ExportSection";
 import { CodeSection } from "@/components/cad/CodeSection";
@@ -53,12 +54,29 @@ function SectionHeader({
 }
 
 /**
+ * Numeric top-level assignments in generated code. Stored versions keep their
+ * live parameter values in the source (schema defaults are generation-time),
+ * so we read the values back out for the preview.
+ */
+function extractParamValues(code: string): Record<string, number> {
+  const values: Record<string, number> = {};
+  const re = /^([A-Za-z_]\w*)\s*=\s*(-?\d+(?:\.\d+)?)\s*(?:#.*)?$/gm;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(code)) !== null) {
+    const n = Number(match[2]);
+    if (Number.isFinite(n)) values[match[1]] = n;
+  }
+  return values;
+}
+
+/**
  * The full right panel — inspect, snapshots, parameters, export, code, and empty state.
  * Extracted from the ~250-line right panel section of App.tsx render.
  */
 export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
   const {
     inspection,
+    previewIteration,
     inspectExpanded,
     setInspectExpanded,
     snapshots,
@@ -91,11 +109,29 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
     setCodeExpanded,
   } = store;
 
-  const hasInspection = inspection != null;
-  const hasSnapshots = Object.keys(snapshots).length > 0;
-  const hasParameters = Object.keys(parameters).length > 0;
-  const hasExport = !!(stlBase64 || stepBase64 || artifacts?.stl || artifacts?.step);
-  const hasCode = !!currentCode;
+  // While a stored version is previewed, the whole panel mirrors it; otherwise
+  // it reflects the live working model.
+  const pv = previewIteration;
+  const isPreviewing = !!pv;
+
+  const shownParameters = pv ? normalizeParameters(pv.parameters) : parameters;
+  const shownCode = pv ? pv.code ?? "" : currentCode;
+  const shownParamValues = pv
+    ? { ...parameterDefaults(shownParameters), ...extractParamValues(shownCode) }
+    : paramValues;
+  const shownStlBase64 = pv ? pv.stlBase64 : stlBase64;
+  const shownStepBase64 = pv ? pv.stepBase64 : stepBase64;
+  const shownInspection = pv ? pv.inspection ?? null : inspection;
+  const shownSnapshots: Record<string, string> = pv ? pv.snapshots ?? {} : snapshots;
+  const shownRootHashes = pv ? pv.rootHashes : rootHashes;
+  const shownArtifacts = pv ? pv.artifacts ?? null : artifacts;
+  const shownModelId = pv ? pv.id : activeIterationId;
+
+  const hasInspection = shownInspection != null;
+  const hasSnapshots = Object.keys(shownSnapshots).length > 0;
+  const hasParameters = Object.keys(shownParameters).length > 0;
+  const hasExport = !!(shownStlBase64 || shownStepBase64 || shownArtifacts?.stl || shownArtifacts?.step);
+  const hasCode = !!shownCode;
   const isEmpty = !hasParameters && !hasCode;
 
   const storageOk = !!modelStorageStatus && /complete|stored|success/i.test(modelStorageStatus);
@@ -110,9 +146,9 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
           onToggle={() => setInspectExpanded(!inspectExpanded)}
           className="py-3"
           right={
-            hasInspection && (inspection!.errors?.length || inspection!.warnings?.length) ? (
+            hasInspection && (shownInspection!.errors?.length || shownInspection!.warnings?.length) ? (
               <span className="flex items-center gap-1.5">
-                {inspection!.errors && inspection!.errors.length > 0 ? (
+                {shownInspection!.errors && shownInspection!.errors.length > 0 ? (
                   <>
                     <XCircle className="h-3.5 w-3.5 text-red-400/90" />
                     <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-red-400/90">
@@ -137,7 +173,7 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
         {/* Inspection */}
         {hasInspection && inspectExpanded && (
           <div className="border-b border-adam-neutral-700/40">
-            <InspectionPanel inspection={inspection!} />
+            <InspectionPanel inspection={shownInspection!} />
           </div>
         )}
 
@@ -149,12 +185,12 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
               expanded={snapshotsExpanded}
               onToggle={() => setSnapshotsExpanded(!snapshotsExpanded)}
               count={`${
-                Object.keys(snapshots).filter(
-                  (k) => snapshots[k] && !snapshots[k].includes("error"),
+                Object.keys(shownSnapshots).filter(
+                  (k) => shownSnapshots[k] && !shownSnapshots[k].includes("error"),
                 ).length
               } views`}
             />
-            {snapshotsExpanded && <SnapshotGallery snapshots={snapshots} />}
+            {snapshotsExpanded && <SnapshotGallery snapshots={shownSnapshots} />}
           </div>
         )}
 
@@ -165,15 +201,22 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
               label="Parameters"
               expanded={parametersExpanded}
               onToggle={() => setParametersExpanded(!parametersExpanded)}
-              count={`${Object.keys(parameters).length} params`}
+              count={`${Object.keys(shownParameters).length} params`}
             />
             {parametersExpanded && (
               <div className="px-4 pb-4">
-                <ParameterPanel
-                  parameters={parameters}
-                  values={paramValues}
-                  onChange={handleParamChange}
-                />
+                <div className={isPreviewing ? "pointer-events-none opacity-60" : undefined}>
+                  <ParameterPanel
+                    parameters={shownParameters}
+                    values={shownParamValues}
+                    onChange={handleParamChange}
+                  />
+                </div>
+                {isPreviewing && (
+                  <p className="mt-2.5 text-[10.5px] text-adam-text-tertiary">
+                    Read-only while previewing v{pv?.version}
+                  </p>
+                )}
                 {isParamUpdating && (
                   <div className="mt-3">
                     <ProgressiveFluxLoader
@@ -189,7 +232,7 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
                     {paramError}
                   </div>
                 )}
-                {hasUnsavedParamIteration && currentCode && (
+                {hasUnsavedParamIteration && !isPreviewing && currentCode && (
                   <button
                     type="button"
                     onClick={onStoreIteration}
@@ -208,7 +251,7 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
                     )}
                   </button>
                 )}
-                {modelStorageStatus && (
+                {modelStorageStatus && !isPreviewing && (
                   <div
                     className={`mt-2 flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[10px] ring-1 ${
                       storageOk
@@ -235,14 +278,14 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
             />
             {exportExpanded && (
               <ExportSection
-                stlBase64={stlBase64}
-                stepBase64={stepBase64}
+                stlBase64={shownStlBase64}
+                stepBase64={shownStepBase64}
                 exportFilename={exportFilename}
                 setExportFilename={setExportFilename}
-                rootHashStl={rootHashes?.stl}
-                rootHashStep={rootHashes?.step}
-                modelId={activeIterationId ?? undefined}
-                artifacts={artifacts}
+                rootHashStl={shownRootHashes?.stl}
+                rootHashStep={shownRootHashes?.step}
+                modelId={shownModelId ?? undefined}
+                artifacts={shownArtifacts}
                 authHeaders={authHeaders}
               />
             )}
@@ -256,9 +299,9 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
               label="Generated Code"
               expanded={codeExpanded}
               onToggle={() => setCodeExpanded(!codeExpanded)}
-              count={currentCode ? `${currentCode.split("\n").length} lines` : undefined}
+              count={shownCode ? `${shownCode.split("\n").length} lines` : undefined}
             />
-            {codeExpanded && <CodeSection code={currentCode} />}
+            {codeExpanded && <CodeSection code={shownCode} />}
           </div>
         )}
 

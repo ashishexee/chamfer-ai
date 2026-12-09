@@ -22,6 +22,7 @@ interface ChatPanelProps {
   onRetry: (index: number) => void;
   onPreviewIteration: (iteration: ModelIteration) => void;
   onGoBack: (iteration: ModelIteration) => void;
+  onExitPreview: () => void;
   placeholder?: string;
   showAnimatedPlaceholder?: boolean;
 }
@@ -40,6 +41,7 @@ export function ChatPanel({
   onRetry,
   onPreviewIteration,
   onGoBack,
+  onExitPreview,
   placeholder = "Modify your model...",
   showAnimatedPlaceholder = false,
 }: ChatPanelProps) {
@@ -144,6 +146,7 @@ export function ChatPanel({
                   sessionLoading={sessionLoading}
                   onPreview={onPreviewIteration}
                   onGoBack={onGoBack}
+                  onExitPreview={onExitPreview}
                 />
               )}
             </Fragment>

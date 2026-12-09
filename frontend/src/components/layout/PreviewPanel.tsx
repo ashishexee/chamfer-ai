@@ -1,7 +1,6 @@
-import { useRef, useState, useEffect, useCallback } from "react";
-import { Eye, Loader2, X } from "lucide-react";
+import { useRef, useState, useEffect, useCallback, Suspense } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { OrbitControls, ContactShadows } from "@react-three/drei";
+import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { STLModel } from "@/components/cad/STLModel";
@@ -22,12 +21,6 @@ interface PreviewPanelProps {
   isModelLoading?: boolean;
   /** When set, the viewport shows a stored iteration instead of the working model. */
   previewStlUrl?: string | null;
-  previewLabel?: string | null;
-  previewLoading?: boolean;
-  /** False when the previewed version is already the active one. */
-  previewCanGoBack?: boolean;
-  onExitPreview?: () => void;
-  onGoBack?: () => void;
 }
 
 function CanvasSetup({
@@ -74,11 +67,6 @@ export function PreviewPanel({
   isCollapsed,
   isModelLoading = false,
   previewStlUrl,
-  previewLabel,
-  previewLoading,
-  previewCanGoBack = true,
-  onExitPreview,
-  onGoBack,
 }: PreviewPanelProps) {
   const cameraRef = useRef<THREE.Camera | null>(null);
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
@@ -90,8 +78,8 @@ export function PreviewPanel({
   // A preview swap (in or out) is a new model — drop the old bounds and re-fit
   // once the new mesh reports its own, so we never fit to a stale radius.
   const prevPreviewRef = useRef<string | null>(null);
-  const previewActive = previewLabel != null;
-  const effectiveStlUrl = previewActive ? (previewStlUrl ?? null) : stlUrl;
+  const previewActive = previewStlUrl != null;
+  const effectiveStlUrl = previewActive ? previewStlUrl : stlUrl;
   useEffect(() => {
     const next = previewStlUrl ?? null;
     if (prevPreviewRef.current !== next) {
@@ -166,14 +154,24 @@ export function PreviewPanel({
           <directionalLight position={[0, -20, -30]} intensity={0.15} />
 
           {axesVisible && <AxisLines />}
-          {effectiveStlUrl && (
-            <STLModel
-              key={`${effectiveStlUrl}-${paramUpdateKey}`}
-              url={effectiveStlUrl}
-              updating={isParamUpdating}
-              onBoundsReady={handleBoundsReady}
-            />
-          )}
+          {/*
+            Loader isolation. `STLModel` uses `useLoader`, which suspends on
+            every new STL blob URL (each param tweak produces one). Without a
+            dedicated boundary, the Canvas-level Suspense discards the whole
+            scene — including `OrbitControls` — and three-stdlib's controls do
+            not re-bind their pointer listeners after that, so orbiting dies.
+            Keeping the loader in its own boundary leaves the controls mounted.
+          */}
+          <Suspense fallback={null}>
+            {effectiveStlUrl && (
+              <STLModel
+                key={`${effectiveStlUrl}-${paramUpdateKey}`}
+                url={effectiveStlUrl}
+                updating={isParamUpdating}
+                onBoundsReady={handleBoundsReady}
+              />
+            )}
+          </Suspense>
           <OrbitControls
             enableDamping
             dampingFactor={0.1}
@@ -234,40 +232,6 @@ export function PreviewPanel({
               barClassName="h-2"
               textClassName="text-sm"
             />
-          </div>
-        )}
-
-        {/* Preview banner — the working model is untouched until "Go back".
-            Also shown while the artifact fetch is in flight so the click has feedback. */}
-        {(previewActive || previewLoading) && (
-          <div className="absolute left-1/2 top-4 z-20 flex max-w-[92%] -translate-x-1/2 items-center gap-2 rounded-xl border border-amber-400/20 bg-adam-bg-secondary-dark/95 px-3 py-2 shadow-lg backdrop-blur-md">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold text-amber-300 ring-1 ring-amber-400/20">
-              <Eye className="h-3 w-3" />
-              {previewLabel || (previewLoading ? "Loading preview…" : "Preview")}
-            </span>
-            {previewActive && (
-              <span className="hidden text-[11px] text-adam-text-tertiary sm:inline">
-                Working model unchanged
-              </span>
-            )}
-            {previewLoading && <Loader2 className="h-3 w-3 animate-spin text-amber-300" />}
-            {previewActive && previewCanGoBack && (
-              <button
-                type="button"
-                onClick={onGoBack}
-                className="rounded-lg bg-amber-400/15 px-2.5 py-1 text-[11px] font-semibold text-amber-300 ring-1 ring-amber-400/20 transition-colors hover:bg-amber-400/25"
-              >
-                Go back to this iteration
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onExitPreview}
-              aria-label="Exit preview"
-              className="rounded-md p-1 text-adam-text-tertiary transition-colors hover:bg-white/[0.06] hover:text-white"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
           </div>
         )}
 

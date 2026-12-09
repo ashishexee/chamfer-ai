@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Version rail — row options</title>
+<style>
+  :root{
+    --accent:#F9B584; --t1:#F5F5F5; --t2:#A3A3A3; --t3:#6E6E6E;
+    --card:rgba(32,32,32,.9); --line:rgba(255,255,255,.07);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:#171717; color:var(--t1); padding:32px;
+    font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:30px}
+  h2{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--t3);font-weight:600;margin:0 0 10px}
+  .note{font-size:11px;color:var(--t3);margin:0 0 12px;line-height:1.5}
+  .card{background:var(--card);border:1px solid rgba(255,255,255,.05);border-radius:12px;overflow:hidden;backdrop-filter:blur(12px)}
+  .row{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 12px;position:relative;cursor:pointer;transition:background .12s ease-out}
+  .row:hover{background:rgba(255,255,255,.03)}
+  .row+.row{border-top:1px solid var(--line)}
+  .row.sel{background:rgba(255,255,255,.035)}
+  .mono{font-family:"SFMono-Regular",ui-monospace,"JetBrains Mono",Menlo,monospace;font-variant-numeric:tabular-nums}
+  .ver{font-size:11.5px;font-weight:500}
+  .sum{flex:1;min-width:0;font-size:12px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dims{color:var(--t3)}
+  .time{font-size:10.5px;color:var(--t3);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .acts{display:flex;gap:2px;opacity:0;transition:opacity .15s ease-out}
+  .row:hover .acts{opacity:1}
+  .ico{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--t3);transition:color .12s,background .12s}
+  .row:hover .ico{color:var(--t2)}
+  .ico:hover{background:rgba(255,255,255,.06);color:#fff}
+  .ico svg{width:14px;height:14px;display:block}
+
+  /* A — ledger */
+  .ledger .ver{width:28px;text-align:right;color:var(--t3)}
+  .ledger .row.active .ver{color:var(--accent)}
+  .ledger .rule{width:1px;height:14px;background:var(--line);flex:none}
+  .ledger .row.active::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:2px;border-radius:2px;background:var(--accent)}
+
+  /* B — timeline spine */
+  .timeline .gut{position:relative;width:16px;align-self:stretch;display:flex;align-items:center;justify-content:center;flex:none}
+  .timeline .spine{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+  .timeline .node{position:relative;width:6px;height:6px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:var(--card)}
+  .timeline .row.active .node{width:8px;height:8px;border:none;background:var(--accent);box-shadow:0 0 0 3px rgba(249,181,132,.14)}
+  .timeline .ver{width:26px;color:var(--t3)}
+  .timeline .row.active .ver{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section>
+    <h2>A · Ledger</h2>
+    <p class="note">Right-aligned mono version in a fixed column, a hairline rule, then the change summary. Matches the parameter panel's spec-sheet grammar.</p>
+    <div class="card ledger">
+      <div class="row sel active">
+        <span class="ver mono">v3</span>
+        <span class="rule"></span>
+        <span class="sum">Param tweak <span class="dims">· 130×100×120 mm</span></span>
+        <span class="time">just now</span>
+        <span class="acts">
+          <span class="ico" title="Preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></span>
+          <span class="ico" title="Rollback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span>
+        </span>
+      </div>
+      <div class="row">
+        <span class="ver mono">v2</span>
+        <span class="rule"></span>
+        <span class="sum">Param tweak <span class="dims">· 100×100×100 mm</span></span>
+        <span class="time">6m ago</span>
+        <span class="acts">
+          <span class="ico" title="Preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></span>
+          <span class="ico" title="Rollback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span>
+        </span>
+      </div>
+      <div class="row">
+        <span class="ver mono">v1</span>
+        <span class="rule"></span>
+        <span class="sum">Generated <span class="dims">· 100×100×100 mm</span></span>
+        <span class="time">8m ago</span>
+        <span class="acts">
+          <span class="ico" title="Preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></span>
+          <span class="ico" title="Rollback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span>
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>B · Timeline spine</h2>
+    <p class="note">A continuous hairline with a node per version; the current one is a peach node. Reads as a history rail rather than a list of pills.</p>
+    <div class="card timeline">
+      <div class="row sel active">
+        <span class="gut"><span class="spine"></span><span class="node"></span></span>
+        <span class="ver mono">v3</span>
+        <span class="sum">Param tweak <span class="dims">· 130×100×120 mm</span></span>
+        <span class="time">just now</span>
+        <span class="acts">
+          <span class="ico" title="Preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></span>
+          <span class="ico" title="Rollback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span>
+        </span>
+      </div>
+      <div class="row">
+        <span class="gut"><span class="spine"></span><span class="node"></span></span>
+        <span class="ver mono">v2</span>
+        <span class="sum">Param tweak <span class="dims">· 100×100×100 mm</span></span>
+        <span class="time">6m ago</span>
+        <span class="acts">
+          <span class="ico" title="Preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></span>
+          <span class="ico" title="Rollback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span>
+        </span>
+      </div>
+      <div class="row">
+        <span class="gut"><span class="spine"></span><span class="node"></span></span>
+        <span class="ver mono">v1</span>
+        <span class="sum">Generated <span class="dims">· 100×100×100 mm</span></span>
+        <span class="time">8m ago</span>
+        <span class="acts">
+          <span class="ico" title="Preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></span>
+          <span class="ico" title="Rollback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span>
+        </span>
+      </div>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>

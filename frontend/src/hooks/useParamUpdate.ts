@@ -12,6 +12,8 @@ interface UseParamUpdateOptions {
   onGlbBase64Update?: (base64: string) => void;
   onStlBase64Update: (base64: string) => void;
   onRevokeUrl: (url: string) => void;
+  /** Substituted source from the server, so the code preview stays in sync. */
+  onCodeUpdate?: (code: string) => void;
   onParametersUpdate: (params: Record<string, ParameterSchema>) => void;
   onSnapshotsUpdate?: (snapshots: Record<string, string>) => void;
   onDimViewsUpdate?: (dimViews: Record<string, string>) => void;
@@ -29,6 +31,7 @@ export function useParamUpdate({
   onGlbBase64Update,
   onStlBase64Update,
   onRevokeUrl,
+  onCodeUpdate,
   onParametersUpdate,
   onSnapshotsUpdate,
   onDimViewsUpdate,
@@ -92,6 +95,7 @@ export function useParamUpdate({
           onStlBase64Update(data.stlBase64);
         }
 
+        if (typeof data.code === 'string') onCodeUpdate?.(data.code);
         if (data.stepBase64) onStepUpdate(data.stepBase64);
         if (data.glbBase64) onGlbBase64Update?.(data.glbBase64);
         if (data.snapshots) onSnapshotsUpdate?.(data.snapshots);
@@ -134,6 +138,7 @@ export function useParamUpdate({
     onGlbBase64Update,
     onStlBase64Update,
     onRevokeUrl,
+    onCodeUpdate,
     onParametersUpdate,
     onSnapshotsUpdate,
     onDimViewsUpdate,

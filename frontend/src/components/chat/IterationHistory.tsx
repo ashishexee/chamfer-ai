@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { AlertTriangle, Eye, History, Loader2 } from "lucide-react";
+import { AlertTriangle, History, Loader2 } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
 import type {
   ArtifactReceipts,
   Message,
@@ -31,6 +32,8 @@ interface IterationHistoryProps {
   sessionLoading?: boolean;
   onPreview: (iteration: ModelIteration) => void;
   onGoBack: (iteration: ModelIteration) => void;
+  /** Leave the current preview and return the viewport to the working model. */
+  onExitPreview?: () => void;
 }
 
 const SOURCE_META: Record<ModelSource, string> = {
@@ -100,8 +103,10 @@ export function IterationHistory({
   sessionLoading,
   onPreview,
   onGoBack,
+  onExitPreview,
 }: IterationHistoryProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const reduceMotion = useReducedMotion();
 
   // No stored version yet (upload still running, or legacy message).
   if (iterations.length === 0) {
@@ -140,14 +145,6 @@ export function IterationHistory({
     iterations.find((it) => it.id === activeIterationId) ??
     iterations[0];
 
-  const isCurrent = !!activeIterationId && selected.id === activeIterationId;
-  const isRestorable = selected.uploadStatus === "complete";
-  // Legacy versions have no message anchor; refusing beats guessing an index.
-  const isAnchored = !!selected.messageId;
-  const canGoBack = isRestorable && isAnchored && !isCurrent;
-  const sourceLabel = SOURCE_META[selected.source] ?? "Generated";
-  const previewLoading = previewLoadingId === selected.id;
-  const isPreviewing = previewId === selected.id;
   const isUploading = selected.id === activeIterationId && loading;
   const hasProgress =
     isUploading && !!progress && Object.keys(progress).length > 0;
@@ -168,122 +165,169 @@ export function IterationHistory({
         ? "Artifacts weren't stored"
         : null;
 
+  const handleRailKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    const idx = iterations.findIndex((it) => it.id === selected.id);
+    if (idx < 0) return;
+    const next =
+      e.key === "ArrowDown"
+        ? Math.min(iterations.length - 1, idx + 1)
+        : Math.max(0, idx - 1);
+    if (next !== idx) setSelectedId(iterations[next].id);
+  };
+
   return (
     <div className="mr-auto w-full max-w-[92%]">
       <div className="relative overflow-hidden rounded-xl bg-[#202020]/90 ring-1 ring-white/[0.05] backdrop-blur-md">
-        {/* Version navigation, only when there is more than one version. */}
-        {iterations.length > 1 && (
-          <div
-            aria-label="Stored versions"
-            className="flex items-center gap-1 overflow-x-auto border-b border-white/[0.04] px-2 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            {iterations.map((it) => {
-              const isSelected = it.id === selected.id;
-              const isActive = it.id === activeIterationId;
-              return (
-                <button
-                  key={it.id}
-                  type="button"
-                  onClick={() => setSelectedId(it.id)}
-                  title={`v${it.version} · ${SOURCE_META[it.source] ?? it.source} · ${versionTime(it.createdAt)}`}
-                  className={cn(
-                    "inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 font-mono text-[10.5px] tabular-nums transition-colors",
-                    isSelected
-                      ? "bg-white/[0.06] text-adam-text-primary"
-                      : "text-adam-text-tertiary hover:bg-white/[0.04] hover:text-adam-text-secondary",
-                    !isSelected && it.uploadStatus === "failed" && "text-red-400/80",
-                  )}
-                >
-                  v{it.version}
-                  {isActive && <span className="h-1 w-1 rounded-full bg-adam-accent/80" />}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        {/* Version rail — one row per stored version. */}
+        <div
+          role="listbox"
+          aria-label="Stored versions"
+          onKeyDown={handleRailKeyDown}
+          className="max-h-[220px] divide-y divide-white/[0.04] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {iterations.map((it, i) => {
+            const isSelectedRow = it.id === selected.id;
+            const isActiveRow = it.id === activeIterationId;
+            const rowRestorable = it.uploadStatus === "complete";
+            // Legacy versions have no message anchor; refusing beats guessing an index.
+            const rowAnchored = !!it.messageId;
+            const rowCanGoBack = rowRestorable && rowAnchored && !isActiveRow;
+            const rowPreviewing = previewId === it.id;
+            const rowPreviewLoading = previewLoadingId === it.id;
+            const rowUploading = isActiveRow && loading;
+            const failed = it.uploadStatus === "failed";
+            // The peach node follows the model actually rendered in the
+            // viewport: the previewed version, else the working model.
+            const rowHighlighted = rowPreviewing || (isActiveRow && !previewId);
 
-        <div className={cn("bg-white/[0.015]", showArtifacts && "border-b border-white/[0.04]")}>
-          {/* One quiet row: version · date · actions. */}
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2">
-            <span className="shrink-0 rounded-md bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-adam-text-primary/85">
-              v{selected.version}
-            </span>
-
-          <span
-            className="text-[10.5px] text-adam-text-tertiary/75"
-            title={fullTime(selected.createdAt)}
-          >
-            {versionTime(selected.createdAt)}
-          </span>
-
-          {selected.source !== "generate" && (
-            <span className="text-[10px] text-adam-text-tertiary/55">
-              · {sourceLabel}
-            </span>
-          )}
-
-          {isUploading && (
-            <span className="inline-flex items-center gap-1 text-[10px] text-adam-accent">
-              <Loader2 className="h-3 w-3 animate-spin" />
-              Storing artifacts…
-            </span>
-          )}
-
-          <div className="ml-auto flex shrink-0 items-center gap-0.5">
-            <button
-              type="button"
-              onClick={() => onPreview(selected)}
-              disabled={!isRestorable || previewLoading}
-              aria-label="Preview this version"
-              title={!isRestorable ? "No stored artifacts to preview" : undefined}
-              className={cn(
-                "group/version-action flex h-6 items-center rounded-md px-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-35",
-                isPreviewing
-                  ? "bg-adam-accent/[0.08] text-adam-accent"
-                  : "text-adam-text-tertiary hover:bg-white/[0.05] hover:text-adam-text-primary",
-              )}
-            >
-              <span className={VERSION_ACTION_LABEL}>
-                {isPreviewing ? "Previewing" : "Preview"}
-              </span>
-              {previewLoading ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Eye className="h-3.5 w-3.5" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onGoBack(selected)}
-              disabled={!canGoBack}
-              aria-label={isCurrent ? "This version is active" : "Rollback to this version"}
-              title={
-                canGoBack
-                  ? undefined
-                  : isCurrent
-                    ? "This version is already active"
-                    : !isRestorable
-                      ? "No stored artifacts"
-                      : !isAnchored
-                        ? "Legacy version — cannot be rewound safely"
-                        : undefined
+            // Selecting a row IS the preview. Clicking the current version
+            // drops back to the working model; clicking another stored version
+            // switches the preview to it.
+            const selectRow = () => {
+              setSelectedId(it.id);
+              // Clicking the working model — or the row already previewing —
+              // leaves the preview; any other stored version becomes it.
+              if (it.id === activeIterationId || it.id === previewId) {
+                onExitPreview?.();
+              } else if (it.uploadStatus === "complete") {
+                onPreview(it);
               }
-              className="group/version-action flex h-6 items-center rounded-md px-1.5 text-adam-text-tertiary transition-colors hover:bg-white/[0.05] hover:text-adam-text-primary disabled:cursor-not-allowed disabled:opacity-35"
-            >
-              <span className={VERSION_ACTION_LABEL}>Rollback</span>
-              <History className="h-3.5 w-3.5" />
-            </button>
-          </div>
+            };
+
+            return (
+              <motion.div
+                key={it.id}
+                role="option"
+                aria-selected={isSelectedRow}
+                aria-current={isActiveRow ? "true" : undefined}
+                tabIndex={0}
+                onClick={selectRow}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    selectRow();
+                  }
+                }}
+                title={`v${it.version} · ${SOURCE_META[it.source] ?? it.source} · ${fullTime(it.createdAt)}`}
+                initial={{ opacity: 0, y: reduceMotion ? 0 : 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.18,
+                  delay: reduceMotion ? 0 : i * 0.018,
+                  ease: "easeOut",
+                }}
+                className={cn(
+                  "group/row relative flex min-h-10 w-full cursor-pointer items-center gap-2.5 pl-3 pr-2 text-left outline-none transition-colors duration-150 ease-out focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-adam-accent/60",
+                  isSelectedRow ? "bg-white/[0.035]" : "hover:bg-white/[0.03]",
+                )}
+              >
+                  <span
+                    aria-hidden
+                    className="relative flex w-4 shrink-0 items-center justify-center self-stretch"
+                  >
+                    <span className="absolute inset-y-0 w-px bg-white/[0.07]" />
+                    <span
+                      className={cn(
+                        "relative rounded-full transition-all duration-150",
+                        rowHighlighted
+                          ? "h-2 w-2 bg-adam-accent ring-[3px] ring-adam-accent/15"
+                          : "h-1.5 w-1.5 border border-white/20 bg-[#202020]",
+                      )}
+                    />
+                  </span>
+
+                  <span
+                    className={cn(
+                      "w-7 shrink-0 font-mono text-[13px] font-medium tabular-nums",
+                      rowHighlighted ? "text-adam-accent" : "text-adam-text-tertiary",
+                    )}
+                  >
+                    v{it.version}
+                  </span>
+
+                  <span
+                    className={cn(
+                      "min-w-0 flex-1 truncate text-[12px] text-adam-text-secondary",
+                      failed && "text-red-300/80",
+                    )}
+                  >
+                    {SOURCE_META[it.source] ?? "Generated"}
+                  </span>
+
+                  {rowUploading ? (
+                    <span className="flex shrink-0 items-center gap-1 text-[10px] text-adam-accent">
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      Storing…
+                    </span>
+                  ) : rowPreviewLoading ? (
+                    <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-adam-text-tertiary/70" />
+                  ) : (
+                    <span
+                      className="shrink-0 text-[10.5px] tabular-nums text-adam-text-tertiary/70"
+                      title={fullTime(it.createdAt)}
+                    >
+                      {rowPreviewing ? "previewing" : versionTime(it.createdAt)}
+                    </span>
+                  )}
+
+                  <span className="flex shrink-0 items-center gap-0.5">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onGoBack(it);
+                      }}
+                      disabled={!rowCanGoBack}
+                      aria-label={isActiveRow ? "This version is active" : "Rollback to this version"}
+                      title={
+                        rowCanGoBack
+                          ? undefined
+                          : isActiveRow
+                            ? "This version is already active"
+                            : !rowRestorable
+                              ? "No stored artifacts"
+                              : !rowAnchored
+                                ? "Legacy version — cannot be rewound safely"
+                                : undefined
+                      }
+                      className="group/version-action flex h-6 items-center rounded-md px-1.5 text-adam-text-tertiary transition-colors hover:bg-white/[0.05] hover:text-adam-text-primary disabled:cursor-not-allowed disabled:opacity-35"
+                    >
+                      <span className={VERSION_ACTION_LABEL}>Rollback</span>
+                      <History className="h-3.5 w-3.5" />
+                    </button>
+                  </span>
+              </motion.div>
+            );
+          })}
         </div>
 
         {storageMessage && (
           <div
             className={cn(
-              "flex items-center gap-1.5 px-3 pb-2 text-[10px]",
-              selected.uploadStatus === "failed"
-                ? "text-red-300/75"
-                : "text-adam-accent/70",
+              "flex items-center gap-1.5 border-t border-white/[0.04] px-3 py-1.5 text-[10px]",
+              selected.uploadStatus === "failed" ? "text-red-300/75" : "text-adam-accent/70",
             )}
             title={selected.uploadError || undefined}
           >
@@ -291,22 +335,23 @@ export function IterationHistory({
             <span className="min-w-0 truncate">{storageMessage}</span>
           </div>
         )}
-        </div>
 
         {showArtifacts && (
-          <RootHashes
-            hashes={selected.rootHashes}
-            txSeqs={selected.txSeqs ?? undefined}
-            artifacts={storedArtifacts}
-            storageBackend={
-              selected.uploadStatus === "complete" ? selected.storageBackend ?? null : null
-            }
-            modelId={selected.id}
-            authHeaders={authHeaders}
-            loading={isUploading}
-            progress={isUploading ? progress : undefined}
-            className="mt-0 bg-transparent ring-0"
-          />
+          <div className="border-t border-white/[0.045]">
+            <RootHashes
+              hashes={selected.rootHashes}
+              txSeqs={selected.txSeqs ?? undefined}
+              artifacts={storedArtifacts}
+              storageBackend={
+                selected.uploadStatus === "complete" ? selected.storageBackend ?? null : null
+              }
+              modelId={selected.id}
+              authHeaders={authHeaders}
+              loading={isUploading}
+              progress={isUploading ? progress : undefined}
+              className="mt-0 bg-transparent ring-0"
+            />
+          </div>
         )}
       </div>
     </div>

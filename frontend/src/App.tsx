@@ -207,6 +207,7 @@ export default function App() {
                     onRetry={handleRetry}
                     onPreviewIteration={previewVersion}
                     onGoBack={requestRewind}
+                    onExitPreview={exitPreview}
                   />
                 </ResizablePanel>
 
@@ -248,21 +249,6 @@ export default function App() {
                     isCollapsed={collapsed.preview}
                     isModelLoading={store.sessionLoading}
                     previewStlUrl={store.previewStlUrl}
-                    previewLabel={
-                      store.previewIteration
-                        ? `Previewing v${store.previewIteration.version}`
-                        : null
-                    }
-                    previewLoading={!!store.previewLoadingId}
-                    previewCanGoBack={
-                      !!store.previewIteration &&
-                      store.previewIteration.id !== store.activeIterationId &&
-                      !!store.previewIteration.messageId
-                    }
-                    onExitPreview={exitPreview}
-                    onGoBack={() => {
-                      if (store.previewIteration) requestRewind(store.previewIteration);
-                    }}
                   />
                 </ResizablePanel>
 

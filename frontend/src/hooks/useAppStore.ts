@@ -185,6 +185,7 @@ export function useAppStore() {
     onGlbBase64Update: setGlbBase64,
     onStlBase64Update: setStlBase64,
     onRevokeUrl: URL.revokeObjectURL,
+    onCodeUpdate: setCurrentCode,
     onParametersUpdate: setParameters,
     onSnapshotsUpdate: setSnapshots,
     onDimViewsUpdate: setDimViews,
