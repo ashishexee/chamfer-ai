@@ -178,6 +178,9 @@ def execute_cadquery(
 
         return {
             "success": True,
+            # The code actually executed (params substituted in). Round-tripping
+            # it lets clients keep their code preview in sync with the model.
+            "code": processed_code,
             "stl": stl,
             "step": step,
             "glb": glb,

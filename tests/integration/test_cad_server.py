@@ -135,6 +135,23 @@ class TestUpdateParams:
         assert r2.json()["success"] is True
         assert r2.json()["validation"]["volume"] == 48000.0
 
+    def test_returns_substituted_code(self, cad_server):
+        """The UI code preview reads this field, so the executed source must
+        come back with the parameter values substituted in."""
+        code = 'import cadquery as cq\nwidth = 60.0  # [10:5:200]\nresult = cq.Workplane("XY").box(width, 10, 5)'
+        r = httpx.post(
+            f"{cad_server}/update-params",
+            json={"code": code, "params": {"width": 100}},
+            timeout=60,
+        )
+        data = r.json()
+        assert data["success"] is True
+        assert data["code"] is not None
+        assert "width = 100" in data["code"]
+        assert "width = 60.0" not in data["code"]
+        # The range annotation is preserved so the parameter stays configurable.
+        assert "# [10:5:200]" in data["code"]
+
 
 class TestInspect:
     def test_inspect_endpoint(self, cad_server):

@@ -82,6 +82,8 @@ Return ONLY a JSON object with keys "code", "parameters", "description", "tags".
 interface CadResult {
   success: boolean;
   error?: string;
+  /** Source actually executed, with params substituted in. */
+  code?: string;
   parameters?: unknown[];
   has_stl?: boolean;
   has_step?: boolean;
@@ -749,6 +751,8 @@ export async function handleUpdateParams(req: Request, res: Response): Promise<v
 
     res.json({
       success: true,
+      // Echo the substituted source so the client's code preview tracks the model.
+      code: cadResult.code,
       parameters: cadResult.parameters || [],
       hasStl: cadResult.has_stl, hasStep: cadResult.has_step, hasGlb: cadResult.has_glb,
       stlBase64: cadResult.stl_base64, stepBase64: cadResult.step_base64, glbBase64: cadResult.glb_base64,

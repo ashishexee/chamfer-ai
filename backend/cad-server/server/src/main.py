@@ -97,6 +97,8 @@ def update_params(req: UpdateRequest):
     return {
         "success": True,
         "parameters": parameters,
+        # Substituted source, so the UI's code preview matches what ran.
+        "code": result.get("code"),
         "has_stl": result["stl"] is not None,
         "has_step": result["step"] is not None,
         "has_glb": result["glb"] is not None,

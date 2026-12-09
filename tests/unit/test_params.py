@@ -40,3 +40,14 @@ class TestSubstituteParams:
         code = "width = 60"
         result = substitute_params(code, {"nonexistent": 100})
         assert result == code
+
+    def test_substitute_preserves_float_type(self):
+        # A float declared value must stay a float even when the new value
+        # arrives as a JSON integer, or the next update loses its fraction.
+        result = substitute_params("width = 60.0  # [10:5:200]", {"width": 100})
+        assert "width = 100.0" in result
+
+    def test_float_round_trip_keeps_fraction(self):
+        first = substitute_params("width = 60.0  # [10:5:200]", {"width": 100})
+        second = substitute_params(first, {"width": 100.5})
+        assert "width = 100.5" in second
