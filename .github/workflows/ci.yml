@@ -20,7 +20,8 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install pytest httpx
+          # fastapi/pydantic are needed by tests that import the CAD server app.
+          pip install pytest httpx fastapi pydantic
 
       - name: Run unit tests
         run: python -m pytest tests/unit/ -v
