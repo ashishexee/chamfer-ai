@@ -6,9 +6,9 @@ so CI treats doc blocks as executable tests.
 
 Run inside a CadQuery environment (e.g., the chamfer-ai-cad-executor sandbox):
 
-    python tests/cad-server/test_skill_docs.py [skills_root]
+    python tests/backend/cad-server/unit/test_skill_docs.py [skills_root]
 
-Defaults to ../src/skills relative to this file. Exit code 0 means every
+Defaults to backend/ai-server/src/skills in this repo. Exit code 0 means every
 executable block passed.
 
 Rules
@@ -235,17 +235,20 @@ def check_file(path: Path):
     return passed, failed, failures, expected_fails
 
 
+def _default_skills_root() -> Path:
+    """Find backend/ai-server/src/skills regardless of where this file lives."""
+    for parent in Path(__file__).resolve().parents:
+        candidate = parent / "backend" / "ai-server" / "src" / "skills"
+        if candidate.is_dir():
+            return candidate
+    return Path(__file__).resolve().parents[2] / "backend" / "ai-server" / "src" / "skills"
+
+
 def main(argv):
     if len(argv) > 1:
         root = Path(argv[1])
     else:
-        root = (
-            Path(__file__).resolve().parents[2]
-            / "backend"
-            / "ai-server"
-            / "src"
-            / "skills"
-        )
+        root = _default_skills_root()
     if not root.is_dir():
         print(f"skills root not found: {root}")
         return 2

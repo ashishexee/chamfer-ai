@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planBackfill } from '../../backend/ai-server/src/lib/backfill';
+import { planBackfill } from '../../../../../backend/ai-server/src/lib/backfill';
 
 const row = (over: Record<string, unknown>) => ({
   id: 'm1',

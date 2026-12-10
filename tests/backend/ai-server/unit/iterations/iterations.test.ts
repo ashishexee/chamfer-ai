@@ -4,7 +4,7 @@ import {
   hasStoredArtifacts,
   planRewind,
   type IterationRowLike,
-} from '../../backend/ai-server/src/lib/iterations';
+} from '../../../../../backend/ai-server/src/lib/iterations';
 
 function row(
   version: number,

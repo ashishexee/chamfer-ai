@@ -2,12 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 const { fetch0G } = vi.hoisted(() => ({ fetch0G: vi.fn() }));
 
-vi.mock('../../backend/ai-server/src/services/zgStorage', () => ({
+vi.mock('../../../../../backend/ai-server/src/services/zgStorage', () => ({
   fetchFrom0G: fetch0G,
   uploadTo0G: vi.fn(),
 }));
 
-import { fetchModelContents } from '../../backend/ai-server/src/services/modelContents';
+import { fetchModelContents } from '../../../../../backend/ai-server/src/services/modelContents';
 
 const base = {
   id: 'm1',

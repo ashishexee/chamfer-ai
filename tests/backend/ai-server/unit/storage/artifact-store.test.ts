@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   assertB2Config,
   createS3ArtifactStore,
-} from '../../backend/ai-server/src/services/artifactStore';
+} from '../../../../../backend/ai-server/src/services/artifactStore';
 
 function fakeClient() {
   const send = vi.fn(async (command: any) => {

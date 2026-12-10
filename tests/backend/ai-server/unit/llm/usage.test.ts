@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estimateTextTokens } from '../../backend/ai-server/src/services/llm';
+import { estimateTextTokens } from '../../../../../backend/ai-server/src/services/llm';
 
 describe('estimateTextTokens', () => {
   it('returns zero for empty text', () => {

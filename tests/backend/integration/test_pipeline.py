@@ -6,7 +6,7 @@ import pytest
 class TestFullPipeline:
     """End-to-end: AI server → CAD server → Docker executor → STL/STEP/GLB."""
 
-    def test_generate_simple_box(self, ai_server):
+    def test_generate_simple_box(self, ai_server, auth_headers):
         """Full pipeline: prompt → LLM → code → Docker → STL."""
         providers = httpx.get(f"{ai_server}/api/providers", timeout=10).json()["providers"]
         available = [p["id"] for p in providers if p.get("hasKey")]
@@ -19,6 +19,7 @@ class TestFullPipeline:
         r = httpx.post(
             f"{ai_server}/api/generate",
             json={"prompt": "a simple cube 10x10x10mm", "provider": provider},
+            headers=auth_headers,
             timeout=120,
         )
         assert r.status_code == 200

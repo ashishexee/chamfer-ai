@@ -5,7 +5,7 @@ import {
   isArtifactKind,
   sha256Hex,
   toBuffer,
-} from '../../backend/ai-server/src/services/artifacts';
+} from '../../../../../backend/ai-server/src/services/artifacts';
 
 describe('artifactKey', () => {
   it('builds the v1 key with a lowercased wallet', () => {

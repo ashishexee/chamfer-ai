@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildExportManifest } from '../../backend/ai-server/src/lib/exportManifest';
+import { buildExportManifest } from '../../../../../backend/ai-server/src/lib/exportManifest';
 
 describe('buildExportManifest', () => {
   it('lists sessions, versions, and artifact hashes', () => {

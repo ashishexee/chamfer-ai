@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toIteration } from '../../backend/ai-server/src/lib/serialize';
+import { toIteration } from '../../../../../backend/ai-server/src/lib/serialize';
 
 const base = {
   id: 'm1',

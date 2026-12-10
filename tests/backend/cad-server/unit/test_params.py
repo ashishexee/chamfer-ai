@@ -1,7 +1,3 @@
-import sys
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).parent.parent.parent / "backend" / "cad-server" / "server" / "src"))
-
 from params import substitute_params
 
 

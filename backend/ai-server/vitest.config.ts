@@ -9,7 +9,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
-    include: ['../../tests/ai-server/**/*.test.ts'],
+    include: ['../../tests/backend/ai-server/unit/**/*.test.ts'],
     testTimeout: 10000,
   },
 });

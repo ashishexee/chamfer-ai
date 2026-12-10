@@ -24,7 +24,7 @@ jobs:
           pip install pytest httpx fastapi pydantic
 
       - name: Run unit tests
-        run: python -m pytest tests/unit/ -v
+        run: python -m pytest tests/backend/cad-server/unit -v
 
   # ── Frontend lint + build ───────────────────────────────────────
   frontend:
@@ -93,7 +93,7 @@ jobs:
         run: pip install pytest httpx
 
       - name: Run integration tests
-        run: python -m pytest tests/integration/ -v
+        run: python -m pytest tests/backend/integration tests/backend/ai-server/integration tests/backend/cad-server/integration -v
 
       - name: Show container logs on failure
         if: failure()
