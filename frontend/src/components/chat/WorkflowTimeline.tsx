@@ -2,7 +2,7 @@ import { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search, HelpCircle, Code, Cpu, Ruler, Camera, Eye,
-  PackageCheck, ShieldCheck, Check, ChevronDown, Brain, type LucideIcon,
+  PackageCheck, ShieldCheck, Check, ChevronDown, Brain, Sparkles, type LucideIcon,
 } from 'lucide-react';
 import type { WorkflowStep } from '@/types';
 import { STEP_RANK } from '@/lib/pipelineSteps';
@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 const STATUS_FOR_STEP: Record<string, AiStatusState> = {
   clarify: 'thinking',
   analyze: 'thinking',
+  enhance: 'thinking',
   generate: 'writing',
   syntax: 'analyzing',
   execute: 'analyzing',
@@ -27,6 +28,7 @@ const STATUS_FOR_STEP: Record<string, AiStatusState> = {
 const ICONS: Record<string, LucideIcon> = {
   search: Search,
   'help-circle': HelpCircle,
+  sparkles: Sparkles,
   code: Code,
   cpu: Cpu,
   ruler: Ruler,

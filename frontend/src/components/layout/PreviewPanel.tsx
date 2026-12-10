@@ -73,6 +73,7 @@ export function PreviewPanel({
   const [axesVisible, setAxesVisible] = useState(true);
   const [activeView, setActiveView] = useState<ViewPresetId>("iso");
   const [bounds, setBounds] = useState<THREE.Sphere | null>(null);
+  const [boxSize, setBoxSize] = useState<THREE.Vector3 | null>(null);
   const hasAutoFitted = useRef(false);
 
   // A preview swap (in or out) is a new model — drop the old bounds and re-fit
@@ -104,8 +105,9 @@ export function PreviewPanel({
   );
 
   const handleBoundsReady = useCallback(
-    (sphere: THREE.Sphere) => {
+    (sphere: THREE.Sphere, size: THREE.Vector3) => {
       setBounds(sphere);
+      setBoxSize(size);
     },
     [],
   );
@@ -134,7 +136,7 @@ export function PreviewPanel({
       <div className={cn("absolute inset-0", isCollapsed && "invisible")}>
         <Canvas
           key="main-canvas"
-          camera={{ position: [30, 30, 30], fov: 30 }}
+          camera={{ position: [30, 30, 30], fov: 30, near: 0.1, far: 200000 }}
           gl={{ preserveDrawingBuffer: true, antialias: true }}
           className="w-full h-full"
           style={{ touchAction: 'none' }}
@@ -143,7 +145,6 @@ export function PreviewPanel({
           <ViewTracker onChange={setActiveView} />
 
           <color attach="background" args={["#171717"]} />
-          <fog attach="fog" args={["#171717", 800, 100000000]} />
 
           <ambientLight intensity={0.45} />
           <directionalLight
@@ -153,7 +154,13 @@ export function PreviewPanel({
           <directionalLight position={[-50, 30, -40]} intensity={0.5} />
           <directionalLight position={[0, -20, -30]} intensity={0.15} />
 
-          {axesVisible && <AxisLines />}
+          {axesVisible && (
+            <AxisLines
+              extents={
+                boxSize ? [boxSize.x / 2, boxSize.y / 2, boxSize.z / 2] : undefined
+              }
+            />
+          )}
           {/*
             Loader isolation. `STLModel` uses `useLoader`, which suspends on
             every new STL blob URL (each param tweak produces one). Without a

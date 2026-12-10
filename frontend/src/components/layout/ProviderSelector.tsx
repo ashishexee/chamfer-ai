@@ -196,7 +196,9 @@ export function ProviderSelector({ selected, onSelect, requireVision = false }: 
             : 'text-adam-text-secondary hover:text-white'
         )}
       >
-        <span>{selectedProvider?.name?.split(' (')[0] || 'Model'}</span>
+        <span className="max-w-[150px] truncate whitespace-nowrap">
+          {selectedProvider?.name?.split(' (')[0] || 'Model'}
+        </span>
         <ChevronDown className={cn(
           "w-3.5 h-3.5 transition-transform duration-200 opacity-70",
           open && "rotate-180"

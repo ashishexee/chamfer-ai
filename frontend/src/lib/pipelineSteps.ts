@@ -17,6 +17,7 @@ export const PIPELINE_STEPS: Array<{
   detail: string;
 }> = [
   { id: 'clarify',    icon: 'help-circle',   label: 'Checking specifications',   detail: 'Analyzing if your request needs more details' },
+  { id: 'enhance',    icon: 'sparkles',      label: 'Enhancing the prompt',      detail: 'Turning your request into a detailed design specification' },
   { id: 'analyze',    icon: 'search',        label: 'Analyzing request',         detail: 'Identifying geometry type and parameters' },
   { id: 'generate',   icon: 'code',          label: 'Writing CadQuery code',     detail: 'Drafting parametric CadQuery script' },
   { id: 'syntax',     icon: 'shield-check',  label: 'Checking syntax',           detail: 'Validating Python syntax' },

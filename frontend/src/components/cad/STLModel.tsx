@@ -6,7 +6,8 @@ import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 interface STLModelProps {
   url: string;
   updating: boolean;
-  onBoundsReady?: (sphere: THREE.Sphere) => void;
+  /** Reports the centred bounding sphere and the full bounding-box size. */
+  onBoundsReady?: (sphere: THREE.Sphere, boxSize: THREE.Vector3) => void;
 }
 
 export function STLModel({ url, updating, onBoundsReady }: STLModelProps) {
@@ -26,7 +27,9 @@ export function STLModel({ url, updating, onBoundsReady }: STLModelProps) {
         box.setFromBufferAttribute(geometry.attributes.position as THREE.BufferAttribute);
         box.getBoundingSphere(sphere);
         const centered = new THREE.Sphere(new THREE.Vector3(0, 0, 0), sphere.radius);
-        onBoundsReady(centered);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        onBoundsReady(centered, size);
         reportedRef.current = true;
       }
     }

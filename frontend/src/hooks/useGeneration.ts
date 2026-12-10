@@ -179,6 +179,7 @@ export function useGeneration(
             prompt: userMsg.content,
             provider,
             answers,
+            answerList,
             reasoningEffort: reasoningEffort ?? undefined,
             images: userMsg.images,
             sessionId: editMode ? sessionId : undefined,
