@@ -2,7 +2,7 @@ import express from 'express';
 import { createRequire } from 'node:module';
 import type { Archiver, ArchiverOptions } from 'archiver';
 import { authMiddleware } from '../middleware/auth';
-import { getChatSession, supabase } from '../services/db';
+import { getChatSession, ownerEq, supabase, type Owner } from '../services/db';
 import { buildExportManifest } from '../lib/exportManifest';
 import { getArtifactStore } from '../services/artifactStore';
 import {
@@ -41,25 +41,30 @@ function parseReceipts(value: unknown): Record<string, any> {
 }
 
 router.get('/', authMiddleware, async (req, res) => {
-  const walletAddress = (req as any).walletAddress;
+  const owner = (req as any).identity as Owner;
+  const exportOwner = owner.userId ?? owner.walletAddress ?? 'unknown';
 
   try {
-    const { data: sessions, error: sessionsError } = await supabase
-      .from('chat_sessions')
-      .select('id, title, created_at, updated_at')
-      .eq('user_wallet', walletAddress)
-      .order('created_at', { ascending: true });
+    const { data: sessions, error: sessionsError } = await ownerEq(
+      supabase
+        .from('chat_sessions')
+        .select('id, title, created_at, updated_at')
+        .order('created_at', { ascending: true }),
+      owner,
+    );
 
     if (sessionsError) {
       res.status(500).json({ error: `Failed to load sessions: ${sessionsError.message}` });
       return;
     }
 
-    const { data: versions, error: versionsError } = await supabase
-      .from('saved_models')
-      .select('*')
-      .eq('user_wallet', walletAddress)
-      .order('version', { ascending: true });
+    const { data: versions, error: versionsError } = await ownerEq(
+      supabase
+        .from('saved_models')
+        .select('*')
+        .order('version', { ascending: true }),
+      owner,
+    );
 
     if (versionsError) {
       res.status(500).json({ error: `Failed to load versions: ${versionsError.message}` });
@@ -68,10 +73,10 @@ router.get('/', authMiddleware, async (req, res) => {
 
     const sessionRows = (sessions ?? []) as Array<{ id: string; title: string }>;
     const versionRows = (versions ?? []) as Array<Record<string, any>>;
-    const manifest = buildExportManifest(sessionRows, versionRows, walletAddress);
+    const manifest = buildExportManifest(sessionRows, versionRows, exportOwner);
     const errors: Array<Record<string, unknown>> = [];
 
-    const shortWallet = walletAddress.slice(0, 6);
+    const shortWallet = exportOwner.slice(0, 6);
     const date = new Date().toISOString().slice(0, 10);
     res.setHeader('Content-Type', 'application/zip');
     res.setHeader(
@@ -97,7 +102,7 @@ router.get('/', authMiddleware, async (req, res) => {
       );
 
       try {
-        const history = await getChatSession(session.id, walletAddress);
+        const history = await getChatSession(session.id, owner);
         archive.append(
           JSON.stringify(
             {

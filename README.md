@@ -152,7 +152,7 @@ flowchart LR
     A --> P["Artifact persistence and attestation"]
 ```
 
-**Frontend** — React 19, Vite, TypeScript, Three.js, Tailwind CSS, Framer Motion, Web3Auth/Wagmi.
+**Frontend** — React 19, Vite, TypeScript, Three.js, Tailwind CSS, Framer Motion, Supabase Auth.
 
 **AI orchestrator** — Express and TypeScript. Streams the workflow over SSE, builds CAD context, calls the configured model provider, classifies failures, and drives bounded repairs.
 
@@ -178,18 +178,8 @@ Backblaze B2 (with a read-only legacy 0G path) and TEE attestation are supportin
 
 ### Storage operations
 
-Run these from `backend/ai-server` with the B2/0G values in `.env`:
-
-- Apply `docs/supabase_migration_v8.sql` once in the Supabase SQL editor.
-- `npx tsx scripts/configure-b2-lifecycle.ts` — verifies the `v1/` noncurrent-version expiry rule (1 day) that reclaims deleted and failed-upload bytes.
-- `npx tsx scripts/smoke-b2.ts` — put/get/SHA-256/signed-url/delete smoke test against the real bucket.
-- `npx tsx scripts/backfill-0g-to-b2.ts --dry-run --no-bytes` — fast list of complete 0G versions; omit `--no-bytes` to estimate the copy size.
-- `npx tsx scripts/backfill-0g-to-b2.ts --limit 3` — migrate and verify a small batch.
-- `npx tsx scripts/backfill-0g-to-b2.ts` — migrate the rest; unreadable rows get `backfill_error` and stay on 0G.
-- `npx tsx scripts/verify-storage-paths.ts [modelId]` — read one B2 or legacy 0G version end-to-end.
-- `npx tsx scripts/check-0g-availability.ts` — count how many legacy 0G versions still have their root hashes on the network.
-
-Legacy 0G reads tolerate a missing optional artifact (STL/STEP/GLB/dim views), but a version whose **code** blob is gone cannot be restored.
+- Apply the Supabase migrations in `docs/` in order, in the SQL editor.
+- Legacy 0G reads tolerate a missing optional artifact (STL/STEP/GLB/dim views), but a version whose **code** blob is gone cannot be restored.
 
 ---
 
@@ -237,7 +227,7 @@ npm run dev
 
 ```bash
 cp frontend/.env.example frontend/.env
-# Set VITE_WEB3AUTH_CLIENT_ID and VITE_API_URL.
+# Set VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, and VITE_API_URL.
 
 cd frontend
 npm install
@@ -248,7 +238,7 @@ Open `http://localhost:3000`.
 
 ### 4. First run
 
-1. Connect a wallet.
+1. Sign in with Google (existing wallet users: use *Link wallet* in the account menu to claim old projects).
 2. Describe a part, for example: *"Design a mounting bracket for a 40 mm fan with four M4 holes."*
 3. Answer any clarifying questions.
 4. Watch the workflow: analyze → generate → execute → inspect → verify → deliver.
@@ -266,7 +256,8 @@ Docker must be running before the first generation; the CAD service spawns a san
 | Variable | Purpose |
 | :--- | :--- |
 | `VITE_API_URL` | AI server URL. Leave empty to use the Vite `/api` proxy to `localhost:4000`. |
-| `VITE_WEB3AUTH_CLIENT_ID` | Web3Auth client ID for wallet login |
+| `VITE_SUPABASE_URL` | Supabase project URL (Auth). |
+| `VITE_SUPABASE_ANON_KEY` | Supabase publishable/anon key (safe in the browser). |
 
 ### AI server (`backend/ai-server/.env`)
 
@@ -288,7 +279,7 @@ Only the providers and storage paths you enable need credentials. Secrets belong
 
 ### Authentication
 
-Wallet connection is the identity layer: the connected address is sent as the Bearer token, and the backend validates its format. There are no passwords or separate accounts. Generation is blocked in the UI until a wallet is connected.
+Authentication is Supabase Auth (Google, plus email OTP). The server verifies the Supabase access token and keys all data on the Supabase user id. The wallet is **not** a login method — it is an optional, signature-verified link so users who created projects under a wallet before the migration can claim them. Generation is blocked in the UI until you sign in.
 
 ---
 

@@ -11,7 +11,7 @@ import {
 /**
  * Handles chat session CRUD — save, load, list, and auth verification.
  * A load restores the FULL interface: every message keeps its reasoning,
- * workflow steps, storage/TEE metadata, snapshots, dim views and images, and every
+ * workflow steps, storage metadata, snapshots, dim views and images, and every
  * stored iteration is attached to the turn that produced it.
  */
 export function useChatSessions(store: AppStore) {
@@ -85,7 +85,7 @@ export function useChatSessions(store: AppStore) {
       setSessionLoading(true);
       try {
         const res = await fetch(`${API_URL}${CHAT_ENDPOINTS.HISTORY(sessionId)}`, {
-          headers: { Authorization: `Bearer ${auth.address || ""}` },
+          headers: authHeaders(),
         });
         if (!res.ok) return;
         const data = await res.json();
@@ -97,7 +97,7 @@ export function useChatSessions(store: AppStore) {
         // Sync the upload guard immediately: any in-flight upload from the
         // previous chat must stop writing as soon as this render commits.
         chatSessionIdRef.current = session.id;
-        // Remount message components for the new chat (fresh collapse/TEE state).
+        // Remount message components for the new chat (fresh collapse state).
         setChatMountKey((k) => k + 1);
         setCurrentCode("");
         setLatestMessageOrder(null);
@@ -133,7 +133,7 @@ export function useChatSessions(store: AppStore) {
           try {
             const iterRes = await fetch(
               `${API_URL}${MODEL_ENDPOINTS.SESSION_ITERATIONS(session.id)}`,
-              { headers: { Authorization: `Bearer ${auth.address || ""}` } },
+              { headers: authHeaders() },
             );
             if (iterRes.ok) {
               const iterData = await iterRes.json();
@@ -157,7 +157,7 @@ export function useChatSessions(store: AppStore) {
         try {
           const modelRes = await fetch(
             `${API_URL}${MODEL_ENDPOINTS.LATEST_FOR_SESSION(session.id)}`,
-            { headers: { Authorization: `Bearer ${auth.address || ""}` } },
+            { headers: authHeaders() },
           );
           if (modelRes.ok) {
             const modelData = await modelRes.json();
@@ -238,7 +238,7 @@ export function useChatSessions(store: AppStore) {
       chatSessionId,
       messages,
       auth.isConnected,
-      auth.address,
+      authHeaders,
       saveCurrentSession,
       setParamValues,
       stlObjectUrl,
@@ -248,28 +248,28 @@ export function useChatSessions(store: AppStore) {
 
   // Fetch session list on auth
   useEffect(() => {
-    if (!auth.isConnected || !auth.address) return;
+    if (!auth.isConnected) return;
     fetch(`${API_URL}${CHAT_ENDPOINTS.SESSIONS}`, {
-      headers: { Authorization: `Bearer ${auth.address}` },
+      headers: authHeaders(),
     })
       .then((r) => r.json())
       .then((d) => {
         setChatSessions(d.sessions || []);
       })
       .catch(() => {});
-  }, [auth.isConnected, auth.address]);
+  }, [auth.isConnected, authHeaders]);
 
   // Verify auth on connect
   useEffect(() => {
-    if (!auth.isConnected || !auth.address) return;
+    if (!auth.isConnected) return;
     fetch(`${API_URL}/api/auth/verify`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${auth.address}`,
+        ...authHeaders(),
       },
     }).catch(() => {});
-  }, [auth.isConnected, auth.address]);
+  }, [auth.isConnected, authHeaders]);
 
   /** Rename a chat optimistically; revert if the server rejects it. */
   const renameSession = useCallback(

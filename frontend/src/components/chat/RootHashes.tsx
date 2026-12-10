@@ -249,6 +249,7 @@ function ArtifactRow({
   txSeq,
   ext,
   isBase64,
+  authHeaders,
 }: {
   label: string;
   icon: LucideIcon;
@@ -256,6 +257,7 @@ function ArtifactRow({
   txSeq?: number;
   ext: string;
   isBase64: boolean;
+  authHeaders?: () => Record<string, string>;
 }) {
   const [copied, setCopied] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -271,7 +273,9 @@ function ArtifactRow({
   const download = async () => {
     setDownloading(true);
     try {
-      const res = await fetch(`${API_URL}/api/models/fetch-from-0g/${hash}?isBase64=${isBase64}`);
+      const res = await fetch(`${API_URL}/api/models/fetch-from-0g/${hash}?isBase64=${isBase64}`, {
+        headers: authHeaders?.() ?? {},
+      });
       if (!res.ok) throw new Error(`Download failed: ${res.status}`);
       const data = await res.json();
       let blob: Blob;
@@ -450,6 +454,7 @@ export function RootHashes({
             txSeq={row.tx}
             ext={row.ext}
             isBase64={row.isBase64}
+            authHeaders={authHeaders}
           />
         ) : (
           <StatusRow

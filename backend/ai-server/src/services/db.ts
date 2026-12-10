@@ -11,18 +11,39 @@ export const supabase = createClient(supabaseUrl, supabaseKey, {
   realtime: { transport: WebSocket as any },
 });
 
+// ─── Ownership ─────────────────────────────────────────────────
+
+/** The authenticated Supabase user; `walletAddress` is optional provenance. */
+export interface Owner {
+  userId: string;
+  walletAddress?: string;
+}
+
+/** Ownership is always the Supabase user now (the wallet is no longer a login). */
+export function ownerEq<T>(query: T, owner: Owner): T {
+  return (query as any).eq('user_id', owner.userId);
+}
+
+/** The owner column pair written into chat_sessions / saved_models. */
+function ownerColumns(owner: Owner) {
+  return { user_id: owner.userId, user_wallet: owner.walletAddress ?? null };
+}
+
 // ─── Profiles ─────────────────────────────────────────────────
 
-export async function upsertProfile(walletAddress: string) {
+/** Create/refresh a Google/email profile keyed on the Supabase user id. */
+export async function upsertProfileForUser(userId: string, email: string | null) {
   const { error } = await supabase
     .from('profiles')
-    .upsert({ wallet_address: walletAddress }, { onConflict: 'wallet_address' });
+    .upsert({ user_id: userId, email }, { onConflict: 'user_id' });
 
   if (error) {
-    console.error('[DB] upsertProfile error:', error.message);
+    console.error('[DB] upsertProfileForUser error:', error.message);
   }
   return !error;
 }
+
+
 
 // ─── Chat Sessions + Messages ─────────────────────────────────
 
@@ -30,7 +51,7 @@ export async function upsertProfile(walletAddress: string) {
  * A UI message as sent by the client. Everything except `role`/`content` is
  * optional, and unknown fields are persisted verbatim in `metadata` so a
  * reload restores the exact live interface (reasoning, steps, 0G metadata,
- * TEE proof, snapshots, dim views, inspection, images, timestamps).
+ * snapshots, dim views, inspection, images, timestamps).
  */
 export interface ChatMessageData {
   role: 'user' | 'assistant';
@@ -82,13 +103,12 @@ function messageForRpc(message: ChatMessageData) {
   };
 }
 
-async function ownsSession(sessionId: string, walletAddress: string): Promise<boolean> {
-  const { data, error } = await supabase
-    .from('chat_sessions')
-    .select('id')
-    .eq('id', sessionId)
-    .eq('user_wallet', walletAddress)
-    .maybeSingle();
+async function ownsSession(sessionId: string, owner: Owner): Promise<boolean> {
+  const query = ownerEq(
+    supabase.from('chat_sessions').select('id').eq('id', sessionId),
+    owner,
+  );
+  const { data, error } = await query.maybeSingle();
 
   if (error) {
     console.error('[DB] ownsSession error:', error.message);
@@ -136,7 +156,7 @@ async function insertMessages(sessionId: string, messages: ChatMessageData[]) {
 }
 
 export async function saveChatSession(
-  walletAddress: string,
+  owner: Owner,
   messages: ChatMessageData[],
   parameters?: Parameter[],
   sessionId?: string,
@@ -144,19 +164,22 @@ export async function saveChatSession(
   const title = messages.find(m => m.role === 'user')?.content?.slice(0, 60) || 'New Creation';
 
   if (sessionId) {
-    // Never touch a session owned by another wallet.
-    if (!(await ownsSession(sessionId, walletAddress))) {
+    // Never touch a session owned by another account.
+    if (!(await ownsSession(sessionId, owner))) {
       console.error('[DB] saveChatSession rejected: session not owned', sessionId);
       return null;
     }
 
     // One transaction: upsert rows by order, delete the tail. Preserves
-    // message ids so saved_models.message_id anchors stay valid.
-    const { data: rpcRows, error: rpcErr } = await supabase.rpc('replace_chat_messages', {
-      p_session_id: sessionId,
-      p_user_wallet: walletAddress,
-      p_messages: messages.map(messageForRpc),
-    });
+    // message ids so saved_models.message_id anchors stay valid. Supabase
+    // users use the v2 (user_id) function; legacy wallets use v1.
+    const rpcArgs = owner.userId
+      ? { p_session_id: sessionId, p_user_id: owner.userId, p_messages: messages.map(messageForRpc) }
+      : { p_session_id: sessionId, p_user_wallet: owner.walletAddress, p_messages: messages.map(messageForRpc) };
+    const { data: rpcRows, error: rpcErr } = await supabase.rpc(
+      owner.userId ? 'replace_chat_messages_v2' : 'replace_chat_messages',
+      rpcArgs as any,
+    );
 
     if (rpcErr) {
       console.error('[DB] replace_chat_messages error:', rpcErr.message);
@@ -165,16 +188,18 @@ export async function saveChatSession(
 
     const result = Array.isArray(rpcRows) ? rpcRows[0] : rpcRows;
 
-    const { error: updateErr } = await supabase
-      .from('chat_sessions')
-      .update({
-        // Deliberately do NOT rewrite `title` here: the user may have renamed
-        // the chat, and every auto-save should preserve that name.
-        parameters: parameters || null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', sessionId)
-      .eq('user_wallet', walletAddress);
+    const { error: updateErr } = await ownerEq(
+      supabase
+        .from('chat_sessions')
+        .update({
+          // Deliberately do NOT rewrite `title` here: the user may have renamed
+          // the chat, and every auto-save should preserve that name.
+          parameters: parameters || null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', sessionId),
+      owner,
+    );
 
     if (updateErr) {
       console.error('[DB] saveChatSession session update error:', updateErr.message);
@@ -191,7 +216,7 @@ export async function saveChatSession(
   const { data, error } = await supabase
     .from('chat_sessions')
     .insert({
-      user_wallet: walletAddress,
+      ...ownerColumns(owner),
       title,
       parameters: parameters || null,
     })
@@ -213,17 +238,16 @@ export async function saveChatSession(
 /** Rename a chat. Ownership is enforced by the wallet predicate. */
 export async function renameChatSession(
   sessionId: string,
-  walletAddress: string,
+  owner: Owner,
   title: string,
 ) {
   const clean = title.trim().replace(/\s+/g, ' ').slice(0, 120);
   if (!clean) return null;
 
-  const { data, error } = await supabase
-    .from('chat_sessions')
-    .update({ title: clean })
-    .eq('id', sessionId)
-    .eq('user_wallet', walletAddress)
+  const { data, error } = await ownerEq(
+    supabase.from('chat_sessions').update({ title: clean }).eq('id', sessionId),
+    owner,
+  )
     .select('id, title')
     .maybeSingle();
 
@@ -234,13 +258,15 @@ export async function renameChatSession(
   return data;
 }
 
-export async function getChatSessions(walletAddress: string) {
-  const { data, error } = await supabase
-    .from('chat_sessions')
-    .select('id, title, created_at, updated_at')
-    .eq('user_wallet', walletAddress)
-    .order('updated_at', { ascending: false })
-    .limit(20);
+export async function getChatSessions(owner: Owner) {
+  const { data, error } = await ownerEq(
+    supabase
+      .from('chat_sessions')
+      .select('id, title, created_at, updated_at')
+      .order('updated_at', { ascending: false })
+      .limit(20),
+    owner,
+  );
 
   if (error) {
     console.error('[DB] getChatSessions error:', error.message);
@@ -315,13 +341,11 @@ function expandLegacyRow(row: Record<string, any>): ChatMessageData[] {
   return [hydrateMessage(row)];
 }
 
-export async function getChatSession(sessionId: string, walletAddress: string) {
-  const { data: session, error: sessionErr } = await supabase
-    .from('chat_sessions')
-    .select('*')
-    .eq('id', sessionId)
-    .eq('user_wallet', walletAddress)
-    .single();
+export async function getChatSession(sessionId: string, owner: Owner) {
+  const { data: session, error: sessionErr } = await ownerEq(
+    supabase.from('chat_sessions').select('*').eq('id', sessionId),
+    owner,
+  ).single();
 
   if (sessionErr) {
     console.error('[DB] getChatSession error:', sessionErr.message);
@@ -387,9 +411,9 @@ export interface PartialArtifacts {
   artifacts?: ArtifactReceipts;
 }
 
-function modelVersionRow(walletAddress: string, model: ModelVersionInput) {
+function modelVersionRow(owner: Owner, model: ModelVersionInput) {
   const row: Record<string, unknown> = {
-    user_wallet: walletAddress,
+    ...ownerColumns(owner),
     name: model.name,
     chat_session_id: model.chatSessionId,
     message_order: model.messageOrder,
@@ -431,10 +455,10 @@ async function findAssistantMessageId(
 
 /** Insert a `pending` version row. Returns its identity (version included). */
 export async function createModelVersion(
-  walletAddress: string,
+  owner: Owner,
   model: ModelVersionInput,
 ) {
-  if (!(await ownsSession(model.chatSessionId, walletAddress))) {
+  if (!(await ownsSession(model.chatSessionId, owner))) {
     console.error('[DB] createModelVersion rejected: session not owned');
     return null;
   }
@@ -457,7 +481,7 @@ export async function createModelVersion(
   const { data, error } = await supabase
     .from('saved_models')
     .insert({
-      ...modelVersionRow(walletAddress, model),
+      ...modelVersionRow(owner, model),
       message_id: messageId,
       upload_status: 'pending',
       upload_error: null,
@@ -473,26 +497,28 @@ export async function createModelVersion(
 }
 
 export async function completeModelVersion(
-  walletAddress: string,
+  owner: Owner,
   modelId: string,
   model: ModelVersionCompleteInput,
 ) {
-  const { data, error } = await supabase
-    .from('saved_models')
-    .update({
-      ...modelVersionRow(walletAddress, model),
-      root_hash_code: model.rootHashCode ?? null,
-      root_hash_stl: model.rootHashStl || null,
-      root_hash_step: model.rootHashStep || null,
-      root_hash_glb: model.rootHashGlb || null,
-      root_hash_dim_views: model.rootHashDimViews || null,
-      tx_seqs: model.txSeqs ?? null,
-      artifacts: model.artifacts ?? null,
-      upload_status: 'complete',
-      upload_error: null,
-    })
-    .eq('id', modelId)
-    .eq('user_wallet', walletAddress)
+  const { data, error } = await ownerEq(
+    supabase
+      .from('saved_models')
+      .update({
+        ...modelVersionRow(owner, model),
+        root_hash_code: model.rootHashCode ?? null,
+        root_hash_stl: model.rootHashStl || null,
+        root_hash_step: model.rootHashStep || null,
+        root_hash_glb: model.rootHashGlb || null,
+        root_hash_dim_views: model.rootHashDimViews || null,
+        tx_seqs: model.txSeqs ?? null,
+        artifacts: model.artifacts ?? null,
+        upload_status: 'complete',
+        upload_error: null,
+      })
+      .eq('id', modelId),
+    owner,
+  )
     .select('id, name, version, message_order, message_id, created_at, upload_status')
     .single();
 
@@ -504,18 +530,19 @@ export async function completeModelVersion(
 }
 
 export async function failModelVersion(
-  walletAddress: string,
+  owner: Owner,
   modelId: string,
   errorMessage: string,
   partial?: PartialArtifacts,
 ) {
   // Never downgrade a previously completed version to failed.
-  const { data: existing } = await supabase
-    .from('saved_models')
-    .select('id, upload_status, root_hash_code, artifacts')
-    .eq('id', modelId)
-    .eq('user_wallet', walletAddress)
-    .maybeSingle();
+  const { data: existing } = await ownerEq(
+    supabase
+      .from('saved_models')
+      .select('id, upload_status, root_hash_code, artifacts')
+      .eq('id', modelId),
+    owner,
+  ).maybeSingle();
 
   if (!existing) return null;
 
@@ -535,16 +562,18 @@ export async function failModelVersion(
     partialPayload.artifacts = partial.artifacts;
   }
 
-  const { data, error } = await supabase
-    .from('saved_models')
-    .update({
-      ...partialPayload,
-      upload_status: hasStoredArtifacts(existing) ? existing.upload_status : 'failed',
-      upload_error: errorMessage,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', modelId)
-    .eq('user_wallet', walletAddress)
+  const { data, error } = await ownerEq(
+    supabase
+      .from('saved_models')
+      .update({
+        ...partialPayload,
+        upload_status: hasStoredArtifacts(existing) ? existing.upload_status : 'failed',
+        upload_error: errorMessage,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', modelId),
+    owner,
+  )
     .select('id, name, version, message_order, upload_status')
     .maybeSingle();
 
@@ -584,16 +613,18 @@ const ITERATION_COLUMNS = [
 
 export async function listSessionIterations(
   sessionId: string,
-  walletAddress: string,
+  owner: Owner,
   limit = 500,
 ) {
-  const { data, error } = await supabase
-    .from('saved_models')
-    .select(ITERATION_COLUMNS)
-    .eq('chat_session_id', sessionId)
-    .eq('user_wallet', walletAddress)
-    .order('version', { ascending: false })
-    .limit(limit);
+  const { data, error } = await ownerEq(
+    supabase
+      .from('saved_models')
+      .select(ITERATION_COLUMNS)
+      .eq('chat_session_id', sessionId)
+      .order('version', { ascending: false })
+      .limit(limit),
+    owner,
+  );
 
   if (error) {
     console.error('[DB] listSessionIterations error:', error.message);
@@ -602,13 +633,11 @@ export async function listSessionIterations(
   return data || [];
 }
 
-export async function getModelVersion(modelId: string, walletAddress: string) {
-  const { data, error } = await supabase
-    .from('saved_models')
-    .select('*')
-    .eq('id', modelId)
-    .eq('user_wallet', walletAddress)
-    .single();
+export async function getModelVersion(modelId: string, owner: Owner) {
+  const { data, error } = await ownerEq(
+    supabase.from('saved_models').select('*').eq('id', modelId),
+    owner,
+  ).single();
 
   if (error) {
     console.error('[DB] getModelVersion error:', error.message);
@@ -617,18 +646,19 @@ export async function getModelVersion(modelId: string, walletAddress: string) {
   return data;
 }
 
-export async function getLatestModelForSession(sessionId: string, walletAddress: string) {
+export async function getLatestModelForSession(sessionId: string, owner: Owner) {
   // Prefer the newest COMPLETE version so a failed/pending upload never hides
   // the last good model.
-  const { data: complete, error: completeErr } = await supabase
-    .from('saved_models')
-    .select('*')
-    .eq('chat_session_id', sessionId)
-    .eq('user_wallet', walletAddress)
-    .eq('upload_status', 'complete')
-    .order('version', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const { data: complete, error: completeErr } = await ownerEq(
+    supabase
+      .from('saved_models')
+      .select('*')
+      .eq('chat_session_id', sessionId)
+      .eq('upload_status', 'complete')
+      .order('version', { ascending: false })
+      .limit(1),
+    owner,
+  ).maybeSingle();
 
   if (completeErr) {
     console.error('[DB] getLatestModelForSession error:', completeErr.message);
@@ -636,14 +666,15 @@ export async function getLatestModelForSession(sessionId: string, walletAddress:
   }
   if (complete) return complete;
 
-  const { data: newest, error: newestErr } = await supabase
-    .from('saved_models')
-    .select('*')
-    .eq('chat_session_id', sessionId)
-    .eq('user_wallet', walletAddress)
-    .order('version', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const { data: newest, error: newestErr } = await ownerEq(
+    supabase
+      .from('saved_models')
+      .select('*')
+      .eq('chat_session_id', sessionId)
+      .order('version', { ascending: false })
+      .limit(1),
+    owner,
+  ).maybeSingle();
 
   if (newestErr) {
     console.error('[DB] getLatestModelForSession fallback error:', newestErr.message);
@@ -670,16 +701,17 @@ export interface RewindResult {
  */
 export async function rewindToVersion(
   sessionId: string,
-  walletAddress: string,
+  owner: Owner,
   targetVersion: number,
 ): Promise<RewindResult> {
-  const { data: target, error: targetErr } = await supabase
-    .from('saved_models')
-    .select('*')
-    .eq('chat_session_id', sessionId)
-    .eq('user_wallet', walletAddress)
-    .eq('version', targetVersion)
-    .maybeSingle();
+  const { data: target, error: targetErr } = await ownerEq(
+    supabase
+      .from('saved_models')
+      .select('*')
+      .eq('chat_session_id', sessionId)
+      .eq('version', targetVersion),
+    owner,
+  ).maybeSingle();
 
   if (targetErr) {
     console.error('[DB] rewindToVersion lookup error:', targetErr.message);
@@ -691,17 +723,19 @@ export async function rewindToVersion(
 
   // Observability: log the intended blast radius before deleting anything.
   try {
-    const rows = await listSessionIterations(sessionId, walletAddress);
+    const rows = await listSessionIterations(sessionId, owner);
     console.log('[DB] rewind plan:', planRewind(rows as any, target as any));
   } catch {
     // Non-fatal — the RPC below is authoritative.
   }
 
-  const { data, error: rpcErr } = await supabase.rpc('rewind_model_version', {
-    p_session_id: sessionId,
-    p_user_wallet: walletAddress,
-    p_version: targetVersion,
-  });
+  const rewindArgs = owner.userId
+    ? { p_session_id: sessionId, p_user_id: owner.userId, p_version: targetVersion }
+    : { p_session_id: sessionId, p_user_wallet: owner.walletAddress, p_version: targetVersion };
+  const { data, error: rpcErr } = await supabase.rpc(
+    owner.userId ? 'rewind_model_version_v2' : 'rewind_model_version',
+    rewindArgs as any,
+  );
 
   if (rpcErr) {
     const message = rpcErr.message || '';
@@ -717,13 +751,15 @@ export async function rewindToVersion(
   return { target: data as Record<string, any> };
 }
 
-export async function getSavedModels(walletAddress: string) {
-  const { data, error } = await supabase
-    .from('saved_models')
-    .select(ITERATION_COLUMNS)
-    .eq('user_wallet', walletAddress)
-    .order('created_at', { ascending: false })
-    .limit(100);
+export async function getSavedModels(owner: Owner) {
+  const { data, error } = await ownerEq(
+    supabase
+      .from('saved_models')
+      .select(ITERATION_COLUMNS)
+      .order('created_at', { ascending: false })
+      .limit(100),
+    owner,
+  );
 
   if (error) {
     console.error('[DB] getSavedModels error:', error.message);
@@ -732,17 +768,15 @@ export async function getSavedModels(walletAddress: string) {
   return data || [];
 }
 
-export async function getSavedModel(modelId: string, walletAddress: string) {
-  return getModelVersion(modelId, walletAddress);
+export async function getSavedModel(modelId: string, owner: Owner) {
+  return getModelVersion(modelId, owner);
 }
 
-export async function deleteSavedModel(modelId: string, walletAddress: string) {
-  const { data, error } = await supabase
-    .from('saved_models')
-    .delete()
-    .eq('id', modelId)
-    .eq('user_wallet', walletAddress)
-    .select('id');
+export async function deleteSavedModel(modelId: string, owner: Owner) {
+  const { data, error } = await ownerEq(
+    supabase.from('saved_models').delete().eq('id', modelId),
+    owner,
+  ).select('id');
 
   if (error) {
     console.error('[DB] deleteSavedModel error:', error.message);
@@ -756,7 +790,7 @@ export async function deleteSavedModel(modelId: string, walletAddress: string) {
  * it immediately when root hashes are supplied.
  */
 export async function saveModelMetadata(
-  walletAddress: string,
+  owner: Owner,
   model: {
     name: string;
     chatSessionId: string;
@@ -776,7 +810,7 @@ export async function saveModelMetadata(
     source?: ModelSource;
   },
 ) {
-  const created = await createModelVersion(walletAddress, {
+  const created = await createModelVersion(owner, {
     name: model.name,
     chatSessionId: model.chatSessionId,
     messageOrder: model.messageOrder,
@@ -792,7 +826,7 @@ export async function saveModelMetadata(
   if (!created) return null;
   if (!model.rootHashCode) return created;
 
-  return completeModelVersion(walletAddress, created.id, {
+  return completeModelVersion(owner, created.id, {
     name: model.name,
     chatSessionId: model.chatSessionId,
     messageOrder: model.messageOrder,

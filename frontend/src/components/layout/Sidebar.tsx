@@ -14,6 +14,8 @@ interface SidebarProps {
   isAuthLoading?: boolean;
   onConnect?: () => void;
   onDisconnect?: () => void;
+  email?: string | null;
+  onLinkWallet?: () => Promise<{ migrated: { sessions: number; models: number } }>;
   sessions?: SessionListItem[];
   activeSessionId?: string | null;
   onSelectSession?: (id: string) => void;
@@ -36,7 +38,7 @@ function truncateAddress(addr: string): string {
 
 export function Sidebar({
   isOpen, onNewTask, onToggleSidebar, walletAddress, isConnected,
-  isAuthLoading, onConnect, onDisconnect,
+  isAuthLoading, onConnect, onDisconnect, email, onLinkWallet,
   sessions, activeSessionId, onSelectSession, onRenameSession, onExportData,
 }: SidebarProps) {
   const [copied, setCopied] = useState(false);
@@ -76,6 +78,23 @@ export function Sidebar({
     navigator.clipboard.writeText(walletAddress);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2000);
+  };
+
+  const [linkStatus, setLinkStatus] = useState<string | null>(null);
+  const [linking, setLinking] = useState(false);
+
+  const handleLinkWallet = async () => {
+    if (!onLinkWallet) return;
+    setLinking(true);
+    setLinkStatus(null);
+    try {
+      const res = await onLinkWallet();
+      setLinkStatus(`Linked — moved ${res.migrated.sessions} chats and ${res.migrated.models} models`);
+    } catch (e) {
+      setLinkStatus(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLinking(false);
+    }
   };
 
   // Label/copy fade — labels vanish immediately on collapse, but on expand
@@ -323,7 +342,7 @@ export function Sidebar({
           <div className="mt-auto border-t border-white/[0.04]">
             {isOpen ? (
               <div className="px-3 py-3">
-                {isConnected && walletAddress ? (
+                {isConnected ? (
                   <div className="relative">
                     {/* Trigger — avatar, address, connection status, chevron */}
                     <button
@@ -333,9 +352,15 @@ export function Sidebar({
                       onClick={() => setWalletMenuOpen((open) => !open)}
                       className="flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left transition-colors duration-150 hover:bg-white/[0.04]"
                     >
-                      <WalletAvatar address={walletAddress} size={30} />
+                      {walletAddress ? (
+                        <WalletAvatar address={walletAddress} size={30} />
+                      ) : (
+                        <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-adam-accent/15 text-[12px] font-semibold text-adam-accent">
+                          {(email || 'G').slice(0, 1).toUpperCase()}
+                        </span>
+                      )}
                       <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-adam-text-primary">
-                        {truncateAddress(walletAddress)}
+                        {email || (walletAddress ? truncateAddress(walletAddress) : 'Signed in')}
                       </span>
                       <ChevronsUpDown
                         className={`h-3.5 w-3.5 shrink-0 text-adam-text-tertiary transition-transform duration-200 ${
@@ -355,17 +380,42 @@ export function Sidebar({
                         }}
                       >
                         <div className="flex items-center gap-2.5 rounded-lg px-2 py-1.5">
-                          <WalletAvatar address={walletAddress} size={28} />
+                          {walletAddress ? (
+                            <WalletAvatar address={walletAddress} size={28} />
+                          ) : (
+                            <span className="flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-full bg-adam-accent/15 text-[11px] font-semibold text-adam-accent">
+                              {(email || 'G').slice(0, 1).toUpperCase()}
+                            </span>
+                          )}
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-[13px] font-medium leading-tight text-adam-text-primary">
-                              {truncateAddress(walletAddress)}
+                              {email || (walletAddress ? truncateAddress(walletAddress) : 'Signed in')}
                             </span>
                             <span className="text-[10px] leading-tight text-adam-text-tertiary">
-                              0G Wallet
+                              {walletAddress
+                                ? `Linked · ${truncateAddress(walletAddress)}`
+                                : 'Google account'}
                             </span>
                           </span>
                         </div>
                         <div className="my-1 h-px bg-white/[0.05]" />
+                        {!walletAddress && onLinkWallet && (
+                          <button
+                            type="button"
+                            onClick={() => { void handleLinkWallet(); }}
+                            disabled={linking}
+                            className="relative z-10 flex h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-[12.5px] text-adam-accent transition-colors duration-100 hover:bg-adam-accent/[0.08] disabled:opacity-60"
+                          >
+                            <Wallet className="h-3.5 w-3.5 shrink-0" />
+                            {linking ? 'Waiting for wallet…' : 'Link wallet to claim data'}
+                          </button>
+                        )}
+                        {linkStatus && (
+                          <div className="px-2 py-1 text-[10.5px] leading-snug text-adam-text-tertiary">
+                            {linkStatus}
+                          </div>
+                        )}
+                        {walletAddress && (
                         <button
                           type="button"
                           onClick={handleCopy}
@@ -378,6 +428,7 @@ export function Sidebar({
                           )}
                           {copied ? 'Copied' : 'Copy address'}
                         </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
@@ -399,7 +450,7 @@ export function Sidebar({
                           className="relative z-10 flex h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-[12.5px] text-red-400/90 transition-colors duration-100 hover:bg-red-500/[0.08] hover:text-red-300"
                         >
                           <LogOut className="h-3.5 w-3.5 shrink-0" />
-                          Disconnect
+                          Sign out
                         </button>
                       </div>
                     )}
@@ -407,10 +458,10 @@ export function Sidebar({
                 ) : (
                   <div className="flex flex-col items-center rounded-xl border border-white/[0.05] bg-white/[0.02] px-3 py-3 text-center">
                     <span className="mb-0.5 text-[12px] font-semibold text-adam-text-primary">
-                      Wallet Not Connected
+                      Sign in to Chamfer AI
                     </span>
                     <p className="mb-2.5 text-[10px] leading-relaxed text-adam-text-tertiary">
-                      Connect your wallet to start creating and saving projects.
+                      Continue with Google to start creating and saving projects.
                     </p>
                     <button
                       onClick={onConnect}
@@ -418,27 +469,35 @@ export function Sidebar({
                       className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-adam-accent/40 bg-adam-accent/10 py-1.5 text-[11.5px] font-semibold text-adam-accent transition-colors duration-150 hover:bg-adam-accent/20 disabled:opacity-50"
                     >
                       <Wallet className="h-3.5 w-3.5" />
-                      {isAuthLoading ? 'Connecting…' : 'Connect Wallet'}
+                      {isAuthLoading ? 'Connecting…' : 'Continue with Google'}
                     </button>
                   </div>
                 )}
               </div>
             ) : (
               <div className="flex flex-col items-center gap-2 px-2 py-3">
-                {isConnected && walletAddress ? (
+                {isConnected ? (
                   <>
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <button
-                          onClick={onConnect}
+                          onClick={onToggleSidebar}
                           className="flex items-center justify-center rounded-md p-1 transition-colors hover:bg-white/[0.04]"
                         >
-                          <WalletAvatar address={walletAddress} size={30} />
+                          {walletAddress ? (
+                            <WalletAvatar address={walletAddress} size={30} />
+                          ) : (
+                            <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-adam-accent/15 text-[11px] font-semibold text-adam-accent">
+                              {(email || 'G').slice(0, 1).toUpperCase()}
+                            </span>
+                          )}
                         </button>
                       </TooltipTrigger>
                       <TooltipContent side="right" className="flex flex-col">
-                        <span className="font-semibold">Connected Wallet</span>
-                        <span className="text-xs text-muted-foreground">{truncateAddress(walletAddress)}</span>
+                        <span className="font-semibold">Signed in</span>
+                        <span className="text-xs text-muted-foreground">
+                          {email || (walletAddress ? truncateAddress(walletAddress) : '')}
+                        </span>
                       </TooltipContent>
                     </Tooltip>
                     {onDisconnect && (
@@ -446,14 +505,14 @@ export function Sidebar({
                         <TooltipTrigger asChild>
                           <button
                             onClick={onDisconnect}
-                            aria-label="Disconnect wallet"
+                            aria-label="Sign out"
                             className="flex h-7 w-7 items-center justify-center rounded-lg text-adam-text-tertiary transition-colors duration-150 hover:bg-red-500/[0.08] hover:text-red-400"
                           >
                             <LogOut className="h-3.5 w-3.5" />
                           </button>
                         </TooltipTrigger>
                         <TooltipContent side="right">
-                          <span className="font-semibold">Disconnect wallet</span>
+                          <span className="font-semibold">Sign out</span>
                         </TooltipContent>
                       </Tooltip>
                     )}
@@ -470,7 +529,7 @@ export function Sidebar({
                       </button>
                     </TooltipTrigger>
                     <TooltipContent side="right" className="flex flex-col">
-                      <span className="font-semibold">Connect Wallet</span>
+                      <span className="font-semibold">Continue with Google</span>
                       <span className="text-xs text-muted-foreground">Sign in to save projects</span>
                     </TooltipContent>
                   </Tooltip>

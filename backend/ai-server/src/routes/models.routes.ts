@@ -14,6 +14,7 @@ import {
   getChatSession,
   rewindToVersion,
   type ModelSource,
+  type Owner,
 } from '../services/db';
 import { fetchFrom0G } from '../services/zgStorage';
 import {
@@ -45,7 +46,7 @@ const ARTIFACT_LABELS: Record<ArtifactKind, string> = {
  */
 router.post('/upload-to-0g', authMiddleware, async (req, res) => {
   try {
-    const walletAddress = (req as any).walletAddress;
+    const owner = (req as any).identity as Owner;
     const {
       chatSessionId,
       messageOrder,
@@ -85,11 +86,16 @@ router.post('/upload-to-0g', authMiddleware, async (req, res) => {
 
     console.log(`[0G] Upload request received — session ${chatSessionId} turn ${msgOrder} (${modelSource})`);
 
+    // New uploads live under v1/users/<uid>/…; legacy wallets keep
+    // v1/wallets/<wallet>/… . Reads use the stored receipt key, so old data
+    // is unaffected.
+    const ownerKey = owner.userId ?? owner.walletAddress ?? 'unknown';
+
     // Construct the store before creating the row: a config/client failure
     // must not leave a pending version that no upload will ever resolve.
     const store = getArtifactStore();
 
-    const created = await createModelVersion(walletAddress, {
+    const created = await createModelVersion(owner, {
       name: modelName,
       chatSessionId,
       messageOrder: msgOrder,
@@ -133,7 +139,7 @@ router.post('/upload-to-0g', authMiddleware, async (req, res) => {
     // responses arrived: a committed PUT with a lost response is still an
     // object to hide.
     const allKeys = ARTIFACT_KINDS.map((kind) =>
-      artifactKey(walletAddress, chatSessionId, created.version, kind),
+      artifactKey(ownerKey, chatSessionId, created.version, kind),
     );
 
     try {
@@ -159,7 +165,7 @@ router.post('/upload-to-0g', authMiddleware, async (req, res) => {
         }
 
         sendEvent({ type: 'progress', file: kind, label, status: 'uploading', step, total });
-        const key = artifactKey(walletAddress, chatSessionId, created.version, kind);
+        const key = artifactKey(ownerKey, chatSessionId, created.version, kind);
         const receipt = await store.put({
           key,
           body: input.body,
@@ -183,7 +189,7 @@ router.post('/upload-to-0g', authMiddleware, async (req, res) => {
         });
       }
 
-      const saved = await completeModelVersion(walletAddress, created.id, {
+      const saved = await completeModelVersion(owner, created.id, {
         name: modelName,
         chatSessionId,
         messageOrder: msgOrder,
@@ -201,7 +207,7 @@ router.post('/upload-to-0g', authMiddleware, async (req, res) => {
       if (!saved) {
         // The update response may have been lost even though the row committed.
         // Re-read before deleting anything: never destroy a completed version.
-        const latest = await getModelVersion(created.id, walletAddress);
+        const latest = await getModelVersion(created.id, owner);
         if (latest?.upload_status === 'complete') {
           sendEvent({
             type: 'done',
@@ -226,7 +232,7 @@ router.post('/upload-to-0g', authMiddleware, async (req, res) => {
         console.error(`[storage] Failed to save metadata to Supabase for version ${created.version}`);
         await Promise.allSettled(allKeys.map((key) => store.delete(key)));
         await failModelVersion(
-          walletAddress,
+          owner,
           created.id,
           'Uploaded to B2 but failed to save version metadata',
         );
@@ -264,7 +270,7 @@ router.post('/upload-to-0g', authMiddleware, async (req, res) => {
       await Promise.allSettled(allKeys.map((key) => store.delete(key)));
       // Do not persist receipts for objects that were just hidden. A failed
       // row must not advertise downloads that cannot work.
-      await failModelVersion(walletAddress, created.id, message);
+      await failModelVersion(owner, created.id, message);
       sendEvent({
         type: 'error',
         success: false,
@@ -289,8 +295,8 @@ router.post('/upload-to-0g', authMiddleware, async (req, res) => {
 /** Every stored iteration for a chat, newest first. */
 router.get('/session/:sessionId/iterations', authMiddleware, async (req, res) => {
   try {
-    const walletAddress = (req as any).walletAddress;
-    const rows = await listSessionIterations(req.params.sessionId, walletAddress);
+    const owner = (req as any).identity as Owner;
+    const rows = await listSessionIterations(req.params.sessionId, owner);
     res.json({ iterations: rows.map(toIteration) });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
@@ -301,8 +307,8 @@ router.get('/session/:sessionId/iterations', authMiddleware, async (req, res) =>
 /** The newest version for a chat, with its 0G contents (legacy shape + extras). */
 router.get('/session/:sessionId/latest', authMiddleware, async (req, res) => {
   try {
-    const walletAddress = (req as any).walletAddress;
-    const model = await getLatestModelForSession(req.params.sessionId, walletAddress);
+    const owner = (req as any).identity as Owner;
+    const model = await getLatestModelForSession(req.params.sessionId, owner);
 
     if (!model) {
       res.status(404).json({ error: 'No completed model found for this session' });
@@ -341,7 +347,7 @@ router.get('/session/:sessionId/latest', authMiddleware, async (req, res) => {
   }
 });
 
-router.get('/fetch-from-0g/:rootHash', async (req, res) => {
+router.get('/fetch-from-0g/:rootHash', authMiddleware, async (req, res) => {
   try {
     const isBase64 = req.query.isBase64 === 'true';
     const dataStr = await fetchFrom0G(req.params.rootHash, isBase64);
@@ -355,8 +361,8 @@ router.get('/fetch-from-0g/:rootHash', async (req, res) => {
 /** Full contents of one version — used for preview and restore. */
 router.get('/:id/contents', authMiddleware, async (req, res) => {
   try {
-    const walletAddress = (req as any).walletAddress;
-    const model = await getModelVersion(req.params.id, walletAddress);
+    const owner = (req as any).identity as Owner;
+    const model = await getModelVersion(req.params.id, owner);
 
     if (!model) {
       res.status(404).json({ error: 'Model version not found' });
@@ -386,7 +392,7 @@ router.get('/:id/contents', authMiddleware, async (req, res) => {
 /** Short-lived download URL for one artifact of a B2-backed version. */
 router.get('/:id/artifacts/:kind/url', authMiddleware, async (req, res) => {
   try {
-    const walletAddress = (req as any).walletAddress;
+    const owner = (req as any).identity as Owner;
     const kind = req.params.kind;
 
     if (!isArtifactKind(kind)) {
@@ -394,7 +400,7 @@ router.get('/:id/artifacts/:kind/url', authMiddleware, async (req, res) => {
       return;
     }
 
-    const model = await getModelVersion(req.params.id, walletAddress);
+    const model = await getModelVersion(req.params.id, owner);
     if (!model) {
       res.status(404).json({ error: 'Model version not found' });
       return;
@@ -444,8 +450,8 @@ router.get('/:id/artifacts/:kind/url', authMiddleware, async (req, res) => {
  */
 router.post('/:id/rewind', authMiddleware, async (req, res) => {
   try {
-    const walletAddress = (req as any).walletAddress;
-    const model = await getModelVersion(req.params.id, walletAddress);
+    const owner = (req as any).identity as Owner;
+    const model = await getModelVersion(req.params.id, owner);
 
     if (!model) {
       res.status(404).json({ error: 'Model version not found' });
@@ -468,7 +474,7 @@ router.post('/:id/rewind', authMiddleware, async (req, res) => {
     try {
       const versionsBefore = (await listSessionIterations(
         model.chat_session_id,
-        walletAddress,
+        owner,
       )) as Record<string, any>[];
       doomed = versionsBefore.filter((row) => row.version > model.version);
     } catch (err) {
@@ -490,7 +496,7 @@ router.post('/:id/rewind', authMiddleware, async (req, res) => {
       return;
     }
 
-    const result = await rewindToVersion(model.chat_session_id, walletAddress, model.version);
+    const result = await rewindToVersion(model.chat_session_id, owner, model.version);
     if (result.error === 'not_found') {
       res.status(404).json({ error: 'Version not found' });
       return;
@@ -527,7 +533,7 @@ router.post('/:id/rewind', authMiddleware, async (req, res) => {
     let history: Awaited<ReturnType<typeof getChatSession>> = null;
     let transcriptError: string | null = null;
     try {
-      history = await getChatSession(target.chat_session_id, walletAddress);
+      history = await getChatSession(target.chat_session_id, owner);
       if (!history) transcriptError = 'Could not read the trimmed transcript';
     } catch (err) {
       transcriptError = err instanceof Error ? err.message : String(err);
@@ -535,7 +541,7 @@ router.post('/:id/rewind', authMiddleware, async (req, res) => {
 
     let remaining: Record<string, any>[] = [];
     try {
-      remaining = await listSessionIterations(target.chat_session_id, walletAddress);
+      remaining = await listSessionIterations(target.chat_session_id, owner);
     } catch (err) {
       console.error('[DB] post-rewind iterations refresh failed:', err);
     }
@@ -560,7 +566,7 @@ router.post('/:id/rewind', authMiddleware, async (req, res) => {
 
 router.post('/save', authMiddleware, async (req, res) => {
   try {
-    const walletAddress = (req as any).walletAddress;
+    const owner = (req as any).identity as Owner;
     const { name, chatSessionId, messageOrder } = req.body ?? {};
     const order = Number(messageOrder);
 
@@ -578,7 +584,7 @@ router.post('/save', authMiddleware, async (req, res) => {
       return;
     }
 
-    const result = await saveModelMetadata(walletAddress, req.body);
+    const result = await saveModelMetadata(owner, req.body);
     if (!result) {
       res.status(500).json({ error: 'Failed to save model' });
       return;
@@ -592,8 +598,8 @@ router.post('/save', authMiddleware, async (req, res) => {
 
 router.get('/', authMiddleware, async (req, res) => {
   try {
-    const walletAddress = (req as any).walletAddress;
-    const models = await getSavedModels(walletAddress);
+    const owner = (req as any).identity as Owner;
+    const models = await getSavedModels(owner);
     res.json({ models: models.map(toIteration) });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
@@ -603,8 +609,8 @@ router.get('/', authMiddleware, async (req, res) => {
 
 router.get('/:id', authMiddleware, async (req, res) => {
   try {
-    const walletAddress = (req as any).walletAddress;
-    const model = await getSavedModel(req.params.id, walletAddress);
+    const owner = (req as any).identity as Owner;
+    const model = await getSavedModel(req.params.id, owner);
     if (!model) {
       res.status(404).json({ error: 'Model not found' });
       return;
@@ -618,9 +624,9 @@ router.get('/:id', authMiddleware, async (req, res) => {
 
 router.delete('/:id', authMiddleware, async (req, res) => {
   try {
-    const walletAddress = (req as any).walletAddress;
-    const model = await getModelVersion(req.params.id, walletAddress);
-    const ok = await deleteSavedModel(req.params.id, walletAddress);
+    const owner = (req as any).identity as Owner;
+    const model = await getModelVersion(req.params.id, owner);
+    const ok = await deleteSavedModel(req.params.id, owner);
     if (!ok) {
       res.status(404).json({ error: 'Model version not found' });
       return;

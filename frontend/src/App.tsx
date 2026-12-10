@@ -1,6 +1,7 @@
 import { NutIcon } from "@/components/hardware/NutIcon";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { PreviewPanel } from "@/components/layout/PreviewPanel";
+import { linkWallet } from "@/lib/walletLink";
 import { ChatPanel } from "@/components/chat/ChatPanel";
 import { InspectPanel } from "@/components/cad/InspectPanel";
 import { ChatInput } from "@/components/chat/ChatInput";
@@ -114,6 +115,8 @@ export default function App() {
         isAuthLoading={store.auth.isLoading}
         onConnect={() => store.auth.connect()}
         onDisconnect={() => store.auth.disconnect()}
+        email={store.auth.email}
+        onLinkWallet={() => linkWallet()}
         sessions={store.chatSessions}
         activeSessionId={store.chatSessionId}
         onSelectSession={handleLoadSession}

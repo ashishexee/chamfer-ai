@@ -6,6 +6,7 @@ import {
   getChatSession,
   renameChatSession,
   listSessionIterations,
+  type Owner,
 } from '../services/db';
 import { toIteration } from '../lib/serialize';
 import type { ChatMessageData } from '../services/db';
@@ -14,7 +15,7 @@ export const router = express.Router();
 
 router.post('/save', authMiddleware, async (req, res) => {
   try {
-    const walletAddress = (req as any).walletAddress;
+    const owner = (req as any).identity as Owner;
     const { sessionId, messages: rawMessages, parameters } = req.body as {
       sessionId?: string;
       messages?: ChatMessageData[];
@@ -26,7 +27,7 @@ router.post('/save', authMiddleware, async (req, res) => {
       return;
     }
 
-    const result = await saveChatSession(walletAddress, rawMessages, parameters as any, sessionId);
+    const result = await saveChatSession(owner, rawMessages, parameters as any, sessionId);
 
     if (!result) {
       // Never answer 200 for a rejected save: the client would skip the 0G
@@ -59,8 +60,8 @@ router.post('/save', authMiddleware, async (req, res) => {
 
 router.get('/sessions', authMiddleware, async (req, res) => {
   try {
-    const walletAddress = (req as any).walletAddress;
-    const sessions = await getChatSessions(walletAddress);
+    const owner = (req as any).identity as Owner;
+    const sessions = await getChatSessions(owner);
     res.json({ sessions });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
@@ -70,7 +71,7 @@ router.get('/sessions', authMiddleware, async (req, res) => {
 
 router.patch('/sessions/:sessionId', authMiddleware, async (req, res) => {
   try {
-    const walletAddress = (req as any).walletAddress;
+    const owner = (req as any).identity as Owner;
     const { title } = req.body as { title?: unknown };
 
     if (typeof title !== 'string' || !title.trim()) {
@@ -78,7 +79,7 @@ router.patch('/sessions/:sessionId', authMiddleware, async (req, res) => {
       return;
     }
 
-    const session = await renameChatSession(req.params.sessionId, walletAddress, title);
+    const session = await renameChatSession(req.params.sessionId, owner, title);
     if (!session) {
       res.status(404).json({ error: 'Session not found or not owned by this wallet' });
       return;
@@ -93,8 +94,8 @@ router.patch('/sessions/:sessionId', authMiddleware, async (req, res) => {
 
 router.get('/history/:sessionId', authMiddleware, async (req, res) => {
   try {
-    const walletAddress = (req as any).walletAddress;
-    const result = await getChatSession(req.params.sessionId, walletAddress);
+    const owner = (req as any).identity as Owner;
+    const result = await getChatSession(req.params.sessionId, owner);
     if (!result) {
       res.status(404).json({ error: 'Session not found' });
       return;
@@ -102,7 +103,7 @@ router.get('/history/:sessionId', authMiddleware, async (req, res) => {
 
     // Return the full iteration history in the same round-trip so a reload can
     // attach per-message hashes without a second waterfall request.
-    const iterations = await listSessionIterations(req.params.sessionId, walletAddress);
+    const iterations = await listSessionIterations(req.params.sessionId, owner);
 
     res.json({
       session: {
