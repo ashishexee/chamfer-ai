@@ -7,6 +7,7 @@ import {
   buildInspectionFeedback,
   inspectWithVision,
   checkClarification,
+  enhancePrompt,
   type ParameterSchema,
   type PhaseProgress,
   type StreamCallbacks,
@@ -121,11 +122,12 @@ interface CadResult {
 }
 
 export async function handleGenerate(req: Request, res: Response): Promise<void> {
-  const { prompt, provider, enableVision, answers, clarificationProvider, images, sessionId, editMode, reasoningEffort } = req.body as {
+  const { prompt, provider, enableVision, answers, answerList, clarificationProvider, images, sessionId, editMode, reasoningEffort } = req.body as {
     prompt?: string;
     provider?: string;
     enableVision?: boolean;
     answers?: string;
+    answerList?: Array<{ question: string; answer: string }>;
     clarificationProvider?: string;
     images?: string[];
     sessionId?: string;
@@ -244,12 +246,10 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
         sendSSE(res, 'clarify', {
           questions: clarification.questions,
           originalPrompt: prompt,
-          standardizedPrompt: clarification.standardizedPrompt,
         });
         res.end();
         return;
       }
-      effectivePrompt = clarification.standardizedPrompt || effectivePrompt;
       stepDone('clarify', 'Request is clear — proceeding with generation');
     } catch (err) {
       console.error(`[ROUTE] Clarification check failed: ${err}`);
@@ -257,7 +257,28 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
     }
   }
 
-  // Expand vague prompts with default dimensions (AFTER clarifier has seen raw input)
+  // ── STEP 2: Enhance the request into a detailed design specification ──
+  // Runs for fresh requests and for the answers turn (not edit/follow-up).
+  // The original images are still attached to the generator below.
+  if (!editMode && !isFollowUp) {
+    step('enhance', 'sparkles', 'Enhancing the prompt', 'Turning your request into a detailed design specification');
+    try {
+      effectivePrompt = await enhancePrompt({
+        prompt,
+        images,
+        answers,
+        answerList,
+        providerId: clarificationProvider || providerId,
+      });
+      stepDone('enhance', 'Design specification ready');
+    } catch (err) {
+      console.error(`[ROUTE] Enhancement failed: ${err}`);
+      stepDone('enhance', 'Proceeding with the original prompt');
+    }
+  }
+
+  // Fallback: expand vague prompts with default dimensions if the enhancer
+  // returned the prompt unchanged (i.e. it failed).
   const expandedPrompt = expandPrompt(effectivePrompt);
   if (expandedPrompt !== effectivePrompt) {
     effectivePrompt = expandedPrompt;
@@ -818,7 +839,6 @@ export async function handleClarify(req: Request, res: Response): Promise<void> 
     res.json({
       isClear: clarification.isClear,
       questions: clarification.questions,
-      expanded: clarification.standardizedPrompt,
       needsClarification: !clarification.isClear && clarification.questions.length > 0,
     });
   } catch (e: unknown) {

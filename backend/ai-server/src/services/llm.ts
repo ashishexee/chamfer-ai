@@ -3,6 +3,7 @@ import { spawn } from 'child_process';
 import { config, type ProviderConfig, type ReasoningEffort } from '../config';
 import { buildPromptWithRefs, validateRequestedFiles } from '../lib/loader';
 import { CLARIFIER_SYSTEM_PROMPT } from './clarifier-prompt';
+import { ENHANCER_SYSTEM_PROMPT } from './enhancer-prompt';
 import { getProviderDispatcher, startFirstByteWatchdog, isAbortError, isProviderTimeout } from '../lib/http';
 
 /**
@@ -1308,7 +1309,6 @@ export interface ClarificationQuestion {
 export interface ClarificationResult {
   isClear: boolean;
   questions: ClarificationQuestion[];
-  standardizedPrompt: string;
 }
 
 /**
@@ -1341,28 +1341,39 @@ export function extractClarification(text: string): ClarificationResult | null {
     return null;
   }
 
-  // Support both snake_case (old format) and camelCase (new format)
+  // Support both snake_case (old format) and camelCase (new format).
   const isClear = data.is_clear ?? data.isClear;
-  const standardizedPrompt = data.standardized_prompt ?? data.standardizedPrompt ?? '';
-  const questionsArray = data.questions;
+  const rawQuestions = Array.isArray(data.questions) ? data.questions : [];
 
-  if (typeof isClear !== 'boolean' || typeof standardizedPrompt !== 'string' || !Array.isArray(questionsArray)) {
-    console.error(`[CLARIFIER] Invalid JSON structure: missing is_clear/isClear, standardized_prompt/standardizedPrompt, or questions`);
+  if (typeof isClear !== 'boolean') {
+    console.error(`[CLARIFIER] Invalid JSON structure: missing is_clear/isClear`);
     return null;
   }
 
-  const questions: ClarificationQuestion[] = questionsArray.map((q: any) => ({
-    question: String(q.question || ''),
-    key: String(q.key || ''),
-    options: Array.isArray(q.options) ? q.options.map(String) : [],
-    default: String(q.default || ''),
-  })).filter((q: ClarificationQuestion) => q.question && q.key);
+  // Sanitize: keep only well-formed questions with unique snake_case keys and a
+  // default that actually appears in the options (the UI preselects it).
+  const seenKeys = new Set<string>();
+  const questions: ClarificationQuestion[] = rawQuestions
+    .map((q: any) => {
+      const options = Array.isArray(q.options) ? q.options.map(String) : [];
+      const def = String(q.default ?? '');
+      return {
+        question: String(q.question || ''),
+        key: String(q.key || ''),
+        options,
+        default: options.includes(def) ? def : options[0] ?? '',
+      };
+    })
+    .filter((q: ClarificationQuestion) => {
+      if (!q.question) return false;
+      if (!/^[a-z][a-z0-9_]*$/.test(q.key)) return false;
+      if (q.options.length < 2) return false;
+      if (seenKeys.has(q.key)) return false;
+      seenKeys.add(q.key);
+      return true;
+    });
 
-  return {
-    isClear,
-    questions,
-    standardizedPrompt,
-  };
+  return { isClear, questions };
 }
 
 /**
@@ -1440,20 +1451,16 @@ export async function checkClarification(
         if (isAbortError(retryErr) || isProviderTimeout(retryErr)) throw retryErr;
         console.error(`[CLARIFIER] Retry also failed: ${(retryErr as any).message}`);
       }
-      return { isClear: true, questions: [], standardizedPrompt: prompt };
+      return { isClear: true, questions: [] };
     }
 
     // If questions exist, prompt is ALWAYS ambiguous (regardless of is_clear flag)
     if (result.questions.length > 0) {
       console.log(`[CLARIFIER] Found ${result.questions.length} clarifying questions`);
-      return {
-        isClear: false,
-        questions: result.questions,
-        standardizedPrompt: result.standardizedPrompt || prompt,
-      };
+      return { isClear: false, questions: result.questions };
     }
 
-    console.log(`[CLARIFIER] isClear=${result.isClear}, standardizedPrompt="${result.standardizedPrompt.slice(0, 80)}..."`);
+    console.log(`[CLARIFIER] isClear=${result.isClear}`);
     return result;
   } catch (e: unknown) {
     const err = e as any;
@@ -1466,6 +1473,93 @@ export async function checkClarification(
     }
     console.error(`[CLARIFIER] Error: ${err.message}`);
     // On error, skip clarification and proceed with original prompt
-    return { isClear: true, questions: [], standardizedPrompt: prompt };
+    return { isClear: true, questions: [] };
+  }
+}
+
+// ─── Enhancer Agent (design specification) ─────────────────────────────
+
+/** The mandatory section headers + closing sentinel the enhancer must emit. */
+function isValidSpec(spec: string): boolean {
+  if (!spec || spec.length < 80) return false;
+  const required = ['OBJECT & FUNCTION', 'OVERALL ENVELOPE', 'FEATURES', 'PARAMETERS', 'ASSUMPTIONS'];
+  if (!required.every((h) => spec.includes(h))) return false;
+  return spec.includes('Build the model to this exact specification.');
+}
+
+/**
+ * Turn the user's text + reference images + clarification answers into one
+ * detailed DESIGN SPECIFICATION. Never throws: on any failure it returns the
+ * original prompt so generation is never blocked.
+ */
+export async function enhancePrompt(input: {
+  prompt: string;
+  images?: string[];
+  answers?: string;
+  answerList?: Array<{ question: string; answer: string }>;
+  providerId?: string;
+}): Promise<string> {
+  const { prompt, images, answers, answerList, providerId } = input;
+
+  // Reading images into the spec needs vision. If the chosen provider can't
+  // see, use a vision-capable provider for this stage only.
+  let providerConfig = config.providers[providerId || '0g'] || config.providers['0g'];
+  if (images && images.length > 0 && !providerConfig.supportsVision) {
+    providerConfig = config.providers['0g-deepseek'] || config.providers['0g'];
+  }
+
+  const qaBlock =
+    answerList && answerList.length > 0
+      ? answerList.map((a) => `- ${a.question} => ${a.answer}`).join('\n')
+      : answers || '';
+
+  const baseText = [
+    'ORIGINAL REQUEST:',
+    prompt,
+    qaBlock ? `\nCLARIFICATION QUESTIONS AND ANSWERS:\n${qaBlock}` : '',
+  ].join('\n');
+
+  console.log(
+    `[ENHANCER] Enhancing with ${providerConfig.model} (images=${images?.length || 0}, answers=${answerList?.length || 0})`,
+  );
+
+  try {
+    const llm = new OpenAI({
+      apiKey: providerConfig.apiKey,
+      baseURL: providerConfig.baseUrl,
+      fetchOptions: { dispatcher: getProviderDispatcher() },
+    });
+    const userContent =
+      images && images.length > 0 ? buildVisionContent(baseText, images) : baseText;
+
+    const response = await llm.chat.completions.create(
+      {
+        model: providerConfig.model,
+        messages: [
+          { role: 'system', content: ENHANCER_SYSTEM_PROMPT },
+          { role: 'user', content: userContent },
+        ],
+        temperature: 0.3,
+        max_tokens: 8192,
+      } as any,
+      { signal: AbortSignal.timeout(config.providerRequestTimeoutMs) },
+    );
+
+    let spec = response.choices[0]?.message?.content || '';
+    if (!spec.trim()) {
+      const msg = response.choices[0]?.message as any;
+      spec = String(msg?.reasoning_content ?? msg?.reasoning ?? '').trim();
+    }
+    spec = spec.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+
+    if (!isValidSpec(spec)) {
+      console.warn('[ENHANCER] Output failed validation; falling back to the original prompt');
+      return prompt;
+    }
+    console.log(`[ENHANCER] Specification ready: ${spec.length} chars`);
+    return spec;
+  } catch (e: unknown) {
+    console.error(`[ENHANCER] Failed: ${(e as any)?.message ?? e}`);
+    return prompt;
   }
 }
