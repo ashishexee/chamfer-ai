@@ -43,7 +43,7 @@ export function useAppStore() {
   const [images, setImages] = useState<string[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [_provider, _setProvider] = useState("0g");
+  const [_provider, _setProvider] = useState("0g-deepseek");
   const setProvider = useCallback((val: string | ((prev: string) => string)) => {
     _setProvider(val);
   }, []);

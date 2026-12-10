@@ -23,7 +23,7 @@ export interface ProviderConfig {
   /**
    * Levels this model verifiably accepts, ascending by depth. Absent means the
    * model exposes no graded scale, so the UI shows no reasoning control at all.
-   * Verified against the live APIs by scripts/probe-reasoning.ts.
+   * Values are verified against the live APIs.
    */
   reasoningEfforts?: ReasoningEffort[];
 }
@@ -62,16 +62,24 @@ export const config = {
       maxTokens: 32768,
       maxContextTokens: 262144,
       isZeroG: true,
+      // Verified live: the router accepts all seven; thinking is off for
+      // none/minimal and on from `low` up.
+      reasoningEfforts: ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
+      reasoningEffort: 'max',
     },
     '0g-deepseek': {
       baseUrl: 'https://router-api.0g.ai/v1',
-      model: 'deepseek-v4.1-flash',
-      name: 'DeepSeek V4.1 Flash',
+      model: 'deepseek-v4.1-flash-1017-abliterated',
+      name: 'DeepSeek V4.1 Flash 1017',
       apiKey: process.env.OG_API_KEY || '',
       supportsVision: true,
       maxTokens: 393216,
       maxContextTokens: 1000000,
       isZeroG: true,
+      // Verified live: the model rejects minimal/medium (400) and accepts
+      // none/low/high/xhigh/max (+ an integer 1–100 via chat_template_kwargs).
+      reasoningEfforts: ['none', 'low', 'high', 'xhigh', 'max'],
+      reasoningEffort: 'max',
     },
 
     // ── Meta Model API ──
@@ -94,118 +102,5 @@ export const config = {
       reasoningEfforts: ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
       reasoningEffort: 'max',
     },
-
-    // ── Fireworks AI ──
-    // Disabled: the Fireworks account is suspended (HTTP 412 on every call), so
-    // each model below fails at request time. Uncomment this whole block once
-    // the account is restored — FIREWORKS_BASE / fwKey above are kept for that.
-    /*
-    'deepseek-v4-flash': {
-      baseUrl: FIREWORKS_BASE,
-      model: 'accounts/fireworks/models/deepseek-v4-flash',
-      name: 'DeepSeek V4 Flash',
-      apiKey: fwKey,
-      supportsVision: false,
-      maxTokens: 384000,
-      maxContextTokens: 1000000,
-    },
-    'deepseek-v4-pro': {
-      baseUrl: FIREWORKS_BASE,
-      model: 'accounts/fireworks/models/deepseek-v4-pro',
-      name: 'DeepSeek V4 Pro',
-      apiKey: fwKey,
-      supportsVision: false,
-      maxTokens: 384000,
-      maxContextTokens: 1000000,
-    },
-    'deepseek-v4p1-flash': {
-      baseUrl: FIREWORKS_BASE,
-      model: 'accounts/fireworks/models/deepseek-v4p1-flash',
-      name: 'DeepSeek V4.1 Flash',
-      apiKey: fwKey,
-      supportsVision: true,
-      maxTokens: 384000,
-      maxContextTokens: 1048576,
-      reasoningEffort: 'max',
-    },
-    'minimax-m3': {
-      baseUrl: FIREWORKS_BASE,
-      model: 'accounts/fireworks/models/minimax-m3',
-      name: 'MiniMax M3',
-      apiKey: fwKey,
-      supportsVision: true,
-      maxTokens: 262144,
-      maxContextTokens: 1048576,
-    },
-    'glm-5p1': {
-      baseUrl: FIREWORKS_BASE,
-      model: 'accounts/fireworks/models/glm-5p1',
-      name: 'GLM 5.1',
-      apiKey: fwKey,
-      supportsVision: false,
-      maxTokens: 32768,
-      maxContextTokens: 206848,
-    },
-    'glm-5p2': {
-      baseUrl: FIREWORKS_BASE,
-      model: 'accounts/fireworks/models/glm-5p2',
-      name: 'GLM 5.2',
-      apiKey: fwKey,
-      supportsVision: false,
-      maxTokens: 131072,
-      maxContextTokens: 1048576,
-    },
-    'glm-5p3-flash': {
-      baseUrl: FIREWORKS_BASE,
-      model: 'accounts/fireworks/models/glm-5p3-flash',
-      name: 'GLM 5.3 Flash',
-      apiKey: fwKey,
-      supportsVision: true,
-      maxTokens: 131072,
-      maxContextTokens: 1048576,
-      reasoningEffort: 'max',
-    },
-    'qwen3p7-plus': {
-      baseUrl: FIREWORKS_BASE,
-      model: 'accounts/fireworks/models/qwen3p7-plus',
-      name: 'Qwen 3.7 Plus',
-      apiKey: fwKey,
-      supportsVision: true,
-      maxTokens: 65536,
-      maxContextTokens: 1000000,
-    },
-    'kimi-k2p6': {
-      baseUrl: FIREWORKS_BASE,
-      model: 'accounts/fireworks/models/kimi-k2p6',
-      name: 'Kimi K2.6',
-      apiKey: fwKey,
-      supportsVision: true,
-      maxTokens: 32768,
-      maxContextTokens: 262144,
-    },
-    */
-    // Groq retired qwen/qwen3-32b and llama-4-scout on 2026-07-17. These ids now
-    // error unless the account is on a committed-spend contract; keep the block
-    // for enterprise deployments, but don't advertise dead models by default.
-    /*
-    'groq': {
-      baseUrl: 'https://api.groq.com/openai/v1',
-      model: 'qwen/qwen3-32b',
-      name: 'Qwen3-32B',
-      apiKey: process.env.GROQ_API_KEY || '',
-      supportsVision: false,
-      maxTokens: 40960,
-      maxContextTokens: 131072,
-    },
-    'groq-vision': {
-      baseUrl: 'https://api.groq.com/openai/v1',
-      model: 'meta-llama/llama-4-scout-17b-16e-instruct',
-      name: 'Llama 4 Scout',
-      apiKey: process.env.GROQ_API_KEY || '',
-      supportsVision: true,
-      maxTokens: 8192,
-      maxContextTokens: 131072,
-    },
-    */
   } as Record<string, ProviderConfig>,
 };
