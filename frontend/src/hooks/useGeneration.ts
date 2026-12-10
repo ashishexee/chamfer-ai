@@ -454,9 +454,9 @@ export function useGeneration(
                     );
                     updateSteps(updated);
                   }
-                  // Prune steps whose turn never came (tee-verify on non-0G
-                  // providers, vision without images) — they were never shown,
-                  // so removing them lets the counter settle at N/N.
+                  // Prune steps whose turn never came (vision without images,
+                  // repair without retries) — they were never shown, so
+                  // removing them lets the counter settle at N/N.
                   const revealed = liveSteps.filter(
                     (s) => s.status !== "pending",
                   );
@@ -550,7 +550,6 @@ export function useGeneration(
                 : finalData.dimViews || {},
             visionVerified: finalData.visionVerified,
             visionFeedback: visionFeedback || undefined,
-            teeProof: finalData.teeProof,
             zeroG: finalData.zeroG,
             stats: finalData.stats,
             warning: streamWarning || undefined,
@@ -627,7 +626,7 @@ export function useGeneration(
                   ]
                 : [...messages, userMsg, assistantMsg];
               // Send the full messages: the server persists reasoning, steps,
-              // 0G/TEE metadata, snapshots, dim views, inspection and images in
+              // 0G metadata, snapshots, dim views, inspection and images in
               // `metadata` so a reload reproduces the live chat exactly.
               const allMessages = saveSourceMessages.map((m) => ({ ...m }));
               const saveRes = await fetch(`${API_URL}/api/chat/save`, {

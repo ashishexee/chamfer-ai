@@ -599,22 +599,6 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
       console.log(`[ROUTE] SUCCESS on attempt ${attempt + 1}${supportsVision ? (visionPassed ? ' (vision-verified)' : ' (vision NOT verified)') : ''}`);
       stepDone('deliver', 'Files packaged and ready');
 
-      // teeProof is retained for API consumers; the UI no longer renders TEE state.
-      // badge renders from this field, so no badge means "not independently verified".
-      // signature carries the REAL EIP-191 bytes when the provider's signature endpoint
-      // responded; it is absent (not faked) when only the verdict was possible.
-      const teeProof = result.zeroG?.teeStatus === 'verified'
-        ? {
-            providerAddress: result.zeroG.providerAddress,
-            teeSignerAddress: result.zeroG.teeReceipt?.recoveredSigner,
-            chatId: result.zeroG.chatId || '',
-            signature: result.zeroG.teeReceipt?.signature,
-            model: result.zeroG.teeReceipt?.model,
-            timestamp: Date.now(),
-            verified: true,
-          }
-        : undefined;
-
       sendSSE(res, 'done', {
         success: true,
         sessionId: session.id,
@@ -639,7 +623,6 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
         // True only when the vision reviewer explicitly passed the model —
         // not merely when a vision-capable provider ran the check.
         visionVerified: visionPassed === true,
-        ...(teeProof ? { teeProof } : {}),
         ...(result.zeroG ? { zeroG: result.zeroG } : {}),
         ...(result.stats ? { stats: result.stats } : {}),
       });

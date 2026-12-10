@@ -3,7 +3,6 @@ import { spawn } from 'child_process';
 import { config, type ProviderConfig, type ReasoningEffort } from '../config';
 import { buildPromptWithRefs, validateRequestedFiles } from '../lib/loader';
 import { CLARIFIER_SYSTEM_PROMPT } from './clarifier-prompt';
-import { normalizeChatId, verifyTEEResponse, type TeeStatus, type TeeSignatureReceipt } from '../0g/tee-verifier';
 import { getProviderDispatcher, startFirstByteWatchdog, isAbortError, isProviderTimeout } from '../lib/http';
 
 /**
@@ -657,17 +656,6 @@ export interface ZeroGMetadata {
   model: string;
   requestId: string;
   providerAddress: string;
-  /** true only when the TEE signature was cryptographically verified independently */
-  teeVerified?: boolean;
-  /** tri-state detail: verified / unverified (router claim or unverifiable run) / failed / not-verifiable */
-  teeStatus?: TeeStatus;
-  /** how the status was determined: cryptographic check vs Router-reported flag */
-  teeSource?: 'independent' | 'router-only';
-  teeDetail?: string;
-  /** chat id from the ZG-Res-Key header — the handle for re-verification */
-  chatId?: string;
-  /** captured TEE signature receipt — makes the verification independently checkable */
-  teeReceipt?: TeeSignatureReceipt;
   billing: {
     inputCost: string;
     outputCost: string;
@@ -744,8 +732,6 @@ export interface StreamCallbacks {
   onContent: (chunk: string) => void;
   onDone: (result: LLMResult) => void;
   onError: (error: string) => void;
-  /** Fires right before the independent TEE signature check starts (0G providers only) */
-  onTEEVerifyStart?: () => void;
 }
 
 import { buildVisionContent } from './vision';
@@ -906,7 +892,6 @@ ${messageContent}`;
           model: provider.model,
           messages,
           ...(maxTokensParamSupported ? { max_tokens: tokenBudget } : {}),
-          ...(isZeroG ? { verify_tee: true } : {}),
           ...reasoningParams(provider, effort),
           temperature: 0.2,
           stream: true,
@@ -1160,7 +1145,6 @@ ${messageContent}`;
           model: (lastChunk as any).model || provider.model,
           requestId: trace?.request_id || '',
           providerAddress: trace?.provider || '',
-          teeVerified: trace?.tee_verified === true,
           billing: {
             inputCost: trace?.billing?.input_cost || '',
             outputCost: trace?.billing?.output_cost || '',
@@ -1175,35 +1159,7 @@ ${messageContent}`;
           },
         };
 
-        // Independent TEE verification — EIP-191 signature check against the provider's
-        // on-chain TEE signer, plus capture of the raw signature receipt. Does not trust
-        // the Router's tee_verified flag. expectedContent enables the signed-text match
-        // check the SDK does not perform (fullContent = exact bytes received, reasoning excluded).
-        callbacks?.onTEEVerifyStart?.();
-        const chatId = normalizeChatId((lastChunk as any).id || undefined);
-        const tee = await verifyTEEResponse(zeroGMeta.providerAddress || undefined, chatId, {
-          model: provider.model,
-          expectedContent: fullContent,
-        });
-        zeroGMeta.chatId = chatId;
-        zeroGMeta.teeStatus = tee.status;
-        zeroGMeta.teeSource = 'independent';
-        zeroGMeta.teeDetail = tee.detail;
-        zeroGMeta.teeVerified = tee.status === 'verified';
-        zeroGMeta.teeReceipt = tee.receipt;
-        if (tee.status === 'unverified') {
-          // Could not verify on our side — fall back to the Router's claim, clearly labeled
-          zeroGMeta.teeSource = 'router-only';
-          const routerFlag = trace?.tee_verified;
-          if (routerFlag === false) {
-            zeroGMeta.teeStatus = 'failed';
-            zeroGMeta.teeDetail = 'Router reports the provider TEE signature failed verification';
-          } else if (routerFlag === true) {
-            zeroGMeta.teeDetail = 'Router reports verified, but independent verification could not run';
-          }
-        }
-
-        console.log(`[0G] Metadata captured: ${zeroGMeta.tokens.total} tokens, cost: ${zeroGMeta.billing.totalCost}, TEE: ${zeroGMeta.teeStatus} (${zeroGMeta.teeSource})`);
+        console.log(`[0G] Metadata captured: ${zeroGMeta.tokens.total} tokens, cost: ${zeroGMeta.billing.totalCost}`);
       }
     }
 

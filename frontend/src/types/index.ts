@@ -121,7 +121,6 @@ export interface Message {
   error?: string;
   clarification?: ClarificationOption[];
   clarificationAnswers?: ClarificationAnswer[];
-  teeProof?: TEEProof;
   zeroG?: ZeroGMetadata;
   stats?: GenerationStats;
   steps?: WorkflowStep[];
@@ -176,45 +175,10 @@ export interface ProviderInfo {
   defaultReasoningEffort?: ReasoningEffort;
 }
 
-export interface TEEProof {
-  providerAddress: string;
-  chatId: string;
-  /** Real EIP-191 signature bytes (0x + 130 hex) when the provider's signature endpoint responded; absent = verified but receipt unavailable */
-  signature?: string;
-  /** Address recovered from the signature — compare against the provider's on-chain TEE signer */
-  teeSignerAddress?: string;
-  /** The model id that served the request */
-  model?: string;
-  timestamp: number;
-  verified: boolean;
-}
-
 export interface ZeroGMetadata {
   model: string;
   requestId: string;
   providerAddress: string;
-  /** true only when the TEE signature was cryptographically verified independently */
-  teeVerified?: boolean;
-  /** verified = crypto-verified · unverified = router claim or unverifiable run · failed = signature INVALID · not-verifiable = no TEE service */
-  teeStatus?: 'verified' | 'unverified' | 'failed' | 'not-verifiable';
-  /** how the status was determined: independent cryptographic check vs Router-reported flag */
-  teeSource?: 'independent' | 'router-only';
-  teeDetail?: string;
-  /** chat id from the ZG-Res-Key header — the handle for re-verification */
-  chatId?: string;
-  /** captured TEE signature receipt — makes the verification independently checkable */
-  teeReceipt?: {
-    signature: string;
-    recoveredSigner?: string;
-    signedTextSha256: string;
-    /** 'plain' = raw text signed (comparable) · 'digest-pair' = current 0G format "<req-hash>:<res-hash>" */
-    signedTextFormat: 'plain' | 'digest-pair';
-    /** true = plain text matched · false = plain text DIFFERED (untrusted) · undefined = digest-pair, not comparable */
-    contentMatched?: boolean;
-    model?: string;
-    /** provider proxy endpoint — lets anyone re-fetch the signature for independent verification */
-    providerEndpoint?: string;
-  };
   billing: {
     inputCost: string;
     outputCost: string;
@@ -246,7 +210,6 @@ export interface GenerationResult {
   parameters: Record<string, ParameterSchema>;
   description: string;
   tags: string[];
-  teeProof?: TEEProof;
 }
 
 export interface InspectionData {
@@ -273,23 +236,6 @@ export interface InspectionData {
   visionChecking?: boolean;
   visionVerified?: boolean;
   visionFeedback?: string;
-}
-
-/** One check inside an on-demand TEE re-verification (see TeeVerifyResponse) */
-export interface TeeVerifyStep {
-  key: 'refetch' | 'recover' | 'integrity' | 'onchain';
-  label: string;
-  /** true = passed · false = FAILED · null = could not run */
-  pass: boolean | null;
-  detail?: string;
-}
-
-/** Response of POST /api/tee/verify — a fresh, independent re-verification */
-export interface TeeVerifyResponse {
-  status: 'verified' | 'unverified' | 'failed' | 'not-verifiable';
-  detail?: string;
-  receipt: ZeroGMetadata['teeReceipt'] | null;
-  steps: TeeVerifyStep[];
 }
 
 export interface ChatSession {

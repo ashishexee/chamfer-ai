@@ -103,8 +103,8 @@ export function ChatPanel({
             i === messages.length - 1 &&
             msg.role === "assistant" &&
             !msg.content ? null : (
-            // Chat-scoped key: per-message UI state (expanded prompt, TEE
-            // modal, clarification answers) must not leak across chats, and
+            // Chat-scoped key: per-message UI state (expanded prompt,
+            // clarification answers) must not leak across chats, and
             // must NOT remount when the new chat's id arrives after its first
             // save (chatMountKey only changes on a real chat switch).
             <Fragment key={`${chatMountKey}-${i}`}>

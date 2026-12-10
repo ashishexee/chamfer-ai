@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { API_URL } from '@/lib/constants';
 import { cn } from '@/lib/utils';
-import { Eye, ChevronDown, Shield, Check } from 'lucide-react';
+import { Eye, ChevronDown, Check } from 'lucide-react';
 
 interface ProviderInfo {
   id: string;
@@ -27,18 +27,16 @@ function formatContext(tokens?: number): string {
   return `${tokens} ctx`;
 }
 
-/** One concise row: name · context · vision · tee · selected check. */
+/** One concise row: name · context · vision · selected check. */
 function ProviderRow({
   name,
   supportsVision,
-  isZeroG,
   maxContextTokens,
   selected,
   onSelect,
 }: {
   name: string;
   supportsVision: boolean;
-  isZeroG?: boolean;
   maxContextTokens?: number;
   selected: boolean;
   onSelect: () => void;
@@ -64,11 +62,6 @@ function ProviderRow({
           <Eye className="h-3.5 w-3.5" />
         </span>
       )}
-      {isZeroG && (
-        <span className="shrink-0 text-emerald-400/70" title="TEE-verified on 0G">
-          <Shield className="h-3 w-3" />
-        </span>
-      )}
       {selected && (
         <span className="shrink-0 text-adam-accent">
           <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
@@ -78,10 +71,9 @@ function ProviderRow({
   );
 }
 
-function GroupHeader({ label, tee }: { label: string; tee?: boolean }) {
+function GroupHeader({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-1.5 px-2 pb-1 pt-1.5">
-      {tee && <Shield className="h-2.5 w-2.5 text-emerald-400/60" />}
       <span className="text-[10px] font-medium uppercase tracking-[0.12em] text-adam-text-tertiary">
         {label}
       </span>
@@ -189,7 +181,7 @@ export function ProviderSelector({ selected, onSelect, requireVision = false }: 
     );
   }
 
-  const teeProviders = visibleProviders.filter(p => p.isZeroG);
+  const decentralizedProviders = visibleProviders.filter(p => p.isZeroG);
   const centralProviders = visibleProviders.filter(p => !p.isZeroG);
 
   return (
@@ -229,15 +221,14 @@ export function ProviderSelector({ selected, onSelect, requireVision = false }: 
             style={{ transformOrigin: 'bottom left' }}
             onMouseDown={e => e.stopPropagation()}
           >
-          {teeProviders.length > 0 && (
+          {decentralizedProviders.length > 0 && (
             <>
-              <GroupHeader label="Decentralized TEE" tee />
-              {teeProviders.map(p => (
+              <GroupHeader label="Decentralized Providers" />
+              {decentralizedProviders.map(p => (
                 <ProviderRow
                   key={p.id}
                   name={p.name}
                   supportsVision={p.supportsVision}
-                  isZeroG
                   maxContextTokens={p.maxContextTokens}
                   selected={selected === p.id}
                   onSelect={() => {
@@ -249,7 +240,7 @@ export function ProviderSelector({ selected, onSelect, requireVision = false }: 
             </>
           )}
 
-          {teeProviders.length > 0 && centralProviders.length > 0 && (
+          {decentralizedProviders.length > 0 && centralProviders.length > 0 && (
             <div className="mx-2 my-1 h-px bg-white/[0.05]" />
           )}
 

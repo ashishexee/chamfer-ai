@@ -19,7 +19,6 @@ const STATUS_FOR_STEP: Record<string, AiStatusState> = {
   inspect: 'analyzing',
   snapshots: 'analyzing',
   dimviews: 'analyzing',
-  'tee-verify': 'researching',
   repair: 'thinking',
   vision: 'researching',
   deliver: 'writing',

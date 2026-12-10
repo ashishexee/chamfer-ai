@@ -7,9 +7,8 @@ import type { WorkflowStep } from '@/types';
  * The backend emits single-step SSE deltas keyed by `id` (no list, no ordering
  * guarantee); this module gives them a stable order and the UI a seed state.
  * The timeline only renders steps whose turn has come (running/done/error) —
- * conditional steps that never run (tee-verify on non-0G providers, vision
- * without images, repair without retries) simply stay `pending` and are
- * therefore never shown.
+ * conditional steps that never run (vision without images, repair without
+ * retries) simply stay `pending` and are therefore never shown.
  */
 export const PIPELINE_STEPS: Array<{
   id: string;
@@ -20,7 +19,6 @@ export const PIPELINE_STEPS: Array<{
   { id: 'clarify',    icon: 'help-circle',   label: 'Checking specifications',   detail: 'Analyzing if your request needs more details' },
   { id: 'analyze',    icon: 'search',        label: 'Analyzing request',         detail: 'Identifying geometry type and parameters' },
   { id: 'generate',   icon: 'code',          label: 'Writing CadQuery code',     detail: 'Drafting parametric CadQuery script' },
-  { id: 'tee-verify', icon: 'shield-check',  label: 'Verifying TEE signature',   detail: 'Checking the response against the on-chain TEE identity' },
   { id: 'syntax',     icon: 'shield-check',  label: 'Checking syntax',           detail: 'Validating Python syntax' },
   { id: 'execute',    icon: 'cpu',           label: 'Executing CadQuery',        detail: 'Building the model in the sandbox' },
   { id: 'inspect',    icon: 'ruler',         label: 'Inspecting geometry',       detail: 'Checking volume, validity and dimensions' },
