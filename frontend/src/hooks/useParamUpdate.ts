@@ -136,6 +136,7 @@ export function useParamUpdate({
     }, 300);
   }, [
     currentCode,
+    validationContract,
     stlObjectUrl,
     updateParamValues,
     onStlUpdate,

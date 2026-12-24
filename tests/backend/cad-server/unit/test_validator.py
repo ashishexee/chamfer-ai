@@ -20,6 +20,8 @@ def test_valid_box_passes_gate_and_reports_betti():
     assert inspection["is_solid"] is True
     assert inspection["solid_count"] == 1
     assert inspection["shell_count"] == 1
+    assert inspection["brep_valid"] is True
+    assert inspection["mesh_manifold"] is True
     assert inspection["is_watertight"] is True
     assert inspection["topology"]["betti"] == {"b0": 1, "b1": 0, "b2": 0}
     assert validation["volume"] == pytest.approx(1000.0, rel=1e-6)
@@ -32,6 +34,7 @@ def test_closed_shell_without_solid_fails_gate():
     assert validation["brep_valid"] is True
     assert validation["is_watertight"] is True
     assert validation["is_valid"] is False
+    assert inspection["is_valid"] is False
     assert inspection["solid_count"] == 0
     assert any("No solid bodies" in e for e in validation["errors"])
 

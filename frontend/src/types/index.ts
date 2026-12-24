@@ -253,6 +253,7 @@ export interface InspectionData {
   surface_area?: number;
   has_volume?: boolean;
   is_valid?: boolean;
+  brep_valid?: boolean;
   is_solid?: boolean;
   is_closed?: boolean | null;
   is_watertight?: boolean;

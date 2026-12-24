@@ -166,6 +166,7 @@ except Exception:
 from validator import analyze_result_shape  # noqa: E402
 
 try:
+    from validator import analyze_result_shape  # noqa: E402
     validation, inspection = analyze_result_shape(result_shape, qa_contract=QA_CONTRACT)
 except Exception as exc:
     msg = f"Validation failed: {exc}"
@@ -183,7 +184,9 @@ except Exception as exc:
     }
     inspection = {
         "is_valid": False,
+        "brep_valid": False,
         "is_watertight": False,
+        "mesh_manifold": False,
         "solid_count": 0,
         "errors": [msg],
         "warnings": [],

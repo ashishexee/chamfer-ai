@@ -137,7 +137,10 @@ export function selectFeedbackImages(input: {
   if (input.lastErrorCategory !== 'GEOMETRY_FEEDBACK' && input.lastErrorCategory !== 'VISION_FIX') {
     return undefined;
   }
-  return [input.iso];
+  const url = input.iso.startsWith('data:image/')
+    ? input.iso
+    : `data:image/png;base64,${input.iso}`;
+  return [url];
 }
 
 export function selectBestCandidate<T extends { rank: number }>(

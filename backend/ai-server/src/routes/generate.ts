@@ -577,9 +577,7 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
       }
 
       stepDone('execute', 'CadQuery executed successfully');
-      if (supportsVision && cadResult.png_snapshots?.iso) {
-        lastIsoImage = cadResult.png_snapshots.iso;
-      }
+      lastIsoImage = supportsVision ? cadResult.png_snapshots?.iso : undefined;
 
       // ── Execution succeeded — check validation + inspection ──
       step('inspect', 'ruler', 'Inspecting geometry', `Checking volume, dimensions, faces, and B-rep validity`);
@@ -764,6 +762,8 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
       console.log(`[ROUTE] SUCCESS on attempt ${attempt + 1}${supportsVision ? (visionPassed ? ' (vision-verified)' : ' (vision NOT verified)') : ''}${delivered ? ' (delivered earlier best valid attempt)' : ''}`);
       stepDone('deliver', 'Files packaged and ready');
 
+      const finalQa = (finalInspection as any)?.qa ?? currentQa;
+      const finalQaFailed = finalQa?.enabled === true && finalQa?.passed === false;
       const unresolvedFields: Record<string, unknown> = {};
       const unresolvedWarnings: string[] = [];
       if (!delivered && validationUnresolved) {
@@ -772,10 +772,13 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
           `Geometry validation still reports unresolved issues: ${validationFeedback.replace(/\s+/g, ' ').slice(0, 300)}`,
         );
       }
-      if (!delivered && qaUnresolved) {
+      if (finalQaFailed || (!delivered && qaUnresolved)) {
         unresolvedFields.qaUnresolved = true;
+        const failureText = Array.isArray(finalQa?.failures) && finalQa.failures.length > 0
+          ? finalQa.failures.join('; ')
+          : qaWarning;
         unresolvedWarnings.push(
-          `Topology QA still reports mismatches: ${qaWarning.replace(/\s+/g, ' ').slice(0, 300)}`,
+          `Topology QA still reports mismatches: ${failureText.replace(/\s+/g, ' ').slice(0, 300)}`,
         );
       }
       if (unresolvedWarnings.length > 0) {
@@ -801,7 +804,7 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
         glbBase64: deliveredCad.glb_base64,
         validation: finalValidation,
         inspection: finalInspection,
-        qa: (finalInspection as any)?.qa ?? currentQa,
+        qa: finalQa,
         validationContract,
         snapshots: deliveredCad.snapshots || {},
         dimViews: deliveredCad.dim_views || {},

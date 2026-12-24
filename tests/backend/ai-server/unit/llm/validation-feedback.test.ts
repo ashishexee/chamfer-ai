@@ -82,8 +82,9 @@ describe('CAD validation feedback helpers', () => {
   });
 
   it('attaches iso only for vision-capable geometry/vision repairs', () => {
-    expect(selectFeedbackImages({ supportsVision: true, lastErrorCategory: 'GEOMETRY_FEEDBACK', iso: 'abc' })).toEqual(['abc']);
-    expect(selectFeedbackImages({ supportsVision: true, lastErrorCategory: 'VISION_FIX', iso: 'abc' })).toEqual(['abc']);
+    expect(selectFeedbackImages({ supportsVision: true, lastErrorCategory: 'GEOMETRY_FEEDBACK', iso: 'abc' })).toEqual(['data:image/png;base64,abc']);
+    expect(selectFeedbackImages({ supportsVision: true, lastErrorCategory: 'VISION_FIX', iso: 'abc' })).toEqual(['data:image/png;base64,abc']);
+    expect(selectFeedbackImages({ supportsVision: true, lastErrorCategory: 'GEOMETRY_FEEDBACK', iso: 'data:image/png;base64,xyz' })).toEqual(['data:image/png;base64,xyz']);
     expect(selectFeedbackImages({ supportsVision: false, lastErrorCategory: 'GEOMETRY_FEEDBACK', iso: 'abc' })).toBeUndefined();
     expect(selectFeedbackImages({ supportsVision: true, lastErrorCategory: 'SYNTAX', iso: 'abc' })).toBeUndefined();
     expect(selectFeedbackImages({ supportsVision: true, lastErrorCategory: 'GEOMETRY_FEEDBACK' })).toBeUndefined();

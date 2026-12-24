@@ -93,6 +93,7 @@ class Mesh:
     vertices: np.ndarray
     triangles: np.ndarray
     linear_deflection_mm: float
+    flaps_cancelled: int = 0
 
     @property
     def n_vertices(self) -> int:
@@ -193,7 +194,10 @@ def tessellate_shape(
         )
 
     if parallel is None:
-        parallel = os.environ.get("CADGENBENCH_OCC_PARALLEL_MESH", "1") != "0"
+        parallel = os.environ.get(
+            "CHAMFER_OCC_PARALLEL_MESH",
+            os.environ.get("CADGENBENCH_OCC_PARALLEL_MESH", "1"),
+        ) != "0"
 
     mesher = BRepMesh_IncrementalMesh()
     mesher.SetShape(wrapped)
@@ -454,6 +458,7 @@ def tessellate_shape(
     if merged_faces.shape[0] == 0:
         raise MeshSanityError("stitching collapsed all triangles")
 
+    flaps_cancelled = 0
     if _cancel_flaps:
         # Cancel opposite-winding duplicate pairs (on by default; pass
         # _cancel_flaps=False to A/B it). A degenerate face region can fold into
@@ -483,6 +488,7 @@ def tessellate_shape(
             remove.extend(even[:ncancel])
             remove.extend(odd[:ncancel])
         if remove:
+            flaps_cancelled = len(remove) // 2
             mask = np.ones(merged_faces.shape[0], dtype=bool)
             mask[np.asarray(remove, dtype=np.int64)] = False
             merged_faces = merged_faces[mask]
@@ -497,6 +503,7 @@ def tessellate_shape(
         vertices=centroids[used],
         triangles=remap[merged_faces].astype(np.int64),
         linear_deflection_mm=float(linear_deflection_mm),
+        flaps_cancelled=flaps_cancelled,
     )
 
 

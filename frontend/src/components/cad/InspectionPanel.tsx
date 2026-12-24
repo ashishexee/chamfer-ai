@@ -23,6 +23,7 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
   const qa = inspection.qa;
   const qaFailed = qa?.enabled === true && qa.passed === false;
   const isClean = inspection.is_valid !== false
+    && inspection.brep_valid !== false
     && inspection.is_watertight !== false
     && inspection.mesh_manifold !== false
     && !hasErrors
@@ -82,6 +83,14 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
           {inspection.solid_count !== undefined && (
             <span>Solids <span className="text-adam-text-primary">{inspection.solid_count}</span></span>
           )}
+          {inspection.brep_valid !== undefined && (
+            <span>
+              B-rep{' '}
+              <span className={inspection.brep_valid ? 'text-emerald-400' : 'text-red-400'}>
+                {inspection.brep_valid ? 'Yes' : 'No'}
+              </span>
+            </span>
+          )}
           {inspection.is_watertight !== undefined && (
             <span>
               Watertight{' '}
@@ -121,7 +130,12 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
           <div className="mb-1 flex items-center gap-1.5 font-medium">
             <CheckCircle className="h-3 w-3" />
             <span>
-              Topology QA: {qa.passed ? 'passed' : 'mismatch (valid solid; topology differs)'}
+              Topology QA:{' '}
+              {qa.passed
+                ? 'passed'
+                : inspection.is_valid === false
+                  ? 'unavailable — model is not a valid solid'
+                  : 'mismatch (valid solid; topology differs)'}
             </span>
           </div>
           <div className="space-y-0.5 font-mono">
