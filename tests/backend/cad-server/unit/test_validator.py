@@ -95,3 +95,23 @@ def test_result_shape_never_raises_on_weird_input():
     assert validation["is_valid"] is False
     assert validation["errors"]
     assert inspection["is_valid"] is False
+
+
+def test_validator_reports_qa_pass_and_fail():
+    plate = (
+        cq.Workplane("XY")
+        .box(20, 20, 5)
+        .faces(">Z")
+        .workplane()
+        .pushPoints([(-5, 0)])
+        .hole(3)
+    )
+    ok_contract = {"schema_version": 1, "units": "mm", "expected_topology": {"b0": 1, "b1": 1, "b2": 0}}
+    bad_contract = {"schema_version": 1, "units": "mm", "expected_topology": {"b0": 1, "b1": 2, "b2": 0}}
+    validation_ok, inspection_ok = analyze_result_shape(plate, qa_contract=ok_contract)
+    assert validation_ok["is_valid"] is True
+    assert inspection_ok["qa"]["passed"] is True
+    validation_bad, inspection_bad = analyze_result_shape(plate, qa_contract=bad_contract)
+    assert validation_bad["is_valid"] is True  # QA is NOT a validity failure
+    assert inspection_bad["qa"]["passed"] is False
+    assert "Expected b1=2" in inspection_bad["qa"]["failures"][0]

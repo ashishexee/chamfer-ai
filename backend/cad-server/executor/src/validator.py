@@ -30,6 +30,7 @@ from cadgenbench_mesh import (
     deflection_for_bbox,
     robust_tessellate_shape,
 )
+from topology_qa import evaluate_topology_qa
 
 MIN_FACE_AREA_MM2 = 0.001
 MAX_BREP_TOLERANCE_MM = 0.1
@@ -258,7 +259,7 @@ def _diagnostics(full: TopoDS_Shape) -> dict:
     return diag
 
 
-def _analyze_wrapped(full: TopoDS_Shape) -> tuple[dict, dict]:
+def _analyze_wrapped(full: TopoDS_Shape, qa_contract: dict | None = None) -> tuple[dict, dict]:
     errors: list[str] = []
     warnings: list[str] = []
 
@@ -406,14 +407,18 @@ def _analyze_wrapped(full: TopoDS_Shape) -> tuple[dict, dict]:
         "errors": errors,
         "all_clear": not errors and not warnings,
     }
+    actual_betti = (topology or {}).get("betti") if isinstance(topology, dict) else None
+    inspection["qa"] = evaluate_topology_qa(actual_betti, qa_contract)
     return validation, inspection
 
 
-def analyze_result_shape(shape) -> tuple[dict, dict]:
+def analyze_result_shape(shape, *, qa_contract: dict | None = None) -> tuple[dict, dict]:
     """Validate and inspect a CadQuery Workplane/Shape (or wrapped OCP shape)."""
     try:
         full = _as_wrapped(shape)
-        return _analyze_wrapped(full)
+        return _analyze_wrapped(full, qa_contract=qa_contract)
     except Exception as exc:
         msg = f"Validation failed: {exc}"
-        return _empty_validation(msg), _empty_inspection(msg)
+        validation, inspection = _empty_validation(msg), _empty_inspection(msg)
+        inspection["qa"] = evaluate_topology_qa(None, qa_contract)
+        return validation, inspection

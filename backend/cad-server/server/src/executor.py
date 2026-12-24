@@ -40,6 +40,7 @@ def execute_cadquery(
     render_snapshots: bool = False,
     render_png: bool = False,
     render_dim_views: bool = False,
+    qa_contract: dict | None = None,
 ) -> dict:
     from params import substitute_params
 
@@ -63,6 +64,7 @@ def execute_cadquery(
                 "render_snapshots": render_snapshots,
                 "render_png": render_png,
                 "render_dim_views": render_dim_views,
+                "qa_contract": qa_contract,
             }),
             encoding="utf-8",
         )

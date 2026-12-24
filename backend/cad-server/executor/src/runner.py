@@ -30,6 +30,7 @@ with open(CONFIG_PATH, "r", encoding="utf-8") as fh:
 RENDER_SNAPSHOTS: bool = config.get("render_snapshots", False)
 RENDER_PNG: bool = config.get("render_png", False)
 RENDER_DIM_VIEWS: bool = config.get("render_dim_views", False)
+QA_CONTRACT = config.get("qa_contract")
 
 # ──────────────────────────────────────────────────────────────────────
 # 2.  Restricted execution environment
@@ -165,7 +166,7 @@ except Exception:
 from validator import analyze_result_shape  # noqa: E402
 
 try:
-    validation, inspection = analyze_result_shape(result_shape)
+    validation, inspection = analyze_result_shape(result_shape, qa_contract=QA_CONTRACT)
 except Exception as exc:
     msg = f"Validation failed: {exc}"
     validation = {
