@@ -5,6 +5,7 @@ import { buildPromptWithRefs, validateRequestedFiles } from '../lib/loader';
 import { CLARIFIER_SYSTEM_PROMPT } from './clarifier-prompt';
 import { ENHANCER_SYSTEM_PROMPT } from './enhancer-prompt';
 import { getProviderDispatcher, startFirstByteWatchdog, isAbortError, isProviderTimeout } from '../lib/http';
+import { buildValidationRepairFeedback } from './cad-validation';
 
 /**
  * `reasoning_effort` for a provider call. A per-request override — the level the
@@ -610,45 +611,12 @@ export function classifyError(error: string): { category: string; hint: string; 
 
 export function buildInspectionFeedback(inspection: any): string {
   if (!inspection) return '';
-  const parts: string[] = [];
-  if (inspection.errors && inspection.errors.length > 0) {
-    parts.push('Geometry inspection found errors:');
-    for (const err of inspection.errors) parts.push(`- ${err}`);
-  }
-  if (inspection.warnings && inspection.warnings.length > 0) {
-    parts.push('Geometry inspection warnings:');
-    for (const w of inspection.warnings) parts.push(`- ${w}`);
-  }
-  if (parts.length > 0) parts.push('Fix the code and return the complete updated JSON.');
-  return parts.join('\n');
+  return buildValidationRepairFeedback({}, inspection);
 }
 
 export function buildValidationFeedback(validation: any): string {
   if (!validation) return '';
-  const warnings = validation.warnings || [];
-  if (warnings.length === 0) return '';
-  const parts: string[] = [];
-  parts.push('Geometry validation found issues:');
-  if (validation.volume === 0 || !validation.has_volume) {
-    parts.push('- The model has ZERO volume. Use .extrude(), .revolve(), or .box() to create a solid body.');
-  }
-  if (validation.bounding_box) {
-    const size = validation.bounding_box.size;
-    if (size && size.some((s: number) => s > 10000)) {
-      parts.push(`- The model is very large (${size.join('x')}mm). Check units — use millimeters.`);
-    }
-    if (size && size.some((s: number) => s > 0 && s < 0.01)) {
-      parts.push(`- The model is very small (${size.join('x')}mm). Check units — use millimeters.`);
-    }
-  }
-  if (validation.is_valid === false) {
-    parts.push('- The shape is not a valid B-rep solid. Check for self-intersecting geometry or incomplete booleans.');
-  }
-  for (const w of warnings) {
-    if (!parts.some(p => p.includes(w))) parts.push(`- ${w}`);
-  }
-  parts.push('Fix the code and return the complete updated JSON.');
-  return parts.join('\n');
+  return buildValidationRepairFeedback(validation, {});
 }
 
 // ─── LLM Streaming Call ──────────────────────────────────────────────

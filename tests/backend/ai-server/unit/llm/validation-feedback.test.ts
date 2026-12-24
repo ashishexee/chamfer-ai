@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildAutoValidationFeedback,
+  buildValidationRepairFeedback,
+  hasValidationFailure,
+  candidateRank,
+} from '../../../../../backend/ai-server/src/services/cad-validation';
+
+const valid = {
+  is_valid: true,
+  is_watertight: true,
+  mesh_manifold: true,
+  volume: 1000,
+  surface_area: 600,
+  bounding_box: { size: [10, 10, 10] },
+  errors: [],
+  warnings: [],
+};
+
+const validInspection = {
+  is_valid: true,
+  is_watertight: true,
+  mesh_manifold: true,
+  solid_count: 1,
+  face_count: 6,
+  volume: 1000,
+  bounding_box: { size: [10, 10, 10] },
+  topology: { betti: { b0: 1, b1: 0, b2: 0 } },
+  errors: [],
+  warnings: [],
+};
+
+describe('CAD validation feedback helpers', () => {
+  it('formats the compact auto-validation block', () => {
+    const text = buildAutoValidationFeedback(valid, validInspection);
+    expect(text).toContain('### Auto-validation of output.step');
+    expect(text).toContain('Valid:      true');
+    expect(text).toContain('Watertight: true');
+    expect(text).toContain('Manifold:   true');
+    expect(text).toContain('Solids:     1');
+    expect(text).toContain('Faces:      6');
+    expect(text).toContain('Betti:      b0=1, b1=0, b2=0');
+  });
+
+  it('omits Betti when topology is absent and does not throw on partial input', () => {
+    const text = buildAutoValidationFeedback({}, {});
+    expect(text).toContain('### Auto-validation of output.step');
+    expect(text).not.toContain('Betti:');
+    expect(text).toContain('Errors:     none');
+  });
+
+  it('reports is_valid=false even when warnings are empty', () => {
+    const badValidation = { ...valid, is_valid: false, is_watertight: false, errors: ['BREP not watertight'] };
+    const badInspection = {
+      ...validInspection,
+      is_valid: false,
+      is_watertight: false,
+      errors: ['BREP not watertight'],
+    };
+    expect(hasValidationFailure(badValidation, badInspection)).toBe(true);
+    const feedback = buildValidationRepairFeedback(badValidation, badInspection);
+    expect(feedback).toContain('BREP not watertight');
+    expect(feedback).toContain('Valid:      false');
+  });
+
+  it('does not treat warnings/advisories as validation failures', () => {
+    expect(hasValidationFailure(valid, { ...validInspection, warnings: ['sliver'] })).toBe(false);
+  });
+
+  it('treats warnings as non-fatal for candidate rank', () => {
+    expect(candidateRank({ is_valid: true }, { is_valid: true, warnings: ['sliver'] })).toBe(999);
+    expect(candidateRank({ is_valid: false }, { is_valid: false })).toBe(-1);
+    expect(
+      candidateRank(
+        { is_valid: true },
+        { is_valid: true, warnings: [] },
+        { enabled: true, passed: false, checks: [{ passed: false }] },
+      ),
+    ).toBe(990);
+  });
+});
