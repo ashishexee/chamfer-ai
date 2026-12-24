@@ -11,6 +11,10 @@ _CAD_SRC = Path(__file__).resolve().parent.parent / "backend" / "cad-server" / "
 if str(_CAD_SRC) not in sys.path:
     sys.path.insert(0, str(_CAD_SRC))
 
+_CAD_EXEC_SRC = Path(__file__).resolve().parent.parent / "backend" / "cad-server" / "executor" / "src"
+if str(_CAD_EXEC_SRC) not in sys.path:
+    sys.path.insert(0, str(_CAD_EXEC_SRC))
+
 # Docker compose publishes cad-server on host port 6001 (container 5000).
 # Override with CAD_SERVER_URL env when running against a bare-metal server on 5000.
 CAD_SERVER_URL = os.environ.get("CAD_SERVER_URL", "http://localhost:6001")
