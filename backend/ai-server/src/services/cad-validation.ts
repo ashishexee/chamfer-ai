@@ -128,4 +128,16 @@ export function candidateRank(
   return 1000 - 10 * qaFailureCount(qa) - warningCount;
 }
 
+export function selectFeedbackImages(input: {
+  supportsVision: boolean;
+  lastErrorCategory: string;
+  iso?: string;
+}): string[] | undefined {
+  if (!input.supportsVision || !input.iso) return undefined;
+  if (input.lastErrorCategory !== 'GEOMETRY_FEEDBACK' && input.lastErrorCategory !== 'VISION_FIX') {
+    return undefined;
+  }
+  return [input.iso];
+}
+
 

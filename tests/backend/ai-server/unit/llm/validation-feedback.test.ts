@@ -4,6 +4,7 @@ import {
   buildValidationRepairFeedback,
   hasValidationFailure,
   candidateRank,
+  selectFeedbackImages,
 } from '../../../../../backend/ai-server/src/services/cad-validation';
 
 const valid = {
@@ -77,5 +78,13 @@ describe('CAD validation feedback helpers', () => {
         { enabled: true, passed: false, checks: [{ passed: false }] },
       ),
     ).toBe(990);
+  });
+
+  it('attaches iso only for vision-capable geometry/vision repairs', () => {
+    expect(selectFeedbackImages({ supportsVision: true, lastErrorCategory: 'GEOMETRY_FEEDBACK', iso: 'abc' })).toEqual(['abc']);
+    expect(selectFeedbackImages({ supportsVision: true, lastErrorCategory: 'VISION_FIX', iso: 'abc' })).toEqual(['abc']);
+    expect(selectFeedbackImages({ supportsVision: false, lastErrorCategory: 'GEOMETRY_FEEDBACK', iso: 'abc' })).toBeUndefined();
+    expect(selectFeedbackImages({ supportsVision: true, lastErrorCategory: 'SYNTAX', iso: 'abc' })).toBeUndefined();
+    expect(selectFeedbackImages({ supportsVision: true, lastErrorCategory: 'GEOMETRY_FEEDBACK' })).toBeUndefined();
   });
 });

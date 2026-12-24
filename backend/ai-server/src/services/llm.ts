@@ -710,6 +710,8 @@ import { logTokenCounts } from './context-manager';
 export interface GenerateOptions {
   prompt: string;
   images?: string[];
+  /** Auto-validation renders attached to the LAST user message on repair turns. */
+  feedbackImages?: string[];
   sessionHistory?: SessionMessage[];
   previousCode?: string;
   errorFeedback?: string;
@@ -724,7 +726,7 @@ export interface GenerateOptions {
 export async function generateCadQueryCodeStream(
   options: GenerateOptions,
 ): Promise<LLMResult> {
-  const { prompt, images, sessionHistory, previousCode, errorFeedback, repair, providerId, reasoningEffort, callbacks } = options;
+  const { prompt, images, feedbackImages, sessionHistory, previousCode, errorFeedback, repair, providerId, reasoningEffort, callbacks } = options;
   const provider = config.providers[providerId || '0g'] || config.providers['0g'];
   const llm = new OpenAI({ apiKey: provider.apiKey, baseURL: provider.baseUrl, fetchOptions: { dispatcher: getProviderDispatcher() } });
   const isZeroG = provider.isZeroG === true;
@@ -829,7 +831,10 @@ ${messageContent}`;
       // the error made models regenerate from scratch and repeat the mistake.
       messages.push(currentUserMessage);
       messages.push({ role: 'assistant', content: JSON.stringify({ code: previousCode }) });
-      messages.push({ role: 'user', content: errorFeedback });
+      const repairContent = feedbackImages && feedbackImages.length > 0
+        ? buildVisionContent(errorFeedback || '', feedbackImages)
+        : errorFeedback;
+      messages.push({ role: 'user', content: repairContent as any });
     } else {
       messages.push(currentUserMessage);
     }

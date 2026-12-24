@@ -3,8 +3,6 @@ import {
   generateCadQueryCodeStream,
   fastSyntaxCheck,
   classifyError,
-  buildValidationFeedback,
-  buildInspectionFeedback,
   inspectWithVision,
   checkClarification,
   enhancePrompt,
@@ -12,6 +10,11 @@ import {
   type PhaseProgress,
   type StreamCallbacks,
 } from '../services/llm';
+import {
+  buildValidationRepairFeedback,
+  hasValidationFailure,
+  selectFeedbackImages,
+} from '../services/cad-validation';
 import { config, type ReasoningEffort } from '../config';
 import { RETRY_TEMPLATE } from '../lib/loader';
 import { expandPrompt } from '../services/prompt-expander';
@@ -95,13 +98,19 @@ interface CadResult {
   validation?: {
     volume?: number;
     surface_area?: number;
-    bounding_box?: { size?: number[] };
+    bounding_box?: { size?: number[]; min?: number[]; max?: number[] };
     is_valid?: boolean;
+    brep_valid?: boolean;
+    is_watertight?: boolean;
+    mesh_manifold?: boolean;
     has_volume?: boolean;
     warnings?: string[];
+    errors?: string[];
   };
   inspection?: {
     shape_type?: string;
+    solid_count?: number;
+    shell_count?: number;
     face_count?: number;
     edge_count?: number;
     vertex_count?: number;
@@ -110,8 +119,18 @@ interface CadResult {
     has_volume?: boolean;
     is_valid?: boolean;
     is_solid?: boolean;
+    is_watertight?: boolean;
+    is_closed?: boolean;
     bounding_box?: { size?: number[]; min?: number[]; max?: number[]; center?: number[] };
     center_of_mass?: number[];
+    topology?: {
+      betti?: { b0: number; b1: number; b2: number };
+      euler_characteristic?: number;
+      triangles?: number;
+      vertices?: number;
+      flaps_cancelled?: number;
+    } | null;
+    diagnostics?: Record<string, unknown>;
     warnings?: string[];
     errors?: string[];
     all_clear?: boolean;
@@ -329,6 +348,8 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
   let visionFixes = 0;
   // Last actual visual-review verdict; undefined = vision never ran / no verdict.
   let visionPassed: boolean | undefined;
+  let validationUnresolved = false;
+  let lastIsoImage: string | undefined;
 
   while (attempt < MAX_RETRIES) {
     console.log(`[ROUTE] Attempt ${attempt + 1}/${MAX_RETRIES} (vision fixes used: ${visionFixes}/${MAX_VISION_FIXES})`);
@@ -393,9 +414,17 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
         onError: () => {},
       };
 
+      const feedbackImages = selectFeedbackImages({
+        supportsVision,
+        lastErrorCategory,
+        iso: lastIsoImage,
+      });
+      if (!feedbackImages) lastIsoImage = undefined;
+
       const result = await generateCadQueryCodeStream({
         prompt: effectivePrompt,
         images,
+        feedbackImages,
         sessionHistory,
         previousCode: lastError ? code : (editMode ? previousCodeForRetry : undefined),
         errorFeedback,
@@ -503,13 +532,17 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
       }
 
       stepDone('execute', 'CadQuery executed successfully');
+      if (supportsVision && cadResult.png_snapshots?.iso) {
+        lastIsoImage = cadResult.png_snapshots.iso;
+      }
 
       // ── Execution succeeded — check validation + inspection ──
       step('inspect', 'ruler', 'Inspecting geometry', `Checking volume, dimensions, faces, and B-rep validity`);
       const validation = cadResult.validation;
       const inspection = cadResult.inspection;
-      const validationFeedback = buildValidationFeedback(validation);
-      const inspectionFeedback = buildInspectionFeedback(inspection);
+      const validationFeedback = buildValidationRepairFeedback(validation, inspection);
+      const hasGeometryFailure = hasValidationFailure(validation, inspection);
+      if (!hasGeometryFailure) validationUnresolved = false;
 
       if (inspection) {
         sendSSE(res, 'inspection', { inspection, visionEnabled: supportsVision });
@@ -532,28 +565,31 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
         stepDone('dimviews', `${Object.keys(cadResult.dim_views).length} orthographic views with dimensions`);
       }
 
-      // Check validation/inspection issues
-      const hasInspectionErrors = inspection?.errors && inspection.errors.length > 0;
-      const hasValidationWarnings = validationFeedback.length > 0;
-
-      if (hasInspectionErrors || hasValidationWarnings) {
-        const allFeedback = [inspectionFeedback, validationFeedback]
-          .filter(f => f.length > 0)
-          .join('\n\n');
-
-        if (allFeedback.length > 0 && attempt < MAX_RETRIES - 1) {
-          console.log(`[ROUTE] Validation/inspection issues — feeding back to LLM`);
-          step('repair', 'wrench', 'Repairing model', `Fixing ${inspection?.errors?.length || 0} geometry issues and retrying`);
-          lastError = allFeedback;
+      // Check hard validation failures (warnings/advisories never trigger repair)
+      if (hasGeometryFailure) {
+        if (attempt < MAX_RETRIES - 1) {
+          console.log(`[ROUTE] Validation issues — feeding back to LLM`);
+          step('repair', 'wrench', 'Repairing model', `Fixing ${inspection?.errors?.length || validation?.errors?.length || 0} geometry issues and retrying`);
+          lastError = validationFeedback;
           lastErrorCategory = 'GEOMETRY_FEEDBACK';
           sendSSE(res, 'validation-warning', {
             warnings: validation?.warnings || [],
+            errors: validation?.errors || [],
             inspection,
           });
           stepDone('repair', 'Repair instructions sent — retrying');
           attempt++;
           continue;
         }
+
+        validationUnresolved = true;
+        step('repair', 'wrench', 'Repairing model', 'Validation still reports issues after the retry budget', 'error');
+        stepError('repair', validationFeedback.slice(0, 300));
+        sendSSE(res, 'validation-warning', {
+          warnings: validation?.warnings || [],
+          errors: validation?.errors || [],
+          inspection,
+        });
       }
 
       // ── VISUAL INSPECTION (own retry budget, separate from code retries) ──
@@ -644,6 +680,10 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
         // True only when the vision reviewer explicitly passed the model —
         // not merely when a vision-capable provider ran the check.
         visionVerified: visionPassed === true,
+        ...(validationUnresolved ? {
+          validationUnresolved: true,
+          warning: `Geometry validation still reports unresolved issues: ${validationFeedback.replace(/\s+/g, ' ').slice(0, 300)}`,
+        } : {}),
         ...(result.zeroG ? { zeroG: result.zeroG } : {}),
         ...(result.stats ? { stats: result.stats } : {}),
       });
