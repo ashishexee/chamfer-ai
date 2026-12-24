@@ -5,6 +5,7 @@ import {
   hasValidationFailure,
   candidateRank,
   selectFeedbackImages,
+  selectBestCandidate,
 } from '../../../../../backend/ai-server/src/services/cad-validation';
 
 const valid = {
@@ -86,5 +87,18 @@ describe('CAD validation feedback helpers', () => {
     expect(selectFeedbackImages({ supportsVision: false, lastErrorCategory: 'GEOMETRY_FEEDBACK', iso: 'abc' })).toBeUndefined();
     expect(selectFeedbackImages({ supportsVision: true, lastErrorCategory: 'SYNTAX', iso: 'abc' })).toBeUndefined();
     expect(selectFeedbackImages({ supportsVision: true, lastErrorCategory: 'GEOMETRY_FEEDBACK' })).toBeUndefined();
+  });
+
+  it('keeps the earlier candidate on ties and never lets invalid replace valid', () => {
+    const a = { id: 'a', rank: 1000 };
+    const b = { id: 'b', rank: 1000 };
+    const better = { id: 'c', rank: 1001 };
+    const invalid = { id: 'd', rank: -1 };
+    expect(selectBestCandidate(null, a)).toBe(a);
+    expect(selectBestCandidate(a, b)).toBe(a);
+    expect(selectBestCandidate(a, invalid)).toBe(a);
+    expect(selectBestCandidate(a, better)).toBe(better);
+    expect(selectBestCandidate(a, null)).toBe(a);
+    expect(selectBestCandidate(null, invalid)).toBeNull();
   });
 });

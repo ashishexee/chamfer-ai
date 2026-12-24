@@ -9,10 +9,13 @@ import {
   type ParameterSchema,
   type PhaseProgress,
   type StreamCallbacks,
+  type LLMResult,
 } from '../services/llm';
 import {
   buildValidationRepairFeedback,
+  candidateRank,
   hasValidationFailure,
+  selectBestCandidate,
   selectFeedbackImages,
 } from '../services/cad-validation';
 import { config, type ReasoningEffort } from '../config';
@@ -138,6 +141,22 @@ interface CadResult {
   snapshots?: Record<string, string>;
   png_snapshots?: Record<string, string>;
   dim_views?: Record<string, string>;
+}
+
+interface CandidateSnapshot {
+  rank: number;
+  code: string;
+  parameters: Record<string, ParameterSchema>;
+  description: string;
+  tags: string[];
+  rawResponse: string;
+  reasoning: string;
+  cadResult: CadResult;
+  validation: CadResult['validation'];
+  inspection: CadResult['inspection'];
+  reasoningEffort?: LLMResult['reasoningEffort'];
+  zeroG?: LLMResult['zeroG'];
+  stats?: LLMResult['stats'];
 }
 
 export async function handleGenerate(req: Request, res: Response): Promise<void> {
@@ -350,6 +369,8 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
   let visionPassed: boolean | undefined;
   let validationUnresolved = false;
   let lastIsoImage: string | undefined;
+  let bestCandidate: CandidateSnapshot | null = null;
+  let currentRank = -1;
 
   while (attempt < MAX_RETRIES) {
     console.log(`[ROUTE] Attempt ${attempt + 1}/${MAX_RETRIES} (vision fixes used: ${visionFixes}/${MAX_VISION_FIXES})`);
@@ -544,6 +565,25 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
       const hasGeometryFailure = hasValidationFailure(validation, inspection);
       if (!hasGeometryFailure) validationUnresolved = false;
 
+      currentRank = candidateRank(validation, inspection);
+      if (currentRank >= 0) {
+        bestCandidate = selectBestCandidate(bestCandidate, {
+          rank: currentRank,
+          code,
+          parameters,
+          description,
+          tags,
+          rawResponse,
+          reasoning,
+          cadResult,
+          validation,
+          inspection,
+          reasoningEffort: result.reasoningEffort,
+          zeroG: result.zeroG,
+          stats: result.stats,
+        });
+      }
+
       if (inspection) {
         sendSSE(res, 'inspection', { inspection, visionEnabled: supportsVision });
       }
@@ -637,55 +677,66 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
       }
 
       // ── SUCCESS ──
-      // Update session with new code and parameters
+      const delivered = bestCandidate && bestCandidate.rank > currentRank ? bestCandidate : null;
+      const deliveredCad = delivered?.cadResult ?? cadResult;
+      const finalCode = delivered?.code ?? code;
+      const finalParameters = delivered?.parameters ?? parameters;
+      const finalDescription = delivered?.description ?? description;
+      const finalTags = delivered?.tags ?? tags;
+      const finalRawResponse = delivered?.rawResponse ?? rawResponse;
+      const finalReasoning = delivered?.reasoning ?? reasoning;
+      const finalValidation = delivered?.validation ?? validation;
+      const finalInspection = delivered?.inspection ?? inspection;
+
+      // Update session with the delivered candidate's code and parameters
       updateSession(session.id, {
-        currentCode: code,
-        currentParameters: parameters,
-        currentDescription: description,
-        currentTags: tags,
+        currentCode: finalCode,
+        currentParameters: finalParameters,
+        currentDescription: finalDescription,
+        currentTags: finalTags,
       });
       addMessageToSession(session.id, {
         role: 'assistant',
-        content: rawResponse,
-        code,
-        parameters,
-        inspection: cadResult.inspection,
+        content: finalRawResponse,
+        code: finalCode,
+        parameters: finalParameters,
+        inspection: finalInspection,
       });
 
       step('deliver', 'package-check', 'Preparing deliverables', 'Packaging STEP, STL, GLB, and snapshots for download');
-      console.log(`[ROUTE] SUCCESS on attempt ${attempt + 1}${supportsVision ? (visionPassed ? ' (vision-verified)' : ' (vision NOT verified)') : ''}`);
+      console.log(`[ROUTE] SUCCESS on attempt ${attempt + 1}${supportsVision ? (visionPassed ? ' (vision-verified)' : ' (vision NOT verified)') : ''}${delivered ? ' (delivered earlier best valid attempt)' : ''}`);
       stepDone('deliver', 'Files packaged and ready');
 
       sendSSE(res, 'done', {
         success: true,
         sessionId: session.id,
-        code,
-        parameters,
-        description,
-        tags,
-        message: rawResponse,
-        reasoning,
+        code: finalCode,
+        parameters: finalParameters,
+        description: finalDescription,
+        tags: finalTags,
+        message: finalRawResponse,
+        reasoning: finalReasoning,
         provider: providerId,
-        reasoningEffort: result.reasoningEffort,
-        hasStl: cadResult.has_stl,
-        hasStep: cadResult.has_step,
-        hasGlb: cadResult.has_glb,
-        stlBase64: cadResult.stl_base64,
-        stepBase64: cadResult.step_base64,
-        glbBase64: cadResult.glb_base64,
-        validation,
-        inspection,
-        snapshots: cadResult.snapshots || {},
-        dimViews: cadResult.dim_views || {},
-        // True only when the vision reviewer explicitly passed the model —
+        reasoningEffort: delivered?.reasoningEffort ?? result.reasoningEffort,
+        hasStl: deliveredCad.has_stl,
+        hasStep: deliveredCad.has_step,
+        hasGlb: deliveredCad.has_glb,
+        stlBase64: deliveredCad.stl_base64,
+        stepBase64: deliveredCad.step_base64,
+        glbBase64: deliveredCad.glb_base64,
+        validation: finalValidation,
+        inspection: finalInspection,
+        snapshots: deliveredCad.snapshots || {},
+        dimViews: deliveredCad.dim_views || {},
+        // True only when the vision reviewer explicitly passed this model —
         // not merely when a vision-capable provider ran the check.
-        visionVerified: visionPassed === true,
-        ...(validationUnresolved ? {
+        visionVerified: delivered ? false : visionPassed === true,
+        ...(validationUnresolved && !delivered ? {
           validationUnresolved: true,
           warning: `Geometry validation still reports unresolved issues: ${validationFeedback.replace(/\s+/g, ' ').slice(0, 300)}`,
         } : {}),
-        ...(result.zeroG ? { zeroG: result.zeroG } : {}),
-        ...(result.stats ? { stats: result.stats } : {}),
+        ...((delivered?.zeroG ?? result.zeroG) ? { zeroG: delivered?.zeroG ?? result.zeroG } : {}),
+        ...((delivered?.stats ?? result.stats) ? { stats: delivered?.stats ?? result.stats } : {}),
       });
       res.end();
       return;
@@ -700,7 +751,60 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
   }
 
   // ── All retries exhausted ──
-  if (code) {
+  if (bestCandidate) {
+    console.log(`[ROUTE] Returning best valid attempt after ${MAX_RETRIES} attempts. Last error: ${lastErrorCategory}`);
+    const bc = bestCandidate;
+    if (bc.inspection) sendSSE(res, 'inspection', { inspection: bc.inspection });
+    if (bc.cadResult.snapshots) sendSSE(res, 'snapshots', { snapshots: bc.cadResult.snapshots });
+    if (bc.cadResult.dim_views) sendSSE(res, 'dim-views', { dimViews: bc.cadResult.dim_views });
+
+    updateSession(session.id, {
+      currentCode: bc.code,
+      currentParameters: bc.parameters,
+      currentDescription: bc.description,
+      currentTags: bc.tags,
+    });
+    addMessageToSession(session.id, {
+      role: 'assistant',
+      content: bc.rawResponse,
+      code: bc.code,
+      parameters: bc.parameters,
+      inspection: bc.inspection,
+      error: lastError,
+      errorCategory: lastErrorCategory,
+    });
+
+    step('deliver', 'package-check', 'Preparing deliverables', 'Packaging best valid attempt');
+    stepDone('deliver', 'Best valid attempt packaged');
+
+    sendSSE(res, 'done', {
+      success: true,
+      sessionId: session.id,
+      code: bc.code,
+      parameters: bc.parameters,
+      description: bc.description,
+      tags: bc.tags,
+      message: bc.rawResponse,
+      reasoning: bc.reasoning,
+      provider: providerId,
+      bestEffort: true,
+      warning: 'Delivered the best valid attempt after later attempts failed.',
+      hasStl: bc.cadResult.has_stl,
+      hasStep: bc.cadResult.has_step,
+      hasGlb: bc.cadResult.has_glb,
+      stlBase64: bc.cadResult.stl_base64,
+      stepBase64: bc.cadResult.step_base64,
+      glbBase64: bc.cadResult.glb_base64,
+      validation: bc.validation,
+      inspection: bc.inspection,
+      snapshots: bc.cadResult.snapshots || {},
+      dimViews: bc.cadResult.dim_views || {},
+      visionVerified: false,
+      ...(bc.reasoningEffort ? { reasoningEffort: bc.reasoningEffort } : {}),
+      ...(bc.zeroG ? { zeroG: bc.zeroG } : {}),
+      ...(bc.stats ? { stats: bc.stats } : {}),
+    });
+  } else if (code) {
     console.log(`[ROUTE] Returning best-effort result after ${MAX_RETRIES} attempts. Last error: ${lastErrorCategory}`);
     let bestEffortData: any = {};
     try {

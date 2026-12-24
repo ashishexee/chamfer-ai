@@ -140,4 +140,13 @@ export function selectFeedbackImages(input: {
   return [input.iso];
 }
 
+export function selectBestCandidate<T extends { rank: number }>(
+  best: T | null,
+  current: T | null,
+): T | null {
+  if (!current || current.rank < 0) return best;
+  if (!best || current.rank > best.rank) return current;
+  return best;
+}
+
 
