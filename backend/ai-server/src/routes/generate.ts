@@ -3,15 +3,27 @@ import {
   generateCadQueryCodeStream,
   fastSyntaxCheck,
   classifyError,
-  buildValidationFeedback,
-  buildInspectionFeedback,
   inspectWithVision,
   checkClarification,
   enhancePrompt,
   type ParameterSchema,
   type PhaseProgress,
   type StreamCallbacks,
+  type LLMResult,
 } from '../services/llm';
+import {
+  buildValidationRepairFeedback,
+  candidateRank,
+  hasValidationFailure,
+  selectBestCandidate,
+  selectFeedbackImages,
+} from '../services/cad-validation';
+import {
+  buildAcceptanceBlock,
+  buildQaRepairFeedback,
+  type QaResult,
+  type ValidationContract,
+} from '../services/validation-contract';
 import { config, type ReasoningEffort } from '../config';
 import { RETRY_TEMPLATE } from '../lib/loader';
 import { expandPrompt } from '../services/prompt-expander';
@@ -52,7 +64,7 @@ function sendSSE(res: Response, event: string, data: unknown) {
 // instructions (vision verdicts, geometry diagnostics, missing-code
 // notices). These bypass the generic RETRY_TEMPLATE — re-classifying them
 // would produce a mismatched "fix hint".
-const TARGETED_RETRY_CATEGORIES = new Set(['VISION_FIX', 'GEOMETRY_FEEDBACK', 'NO_CODE']);
+const TARGETED_RETRY_CATEGORIES = new Set(['VISION_FIX', 'GEOMETRY_FEEDBACK', 'QA_FEEDBACK', 'NO_CODE']);
 
 function buildTargetedRetry(feedback: string, code: string): string {
   const codeBlock = code && code.length > 0
@@ -95,13 +107,19 @@ interface CadResult {
   validation?: {
     volume?: number;
     surface_area?: number;
-    bounding_box?: { size?: number[] };
+    bounding_box?: { size?: number[]; min?: number[]; max?: number[] };
     is_valid?: boolean;
+    brep_valid?: boolean;
+    is_watertight?: boolean;
+    mesh_manifold?: boolean;
     has_volume?: boolean;
     warnings?: string[];
+    errors?: string[];
   };
   inspection?: {
     shape_type?: string;
+    solid_count?: number;
+    shell_count?: number;
     face_count?: number;
     edge_count?: number;
     vertex_count?: number;
@@ -110,8 +128,19 @@ interface CadResult {
     has_volume?: boolean;
     is_valid?: boolean;
     is_solid?: boolean;
+    is_watertight?: boolean;
+    is_closed?: boolean;
     bounding_box?: { size?: number[]; min?: number[]; max?: number[]; center?: number[] };
     center_of_mass?: number[];
+    topology?: {
+      betti?: { b0: number; b1: number; b2: number };
+      euler_characteristic?: number;
+      triangles?: number;
+      vertices?: number;
+      flaps_cancelled?: number;
+    } | null;
+    diagnostics?: Record<string, unknown>;
+    qa?: QaResult;
     warnings?: string[];
     errors?: string[];
     all_clear?: boolean;
@@ -119,6 +148,22 @@ interface CadResult {
   snapshots?: Record<string, string>;
   png_snapshots?: Record<string, string>;
   dim_views?: Record<string, string>;
+}
+
+interface CandidateSnapshot {
+  rank: number;
+  code: string;
+  parameters: Record<string, ParameterSchema>;
+  description: string;
+  tags: string[];
+  rawResponse: string;
+  reasoning: string;
+  cadResult: CadResult;
+  validation: CadResult['validation'];
+  inspection: CadResult['inspection'];
+  reasoningEffort?: LLMResult['reasoningEffort'];
+  zeroG?: LLMResult['zeroG'];
+  stats?: LLMResult['stats'];
 }
 
 export async function handleGenerate(req: Request, res: Response): Promise<void> {
@@ -171,6 +216,7 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
 
   // effectivePrompt starts as raw user input — expandPrompt() runs AFTER clarifier
   let effectivePrompt = prompt;
+  let validationContract: ValidationContract | null = null;
 
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
@@ -263,14 +309,26 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
   if (!editMode && !isFollowUp) {
     step('enhance', 'sparkles', 'Enhancing the prompt', 'Turning your request into a detailed design specification');
     try {
-      effectivePrompt = await enhancePrompt({
+      const enhanced = await enhancePrompt({
         prompt,
         images,
         answers,
         answerList,
         providerId: clarificationProvider || providerId,
       });
-      stepDone('enhance', 'Design specification ready');
+      validationContract = enhanced.contract;
+      effectivePrompt = [enhanced.prompt, buildAcceptanceBlock(validationContract)]
+        .filter(Boolean)
+        .join('\n\n');
+      console.log(
+        `[ROUTE] ENHANCED PROMPT (post-enhancer, contract=${validationContract ? 'yes' : 'no'}):\n${effectivePrompt}`,
+      );
+      stepDone(
+        'enhance',
+        validationContract?.expected_topology
+          ? 'Design specification + topology acceptance criteria ready'
+          : 'Design specification ready',
+      );
     } catch (err) {
       console.error(`[ROUTE] Enhancement failed: ${err}`);
       stepDone('enhance', 'Proceeding with the original prompt');
@@ -329,6 +387,13 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
   let visionFixes = 0;
   // Last actual visual-review verdict; undefined = vision never ran / no verdict.
   let visionPassed: boolean | undefined;
+  let validationUnresolved = false;
+  let qaUnresolved = false;
+  let qaWarning = '';
+  let currentQa: QaResult | null = null;
+  let lastIsoImage: string | undefined;
+  let bestCandidate: CandidateSnapshot | null = null;
+  let currentRank = -1;
 
   while (attempt < MAX_RETRIES) {
     console.log(`[ROUTE] Attempt ${attempt + 1}/${MAX_RETRIES} (vision fixes used: ${visionFixes}/${MAX_VISION_FIXES})`);
@@ -393,9 +458,17 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
         onError: () => {},
       };
 
+      const feedbackImages = selectFeedbackImages({
+        supportsVision,
+        lastErrorCategory,
+        iso: lastIsoImage,
+      });
+      if (!feedbackImages) lastIsoImage = undefined;
+
       const result = await generateCadQueryCodeStream({
         prompt: effectivePrompt,
         images,
+        feedbackImages,
         sessionHistory,
         previousCode: lastError ? code : (editMode ? previousCodeForRetry : undefined),
         errorFeedback,
@@ -486,6 +559,7 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
         render_snapshots: wantSvgSnapshots,
         render_png: wantPngSnapshots,
         render_dim_views: true,
+        qa_contract: validationContract,
       }) as CadResult;
 
       console.log(`[ROUTE] CAD result: success=${cadResult.success}`);
@@ -503,13 +577,34 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
       }
 
       stepDone('execute', 'CadQuery executed successfully');
+      lastIsoImage = supportsVision ? cadResult.png_snapshots?.iso : undefined;
 
       // ── Execution succeeded — check validation + inspection ──
       step('inspect', 'ruler', 'Inspecting geometry', `Checking volume, dimensions, faces, and B-rep validity`);
       const validation = cadResult.validation;
       const inspection = cadResult.inspection;
-      const validationFeedback = buildValidationFeedback(validation);
-      const inspectionFeedback = buildInspectionFeedback(inspection);
+      const validationFeedback = buildValidationRepairFeedback(validation, inspection);
+      const hasGeometryFailure = hasValidationFailure(validation, inspection);
+      if (!hasGeometryFailure) validationUnresolved = false;
+
+      currentRank = candidateRank(validation, inspection, inspection?.qa);
+      if (currentRank >= 0) {
+        bestCandidate = selectBestCandidate(bestCandidate, {
+          rank: currentRank,
+          code,
+          parameters,
+          description,
+          tags,
+          rawResponse,
+          reasoning,
+          cadResult,
+          validation,
+          inspection,
+          reasoningEffort: result.reasoningEffort,
+          zeroG: result.zeroG,
+          stats: result.stats,
+        });
+      }
 
       if (inspection) {
         sendSSE(res, 'inspection', { inspection, visionEnabled: supportsVision });
@@ -532,28 +627,64 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
         stepDone('dimviews', `${Object.keys(cadResult.dim_views).length} orthographic views with dimensions`);
       }
 
-      // Check validation/inspection issues
-      const hasInspectionErrors = inspection?.errors && inspection.errors.length > 0;
-      const hasValidationWarnings = validationFeedback.length > 0;
+      currentQa = (inspection?.qa as QaResult | undefined) ?? null;
 
-      if (hasInspectionErrors || hasValidationWarnings) {
-        const allFeedback = [inspectionFeedback, validationFeedback]
-          .filter(f => f.length > 0)
-          .join('\n\n');
-
-        if (allFeedback.length > 0 && attempt < MAX_RETRIES - 1) {
-          console.log(`[ROUTE] Validation/inspection issues — feeding back to LLM`);
-          step('repair', 'wrench', 'Repairing model', `Fixing ${inspection?.errors?.length || 0} geometry issues and retrying`);
-          lastError = allFeedback;
+      // Check hard validation failures (warnings/advisories never trigger repair)
+      if (hasGeometryFailure) {
+        if (attempt < MAX_RETRIES - 1) {
+          console.log(`[ROUTE] Validation issues — feeding back to LLM`);
+          step('repair', 'wrench', 'Repairing model', `Fixing ${inspection?.errors?.length || validation?.errors?.length || 0} geometry issues and retrying`);
+          lastError = validationFeedback;
           lastErrorCategory = 'GEOMETRY_FEEDBACK';
           sendSSE(res, 'validation-warning', {
             warnings: validation?.warnings || [],
+            errors: validation?.errors || [],
             inspection,
           });
           stepDone('repair', 'Repair instructions sent — retrying');
           attempt++;
           continue;
         }
+
+        validationUnresolved = true;
+        step('repair', 'wrench', 'Repairing model', 'Validation still reports issues after the retry budget', 'error');
+        stepError('repair', validationFeedback.slice(0, 300));
+        sendSSE(res, 'validation-warning', {
+          warnings: validation?.warnings || [],
+          errors: validation?.errors || [],
+          inspection,
+        });
+      }
+
+      // Reference-free topology QA: only meaningful when the solid is valid.
+      // Mismatch is NOT a validity failure — it may drive repair + surface warnings.
+      const qa = !hasGeometryFailure ? currentQa : null;
+      const qaFailed = qa?.enabled === true && qa.passed === false;
+      if (!qaFailed) {
+        qaUnresolved = false;
+        qaWarning = '';
+      } else if (qa) {
+        qaWarning = (qa.failures || []).join('; ');
+        if (attempt < MAX_RETRIES - 1) {
+          console.log(`[ROUTE] Topology QA mismatch — feeding back to LLM: ${qaWarning.slice(0, 160)}`);
+          step('repair', 'wrench', 'Repairing model', 'Fixing topology QA mismatches and retrying');
+          lastError = buildQaRepairFeedback(qa);
+          lastErrorCategory = 'QA_FEEDBACK';
+          sendSSE(res, 'validation-warning', {
+            warnings: qa.failures || [],
+            inspection,
+          });
+          stepDone('repair', 'QA repair instructions sent — retrying');
+          attempt++;
+          continue;
+        }
+        qaUnresolved = true;
+        step('repair', 'wrench', 'Repairing model', 'Topology QA still reports mismatches after the retry budget', 'error');
+        stepError('repair', qaWarning.slice(0, 300));
+        sendSSE(res, 'validation-warning', {
+          warnings: qa.failures || [],
+          inspection,
+        });
       }
 
       // ── VISUAL INSPECTION (own retry budget, separate from code retries) ──
@@ -601,51 +732,88 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
       }
 
       // ── SUCCESS ──
-      // Update session with new code and parameters
+      const delivered = bestCandidate && bestCandidate.rank > currentRank ? bestCandidate : null;
+      const deliveredCad = delivered?.cadResult ?? cadResult;
+      const finalCode = delivered?.code ?? code;
+      const finalParameters = delivered?.parameters ?? parameters;
+      const finalDescription = delivered?.description ?? description;
+      const finalTags = delivered?.tags ?? tags;
+      const finalRawResponse = delivered?.rawResponse ?? rawResponse;
+      const finalReasoning = delivered?.reasoning ?? reasoning;
+      const finalValidation = delivered?.validation ?? validation;
+      const finalInspection = delivered?.inspection ?? inspection;
+
+      // Update session with the delivered candidate's code and parameters
       updateSession(session.id, {
-        currentCode: code,
-        currentParameters: parameters,
-        currentDescription: description,
-        currentTags: tags,
+        currentCode: finalCode,
+        currentParameters: finalParameters,
+        currentDescription: finalDescription,
+        currentTags: finalTags,
       });
       addMessageToSession(session.id, {
         role: 'assistant',
-        content: rawResponse,
-        code,
-        parameters,
-        inspection: cadResult.inspection,
+        content: finalRawResponse,
+        code: finalCode,
+        parameters: finalParameters,
+        inspection: finalInspection,
       });
 
       step('deliver', 'package-check', 'Preparing deliverables', 'Packaging STEP, STL, GLB, and snapshots for download');
-      console.log(`[ROUTE] SUCCESS on attempt ${attempt + 1}${supportsVision ? (visionPassed ? ' (vision-verified)' : ' (vision NOT verified)') : ''}`);
+      console.log(`[ROUTE] SUCCESS on attempt ${attempt + 1}${supportsVision ? (visionPassed ? ' (vision-verified)' : ' (vision NOT verified)') : ''}${delivered ? ' (delivered earlier best valid attempt)' : ''}`);
       stepDone('deliver', 'Files packaged and ready');
+
+      const finalQa = (finalInspection as any)?.qa ?? currentQa;
+      const finalQaFailed = finalQa?.enabled === true && finalQa?.passed === false;
+      const unresolvedFields: Record<string, unknown> = {};
+      const unresolvedWarnings: string[] = [];
+      if (!delivered && validationUnresolved) {
+        unresolvedFields.validationUnresolved = true;
+        unresolvedWarnings.push(
+          `Geometry validation still reports unresolved issues: ${validationFeedback.replace(/\s+/g, ' ').slice(0, 300)}`,
+        );
+      }
+      if (finalQaFailed || (!delivered && qaUnresolved)) {
+        unresolvedFields.qaUnresolved = true;
+        const failureText = Array.isArray(finalQa?.failures) && finalQa.failures.length > 0
+          ? finalQa.failures.join('; ')
+          : qaWarning;
+        unresolvedWarnings.push(
+          `Topology QA still reports mismatches: ${failureText.replace(/\s+/g, ' ').slice(0, 300)}`,
+        );
+      }
+      if (unresolvedWarnings.length > 0) {
+        unresolvedFields.warning = unresolvedWarnings.join(' ');
+      }
 
       sendSSE(res, 'done', {
         success: true,
         sessionId: session.id,
-        code,
-        parameters,
-        description,
-        tags,
-        message: rawResponse,
-        reasoning,
+        code: finalCode,
+        parameters: finalParameters,
+        description: finalDescription,
+        tags: finalTags,
+        message: finalRawResponse,
+        reasoning: finalReasoning,
         provider: providerId,
-        reasoningEffort: result.reasoningEffort,
-        hasStl: cadResult.has_stl,
-        hasStep: cadResult.has_step,
-        hasGlb: cadResult.has_glb,
-        stlBase64: cadResult.stl_base64,
-        stepBase64: cadResult.step_base64,
-        glbBase64: cadResult.glb_base64,
-        validation,
-        inspection,
-        snapshots: cadResult.snapshots || {},
-        dimViews: cadResult.dim_views || {},
-        // True only when the vision reviewer explicitly passed the model —
+        reasoningEffort: delivered?.reasoningEffort ?? result.reasoningEffort,
+        hasStl: deliveredCad.has_stl,
+        hasStep: deliveredCad.has_step,
+        hasGlb: deliveredCad.has_glb,
+        stlBase64: deliveredCad.stl_base64,
+        stepBase64: deliveredCad.step_base64,
+        glbBase64: deliveredCad.glb_base64,
+        validation: finalValidation,
+        inspection: finalInspection,
+        qa: finalQa,
+        validationContract,
+        snapshots: deliveredCad.snapshots || {},
+        dimViews: deliveredCad.dim_views || {},
+        // True only when the vision reviewer explicitly passed this model —
         // not merely when a vision-capable provider ran the check.
-        visionVerified: visionPassed === true,
-        ...(result.zeroG ? { zeroG: result.zeroG } : {}),
-        ...(result.stats ? { stats: result.stats } : {}),
+        visionVerified: delivered ? false : visionPassed === true,
+        ...unresolvedFields,
+        ...((delivered?.zeroG ?? result.zeroG) ? { zeroG: delivered?.zeroG ?? result.zeroG } : {}),
+        ...((delivered?.stats ?? result.stats) ? { stats: delivered?.stats ?? result.stats } : {}),
       });
       res.end();
       return;
@@ -660,7 +828,62 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
   }
 
   // ── All retries exhausted ──
-  if (code) {
+  if (bestCandidate) {
+    console.log(`[ROUTE] Returning best valid attempt after ${MAX_RETRIES} attempts. Last error: ${lastErrorCategory}`);
+    const bc = bestCandidate;
+    if (bc.inspection) sendSSE(res, 'inspection', { inspection: bc.inspection });
+    if (bc.cadResult.snapshots) sendSSE(res, 'snapshots', { snapshots: bc.cadResult.snapshots });
+    if (bc.cadResult.dim_views) sendSSE(res, 'dim-views', { dimViews: bc.cadResult.dim_views });
+
+    updateSession(session.id, {
+      currentCode: bc.code,
+      currentParameters: bc.parameters,
+      currentDescription: bc.description,
+      currentTags: bc.tags,
+    });
+    addMessageToSession(session.id, {
+      role: 'assistant',
+      content: bc.rawResponse,
+      code: bc.code,
+      parameters: bc.parameters,
+      inspection: bc.inspection,
+      error: lastError,
+      errorCategory: lastErrorCategory,
+    });
+
+    step('deliver', 'package-check', 'Preparing deliverables', 'Packaging best valid attempt');
+    stepDone('deliver', 'Best valid attempt packaged');
+
+    sendSSE(res, 'done', {
+      success: true,
+      sessionId: session.id,
+      code: bc.code,
+      parameters: bc.parameters,
+      description: bc.description,
+      tags: bc.tags,
+      message: bc.rawResponse,
+      reasoning: bc.reasoning,
+      provider: providerId,
+      bestEffort: true,
+      warning: 'Delivered the best valid attempt after later attempts failed.',
+      hasStl: bc.cadResult.has_stl,
+      hasStep: bc.cadResult.has_step,
+      hasGlb: bc.cadResult.has_glb,
+      stlBase64: bc.cadResult.stl_base64,
+      stepBase64: bc.cadResult.step_base64,
+      glbBase64: bc.cadResult.glb_base64,
+      validation: bc.validation,
+      inspection: bc.inspection,
+      qa: (bc.inspection as any)?.qa ?? null,
+      validationContract,
+      snapshots: bc.cadResult.snapshots || {},
+      dimViews: bc.cadResult.dim_views || {},
+      visionVerified: false,
+      ...(bc.reasoningEffort ? { reasoningEffort: bc.reasoningEffort } : {}),
+      ...(bc.zeroG ? { zeroG: bc.zeroG } : {}),
+      ...(bc.stats ? { stats: bc.stats } : {}),
+    });
+  } else if (code) {
     console.log(`[ROUTE] Returning best-effort result after ${MAX_RETRIES} attempts. Last error: ${lastErrorCategory}`);
     let bestEffortData: any = {};
     try {
@@ -669,6 +892,7 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
         render_snapshots: true,
         render_png: false,
         render_dim_views: true,
+        qa_contract: validationContract,
       }) as CadResult;
       if (finalResult.success) {
         bestEffortData = {
@@ -723,6 +947,7 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
       warning: lastErrorCategory === 'SYNTAX'
         ? `The generated code still has a Python syntax error after ${MAX_RETRIES} attempts: ${lastError.replace(/\s+/g, ' ').slice(0, 300)}`
         : `Model generated but had issues after ${MAX_RETRIES} attempts. Last error category: ${lastErrorCategory}.`,
+      validationContract,
       ...bestEffortData,
     });
   } else {
@@ -733,7 +958,11 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
 
 export async function handleUpdateParams(req: Request, res: Response): Promise<void> {
   try {
-    const { code, params } = req.body as { code?: string; params?: Record<string, number> };
+    const { code, params, qaContract } = req.body as {
+      code?: string;
+      params?: Record<string, number>;
+      qaContract?: ValidationContract | null;
+    };
     if (!code) { res.status(400).json({ error: 'Code is required' }); return; }
     if (!params) { res.status(400).json({ error: 'Params are required' }); return; }
 
@@ -744,6 +973,7 @@ export async function handleUpdateParams(req: Request, res: Response): Promise<v
       render_snapshots: true,
       render_png: false,
       render_dim_views: true,
+      qa_contract: qaContract ?? null,
     }) as CadResult;
     console.log(`[PARAMS] CAD result: success=${cadResult.success}, has_stl=${cadResult.has_stl}, has_step=${cadResult.has_step}`);
 

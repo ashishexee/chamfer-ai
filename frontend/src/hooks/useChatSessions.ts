@@ -44,6 +44,7 @@ export function useChatSessions(store: AppStore) {
     setRootHashesLoading,
     setUploadProgress,
     setInspection,
+    setValidationContract,
     setModelStorageStatus,
     setHasUnsavedParamIteration,
     setIterations,
@@ -147,7 +148,10 @@ export function useChatSessions(store: AppStore) {
         setIterationsLoading(false);
 
         // Full-fidelity messages + versions attached to their turn.
-        setMessages(attachIterationsToMessages(session.messages || [], iterations));
+        const restoredMessages = attachIterationsToMessages(session.messages || [], iterations);
+        setMessages(restoredMessages);
+        const lastAssistant = [...restoredMessages].reverse().find((m: any) => m.role === "assistant");
+        setValidationContract(lastAssistant?.validationContract ?? null);
 
         const sessionParams = normalizeParameters(session.parameters);
         setParameters(sessionParams);

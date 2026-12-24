@@ -129,6 +129,9 @@ export interface Message {
   sessionId?: string;
   editMode?: boolean;
   warning?: string;
+  validationUnresolved?: boolean;
+  qaUnresolved?: boolean;
+  validationContract?: ValidationContract | null;
   inspection?: InspectionData;
   snapshots?: Record<string, string>;
   dimViews?: Record<string, string>;
@@ -212,8 +215,37 @@ export interface GenerationResult {
   tags: string[];
 }
 
+export interface ExpectedTopology {
+  b0: number;
+  b1: number;
+  b2: number;
+}
+
+export interface ValidationContract {
+  schema_version: 1;
+  units: 'mm';
+  expected_topology: ExpectedTopology | null;
+}
+
+export interface QaCheck {
+  axis: 'b0' | 'b1' | 'b2';
+  expected: number;
+  actual: number;
+  passed: boolean;
+  message: string;
+}
+
+export interface QaResult {
+  enabled: boolean;
+  passed: boolean;
+  checks: QaCheck[];
+  failures: string[];
+}
+
 export interface InspectionData {
   shape_type?: string;
+  solid_count?: number;
+  shell_count?: number;
   face_count?: number;
   edge_count?: number;
   vertex_count?: number;
@@ -221,8 +253,11 @@ export interface InspectionData {
   surface_area?: number;
   has_volume?: boolean;
   is_valid?: boolean;
+  brep_valid?: boolean;
   is_solid?: boolean;
   is_closed?: boolean | null;
+  is_watertight?: boolean;
+  mesh_manifold?: boolean;
   bounding_box?: {
     size?: number[];
     min?: number[];
@@ -230,6 +265,21 @@ export interface InspectionData {
     center?: number[];
   };
   center_of_mass?: number[];
+  topology?: {
+    betti?: { b0: number; b1: number; b2: number };
+    euler_characteristic?: number;
+    triangles?: number;
+    vertices?: number;
+    flaps_cancelled?: number;
+  } | null;
+  diagnostics?: {
+    min_face_area_mm2?: number | null;
+    max_brep_tolerance_mm?: number | null;
+    sliver_flags?: string[];
+    self_intersection_advisory?: string[];
+    stray_shell_count?: number;
+  };
+  qa?: QaResult;
   warnings?: string[];
   errors?: string[];
   all_clear?: boolean;

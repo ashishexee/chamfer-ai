@@ -30,6 +30,7 @@ with open(CONFIG_PATH, "r", encoding="utf-8") as fh:
 RENDER_SNAPSHOTS: bool = config.get("render_snapshots", False)
 RENDER_PNG: bool = config.get("render_png", False)
 RENDER_DIM_VIEWS: bool = config.get("render_dim_views", False)
+QA_CONTRACT = config.get("qa_contract")
 
 # ──────────────────────────────────────────────────────────────────────
 # 2.  Restricted execution environment
@@ -159,57 +160,40 @@ except Exception:
     pass
 
 # ──────────────────────────────────────────────────────────────────────
-# 6.  Validation
+# 6.  Validation + detailed inspection (full-shape, fault-isolated)
 # ──────────────────────────────────────────────────────────────────────
 
-val = result_shape.val()
-validation = {
-    "volume": round(val.Volume(), 3),
-    "surface_area": round(val.Area(), 3),
-    "is_valid": val.isValid(),
-    "has_volume": val.Volume() > 0,
-    "bounding_box": {
-        "size": [
-            round(val.BoundingBox().xlen, 3),
-            round(val.BoundingBox().ylen, 3),
-            round(val.BoundingBox().zlen, 3),
-        ],
-        "min": [
-            round(val.BoundingBox().xmin, 3),
-            round(val.BoundingBox().ymin, 3),
-            round(val.BoundingBox().zmin, 3),
-        ],
-        "max": [
-            round(val.BoundingBox().xmax, 3),
-            round(val.BoundingBox().ymax, 3),
-            round(val.BoundingBox().zmax, 3),
-        ],
-    },
-}
-
-warnings = []
-if validation["volume"] <= 0:
-    warnings.append("Model has zero volume")
-bb_size = validation["bounding_box"]["size"]
-if any(s > 10000 for s in bb_size):
-    warnings.append(f"Model is very large ({bb_size}mm), check units")
-if any(0 < s < 0.01 for s in bb_size):
-    warnings.append(f"Model is very small ({bb_size}mm), check units")
-validation["warnings"] = warnings
-
-(WORK / "validation.json").write_text(json.dumps(validation), encoding="utf-8")
-
-# ──────────────────────────────────────────────────────────────────────
-# 7.  Detailed inspection
-# ──────────────────────────────────────────────────────────────────────
-
-from inspector import inspect_geometry  # noqa: E402
+from validator import analyze_result_shape  # noqa: E402
 
 try:
-    inspection = inspect_geometry(result_shape)
-except Exception as ie:
-    inspection = {"error": str(ie)}
+    from validator import analyze_result_shape  # noqa: E402
+    validation, inspection = analyze_result_shape(result_shape, qa_contract=QA_CONTRACT)
+except Exception as exc:
+    msg = f"Validation failed: {exc}"
+    validation = {
+        "is_valid": False,
+        "brep_valid": False,
+        "is_watertight": False,
+        "mesh_manifold": False,
+        "errors": [msg],
+        "warnings": [],
+        "volume": 0,
+        "surface_area": 0,
+        "has_volume": False,
+        "bounding_box": {"size": [0, 0, 0], "min": [0, 0, 0], "max": [0, 0, 0]},
+    }
+    inspection = {
+        "is_valid": False,
+        "brep_valid": False,
+        "is_watertight": False,
+        "mesh_manifold": False,
+        "solid_count": 0,
+        "errors": [msg],
+        "warnings": [],
+        "all_clear": False,
+    }
 
+(WORK / "validation.json").write_text(json.dumps(validation), encoding="utf-8")
 (WORK / "inspection.json").write_text(json.dumps(inspection), encoding="utf-8")
 
 # ──────────────────────────────────────────────────────────────────────

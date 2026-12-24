@@ -22,6 +22,7 @@ class ExecuteRequest(BaseModel):
     render_snapshots: bool = False
     render_png: bool = False
     render_dim_views: bool = False
+    qa_contract: dict | None = None
 
 
 class UpdateRequest(BaseModel):
@@ -30,6 +31,7 @@ class UpdateRequest(BaseModel):
     render_snapshots: bool = False
     render_png: bool = False
     render_dim_views: bool = False
+    qa_contract: dict | None = None
 
 
 @app.get("/health")
@@ -45,6 +47,7 @@ def execute(req: ExecuteRequest):
         render_snapshots=req.render_snapshots,
         render_png=req.render_png,
         render_dim_views=req.render_dim_views,
+        qa_contract=req.qa_contract,
     )
 
     if not result["success"]:
@@ -82,6 +85,7 @@ def update_params(req: UpdateRequest):
         render_snapshots=req.render_snapshots,
         render_png=req.render_png,
         render_dim_views=req.render_dim_views,
+        qa_contract=req.qa_contract,
     )
 
     if not result["success"]:
@@ -122,6 +126,7 @@ def inspect_code(req: ExecuteRequest):
         render_snapshots=True,
         render_png=True,
         render_dim_views=True,
+        qa_contract=req.qa_contract,
     )
 
     if not result["success"]:

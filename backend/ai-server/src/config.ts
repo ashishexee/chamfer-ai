@@ -69,8 +69,8 @@ export const config = {
     },
     '0g-deepseek': {
       baseUrl: 'https://router-api.0g.ai/v1',
-      model: 'deepseek-v4.1-flash-1017-abliterated',
-      name: 'DeepSeek V4.1 Flash 1017',
+      model: 'deepseek-v4.1-flash-1214-abliterated',
+      name: 'DeepSeek V4.1 Flash 1214',
       apiKey: process.env.OG_API_KEY || '',
       supportsVision: true,
       maxTokens: 393216,
@@ -89,10 +89,10 @@ export const config = {
     // endpoint accepts it — verified live, not taken from the docs.
     // Declared first among the centralized providers so it leads that group in
     // the model picker (the API returns providers in declaration order).
-    'muse-spark-1p3-contributor': {
+    'muse-ember-1p1': {
       baseUrl: MUSE_BASE,
-      model: 'muse-spark-1.3-contributor',
-      name: 'Muse Spark 1.3 (Contributor)',
+      model: 'muse-ember-1.1',
+      name: 'Muse Ember 1.1',
       apiKey: museKey,
       supportsVision: true,
       maxTokens: 131072,

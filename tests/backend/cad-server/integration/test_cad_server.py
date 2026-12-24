@@ -95,6 +95,10 @@ class TestInspection:
         insp = data["inspection"]
         assert insp["is_valid"] is True
         assert insp["is_solid"] is True
+        assert insp["is_watertight"] is True
+        assert insp["solid_count"] == 1
+        assert insp["topology"]["betti"]["b0"] == 1
+        assert data["validation"]["errors"] == []
         assert insp["face_count"] == 6
         assert insp["edge_count"] == 12
 

@@ -75,6 +75,23 @@ PARAMETERS
 - Do not encode the same quantity in two parameters.
 - List each parameter once in the annotated form above, and mirror every parameter's type, default, min, max, and step so the coder can fill the JSON parameters object without guessing.
 
+VALIDATION CONTRACT (machine-checked, optional per request):
+After section 10 (OUT OF SCOPE) and BEFORE the final sentinel, output exactly these lines:
+
+### VALIDATION CONTRACT
+\`\`\`json
+{"schema_version":1,"units":"mm","expected_topology":{"b0":1,"b1":2,"b2":0}}
+\`\`\`
+
+Rules:
+- Derive the counts strictly from FEATURES and the CADQUERY BUILD CONTRACT; never invent features or add requirements that are not in this specification. This block is acceptance criteria derived from the spec, not a second design brief.
+- b0 = connected solid bodies. Use 1 for the required single fused solid; use null if the spec explicitly permits a gapped compound or multiple solids.
+- b1 = independent through-holes / through-loops. Count each through-hole, through-slot, threaded through-hole, and counterbored through-hole once. Do NOT count blind holes or pockets.
+- b2 = fully enclosed internal voids/cavities. Do NOT count open shells or pockets.
+- If any count is genuinely ambiguous, output exactly {"schema_version":1,"units":"mm","expected_topology":null} instead.
+- The JSON block must contain only schema_version, units, and expected_topology. No prose inside the block, no extra keys.
+- The final sentinel line must remain the last line of your output, after the closing fence.
+
 OUTPUT FORMAT (output the specification only: plain text, no code, no questions, no commentary, no markdown fences around the whole document)
 1. OBJECT & FUNCTION — what the part is, what it does, and what it interfaces with.
 2. UNITS — the unit system, and any inch standard given with its mm equivalent.
@@ -87,5 +104,5 @@ OUTPUT FORMAT (output the specification only: plain text, no code, no questions,
 9. ASSUMPTIONS — every default you chose for a gap (marked "default"), every proportion you estimated from an image (marked "estimated"), and every conflict you resolved and how.
 10. OUT OF SCOPE — what is deliberately not modeled.
 
-End the specification with this exact line on its own:
+Then output the VALIDATION CONTRACT block described above, and end with this exact line on its own:
 Build the model to this exact specification.`;

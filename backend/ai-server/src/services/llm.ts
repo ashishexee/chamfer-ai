@@ -5,6 +5,8 @@ import { buildPromptWithRefs, validateRequestedFiles } from '../lib/loader';
 import { CLARIFIER_SYSTEM_PROMPT } from './clarifier-prompt';
 import { ENHANCER_SYSTEM_PROMPT } from './enhancer-prompt';
 import { getProviderDispatcher, startFirstByteWatchdog, isAbortError, isProviderTimeout } from '../lib/http';
+import { buildValidationRepairFeedback } from './cad-validation';
+import { extractValidationContract, type ValidationContract } from './validation-contract';
 
 /**
  * `reasoning_effort` for a provider call. A per-request override — the level the
@@ -610,45 +612,12 @@ export function classifyError(error: string): { category: string; hint: string; 
 
 export function buildInspectionFeedback(inspection: any): string {
   if (!inspection) return '';
-  const parts: string[] = [];
-  if (inspection.errors && inspection.errors.length > 0) {
-    parts.push('Geometry inspection found errors:');
-    for (const err of inspection.errors) parts.push(`- ${err}`);
-  }
-  if (inspection.warnings && inspection.warnings.length > 0) {
-    parts.push('Geometry inspection warnings:');
-    for (const w of inspection.warnings) parts.push(`- ${w}`);
-  }
-  if (parts.length > 0) parts.push('Fix the code and return the complete updated JSON.');
-  return parts.join('\n');
+  return buildValidationRepairFeedback({}, inspection);
 }
 
 export function buildValidationFeedback(validation: any): string {
   if (!validation) return '';
-  const warnings = validation.warnings || [];
-  if (warnings.length === 0) return '';
-  const parts: string[] = [];
-  parts.push('Geometry validation found issues:');
-  if (validation.volume === 0 || !validation.has_volume) {
-    parts.push('- The model has ZERO volume. Use .extrude(), .revolve(), or .box() to create a solid body.');
-  }
-  if (validation.bounding_box) {
-    const size = validation.bounding_box.size;
-    if (size && size.some((s: number) => s > 10000)) {
-      parts.push(`- The model is very large (${size.join('x')}mm). Check units — use millimeters.`);
-    }
-    if (size && size.some((s: number) => s > 0 && s < 0.01)) {
-      parts.push(`- The model is very small (${size.join('x')}mm). Check units — use millimeters.`);
-    }
-  }
-  if (validation.is_valid === false) {
-    parts.push('- The shape is not a valid B-rep solid. Check for self-intersecting geometry or incomplete booleans.');
-  }
-  for (const w of warnings) {
-    if (!parts.some(p => p.includes(w))) parts.push(`- ${w}`);
-  }
-  parts.push('Fix the code and return the complete updated JSON.');
-  return parts.join('\n');
+  return buildValidationRepairFeedback(validation, {});
 }
 
 // ─── LLM Streaming Call ──────────────────────────────────────────────
@@ -742,6 +711,8 @@ import { logTokenCounts } from './context-manager';
 export interface GenerateOptions {
   prompt: string;
   images?: string[];
+  /** Auto-validation renders attached to the LAST user message on repair turns. */
+  feedbackImages?: string[];
   sessionHistory?: SessionMessage[];
   previousCode?: string;
   errorFeedback?: string;
@@ -756,7 +727,7 @@ export interface GenerateOptions {
 export async function generateCadQueryCodeStream(
   options: GenerateOptions,
 ): Promise<LLMResult> {
-  const { prompt, images, sessionHistory, previousCode, errorFeedback, repair, providerId, reasoningEffort, callbacks } = options;
+  const { prompt, images, feedbackImages, sessionHistory, previousCode, errorFeedback, repair, providerId, reasoningEffort, callbacks } = options;
   const provider = config.providers[providerId || '0g'] || config.providers['0g'];
   const llm = new OpenAI({ apiKey: provider.apiKey, baseURL: provider.baseUrl, fetchOptions: { dispatcher: getProviderDispatcher() } });
   const isZeroG = provider.isZeroG === true;
@@ -861,7 +832,10 @@ ${messageContent}`;
       // the error made models regenerate from scratch and repeat the mistake.
       messages.push(currentUserMessage);
       messages.push({ role: 'assistant', content: JSON.stringify({ code: previousCode }) });
-      messages.push({ role: 'user', content: errorFeedback });
+      const repairContent = feedbackImages && feedbackImages.length > 0
+        ? buildVisionContent(errorFeedback || '', feedbackImages)
+        : errorFeedback;
+      messages.push({ role: 'user', content: repairContent as any });
     } else {
       messages.push(currentUserMessage);
     }
@@ -1492,13 +1466,18 @@ function isValidSpec(spec: string): boolean {
  * detailed DESIGN SPECIFICATION. Never throws: on any failure it returns the
  * original prompt so generation is never blocked.
  */
+export interface EnhancedPromptResult {
+  prompt: string;
+  contract: ValidationContract | null;
+}
+
 export async function enhancePrompt(input: {
   prompt: string;
   images?: string[];
   answers?: string;
   answerList?: Array<{ question: string; answer: string }>;
   providerId?: string;
-}): Promise<string> {
+}): Promise<EnhancedPromptResult> {
   const { prompt, images, answers, answerList, providerId } = input;
 
   // Reading images into the spec needs vision. If the chosen provider can't
@@ -1554,12 +1533,15 @@ export async function enhancePrompt(input: {
 
     if (!isValidSpec(spec)) {
       console.warn('[ENHANCER] Output failed validation; falling back to the original prompt');
-      return prompt;
+      return { prompt, contract: null };
     }
-    console.log(`[ENHANCER] Specification ready: ${spec.length} chars`);
-    return spec;
+    const { spec: cleanedSpec, contract } = extractValidationContract(spec);
+    console.log(
+      `[ENHANCER] Specification ready: ${cleanedSpec.length} chars (contract=${contract ? 'yes' : 'no'})`,
+    );
+    return { prompt: cleanedSpec, contract };
   } catch (e: unknown) {
     console.error(`[ENHANCER] Failed: ${(e as any)?.message ?? e}`);
-    return prompt;
+    return { prompt, contract: null };
   }
 }
