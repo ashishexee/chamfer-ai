@@ -55,6 +55,7 @@ export function useGeneration(
     setSnapshots,
     setDimViews,
     setInspection,
+    setValidationContract,
     setExportFilename,
     setHasUnsavedParamIteration,
     setModelStorageStatus,
@@ -532,6 +533,8 @@ export function useGeneration(
             (finalData.reasoning && String(finalData.reasoning).trim()) ||
             reasoningBufferRef.current?.trim() ||
             undefined;
+          const validationContract = finalData.validationContract ?? null;
+          setValidationContract(validationContract);
 
           const assistantMsg: Message = {
             role: "assistant",
@@ -553,7 +556,10 @@ export function useGeneration(
             visionFeedback: visionFeedback || undefined,
             zeroG: finalData.zeroG,
             stats: finalData.stats,
-            warning: streamWarning || undefined,
+            warning: streamWarning || finalData.warning || undefined,
+            validationUnresolved: finalData.validationUnresolved,
+            qaUnresolved: finalData.qaUnresolved,
+            validationContract,
             sessionId: finalData.sessionId,
             editMode: editMode || false,
             steps: liveSteps,
@@ -941,6 +947,7 @@ export function useGeneration(
     setSnapshots({});
     setDimViews({});
     setInspection(null);
+    setValidationContract(null);
     setSessionId(undefined);
     setEditingMessageIndex(null);
     setChatSessionId(null);

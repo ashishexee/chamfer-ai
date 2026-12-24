@@ -20,11 +20,14 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
   const warnings = Array.from(new Set([...(inspection.warnings || []), ...diagnosticFlags]));
   const hasErrors = errors.length > 0;
   const hasWarnings = warnings.length > 0;
+  const qa = inspection.qa;
+  const qaFailed = qa?.enabled === true && qa.passed === false;
   const isClean = inspection.is_valid !== false
     && inspection.is_watertight !== false
     && inspection.mesh_manifold !== false
     && !hasErrors
     && !hasWarnings
+    && !qaFailed
     && inspection.all_clear !== false;
   const allClear = isClean;
 
@@ -103,6 +106,32 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
               </span>
             </span>
           )}
+        </div>
+      )}
+
+      {/* Reference-free topology QA (optional contract) */}
+      {qa?.enabled && (
+        <div
+          className={`rounded-md px-2.5 py-1.5 text-[10px] ring-1 ${
+            qa.passed
+              ? 'bg-emerald-400/[0.06] text-emerald-400/90 ring-emerald-400/10'
+              : 'bg-yellow-400/[0.07] text-yellow-400/95 ring-yellow-400/10'
+          }`}
+        >
+          <div className="mb-1 flex items-center gap-1.5 font-medium">
+            <CheckCircle className="h-3 w-3" />
+            <span>
+              Topology QA: {qa.passed ? 'passed' : 'mismatch (valid solid; topology differs)'}
+            </span>
+          </div>
+          <div className="space-y-0.5 font-mono">
+            {(qa.checks || []).map((check) => (
+              <div key={check.axis} className={check.passed ? 'opacity-75' : 'font-semibold'}>
+                {check.axis}: expected {check.expected}, actual {check.actual}
+                {check.passed ? ' ✓' : ' ✗'}
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

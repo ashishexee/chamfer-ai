@@ -130,6 +130,8 @@ export interface Message {
   editMode?: boolean;
   warning?: string;
   validationUnresolved?: boolean;
+  qaUnresolved?: boolean;
+  validationContract?: ValidationContract | null;
   inspection?: InspectionData;
   snapshots?: Record<string, string>;
   dimViews?: Record<string, string>;
@@ -213,6 +215,33 @@ export interface GenerationResult {
   tags: string[];
 }
 
+export interface ExpectedTopology {
+  b0: number;
+  b1: number;
+  b2: number;
+}
+
+export interface ValidationContract {
+  schema_version: 1;
+  units: 'mm';
+  expected_topology: ExpectedTopology | null;
+}
+
+export interface QaCheck {
+  axis: 'b0' | 'b1' | 'b2';
+  expected: number;
+  actual: number;
+  passed: boolean;
+  message: string;
+}
+
+export interface QaResult {
+  enabled: boolean;
+  passed: boolean;
+  checks: QaCheck[];
+  failures: string[];
+}
+
 export interface InspectionData {
   shape_type?: string;
   solid_count?: number;
@@ -249,6 +278,7 @@ export interface InspectionData {
     self_intersection_advisory?: string[];
     stray_shell_count?: number;
   };
+  qa?: QaResult;
   warnings?: string[];
   errors?: string[];
   all_clear?: boolean;

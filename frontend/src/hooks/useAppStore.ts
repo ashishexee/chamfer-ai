@@ -11,6 +11,7 @@ import type {
   ReasoningEffort,
   ModelIteration,
   IterationContents,
+  ValidationContract,
 } from "@/types";
 import type {
   ArtifactReceipt,
@@ -94,6 +95,7 @@ export function useAppStore() {
   const [snapshots, setSnapshots] = useState<Record<string, string>>({});
   const [dimViews, setDimViews] = useState<Record<string, string>>({});
   const [inspection, setInspection] = useState<InspectionData | null>(null);
+  const [validationContract, setValidationContract] = useState<ValidationContract | null>(null);
   const [exportFilename, setExportFilename] = useState("model");
 
   // ── Artifact storage state ──
@@ -178,6 +180,7 @@ export function useAppStore() {
     resetParams,
   } = useParamUpdate({
     currentCode,
+    validationContract,
     stlObjectUrl,
     onStlUpdate: setStlUrl,
     onStlObjectUrlUpdate: setStlObjectUrl,
@@ -265,6 +268,8 @@ export function useAppStore() {
     setDimViews,
     inspection,
     setInspection,
+    validationContract,
+    setValidationContract,
     exportFilename,
     setExportFilename,
 

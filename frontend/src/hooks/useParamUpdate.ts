@@ -1,9 +1,10 @@
 import { useState, useRef, useCallback } from 'react';
-import type { ParameterSchema } from '@/types';
+import type { ParameterSchema, ValidationContract } from '@/types';
 import { API_URL } from '@/lib/constants';
 
 interface UseParamUpdateOptions {
   currentCode: string;
+  validationContract?: ValidationContract | null;
   stlObjectUrl: string | null;
   onStlUpdate: (url: string) => void;
   /** Keep the store's revocable object URL in sync with the live URL. */
@@ -24,6 +25,7 @@ interface UseParamUpdateOptions {
 
 export function useParamUpdate({
   currentCode,
+  validationContract,
   stlObjectUrl,
   onStlUpdate,
   onStlObjectUrlUpdate,
@@ -74,7 +76,11 @@ export function useParamUpdate({
         const res = await fetch(`${API_URL}/api/update-params`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-          body: JSON.stringify({ code: currentCode, params: newVals }),
+          body: JSON.stringify({
+            code: currentCode,
+            params: newVals,
+            qaContract: validationContract ?? null,
+          }),
         });
         const data = await res.json();
 
