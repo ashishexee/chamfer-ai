@@ -89,6 +89,16 @@ describe('CAD validation feedback helpers', () => {
     expect(selectFeedbackImages({ supportsVision: true, lastErrorCategory: 'GEOMETRY_FEEDBACK' })).toBeUndefined();
   });
 
+  it('prefers valid candidates with fewer QA failures; disabled QA has no penalty', () => {
+    const pass = { enabled: true, passed: true, checks: [{ passed: true }, { passed: true }], failures: [] };
+    const failOne = { enabled: true, passed: false, checks: [{ passed: false }, { passed: true }], failures: ['x'] };
+    const failTwo = { enabled: true, passed: false, checks: [{ passed: false }, { passed: false }], failures: ['x', 'y'] };
+    expect(candidateRank({ is_valid: true }, { is_valid: true }, pass)).toBe(1000);
+    expect(candidateRank({ is_valid: true }, { is_valid: true }, failOne)).toBe(990);
+    expect(candidateRank({ is_valid: true }, { is_valid: true }, failTwo)).toBe(980);
+    expect(candidateRank({ is_valid: true }, { is_valid: true }, { enabled: false, passed: true, checks: [], failures: [] })).toBe(1000);
+  });
+
   it('keeps the earlier candidate on ties and never lets invalid replace valid', () => {
     const a = { id: 'a', rank: 1000 };
     const b = { id: 'b', rank: 1000 };
