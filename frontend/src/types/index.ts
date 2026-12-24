@@ -129,6 +129,7 @@ export interface Message {
   sessionId?: string;
   editMode?: boolean;
   warning?: string;
+  validationUnresolved?: boolean;
   inspection?: InspectionData;
   snapshots?: Record<string, string>;
   dimViews?: Record<string, string>;
@@ -214,6 +215,8 @@ export interface GenerationResult {
 
 export interface InspectionData {
   shape_type?: string;
+  solid_count?: number;
+  shell_count?: number;
   face_count?: number;
   edge_count?: number;
   vertex_count?: number;
@@ -223,6 +226,8 @@ export interface InspectionData {
   is_valid?: boolean;
   is_solid?: boolean;
   is_closed?: boolean | null;
+  is_watertight?: boolean;
+  mesh_manifold?: boolean;
   bounding_box?: {
     size?: number[];
     min?: number[];
@@ -230,6 +235,20 @@ export interface InspectionData {
     center?: number[];
   };
   center_of_mass?: number[];
+  topology?: {
+    betti?: { b0: number; b1: number; b2: number };
+    euler_characteristic?: number;
+    triangles?: number;
+    vertices?: number;
+    flaps_cancelled?: number;
+  } | null;
+  diagnostics?: {
+    min_face_area_mm2?: number | null;
+    max_brep_tolerance_mm?: number | null;
+    sliver_flags?: string[];
+    self_intersection_advisory?: string[];
+    stray_shell_count?: number;
+  };
   warnings?: string[];
   errors?: string[];
   all_clear?: boolean;
