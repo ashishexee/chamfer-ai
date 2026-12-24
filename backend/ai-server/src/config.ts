@@ -69,8 +69,8 @@ export const config = {
     },
     '0g-deepseek': {
       baseUrl: 'https://router-api.0g.ai/v1',
-      model: 'deepseek-v4.1-flash-1017-abliterated',
-      name: 'DeepSeek V4.1 Flash 1017',
+      model: 'deepseek-v4.1-flash-1214-abliterated',
+      name: 'DeepSeek V4.1 Flash 1214',
       apiKey: process.env.OG_API_KEY || '',
       supportsVision: true,
       maxTokens: 393216,
