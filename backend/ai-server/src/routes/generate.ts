@@ -301,13 +301,14 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
   if (!editMode && !isFollowUp) {
     step('enhance', 'sparkles', 'Enhancing the prompt', 'Turning your request into a detailed design specification');
     try {
-      effectivePrompt = await enhancePrompt({
+      const enhanced = await enhancePrompt({
         prompt,
         images,
         answers,
         answerList,
         providerId: clarificationProvider || providerId,
       });
+      effectivePrompt = enhanced.prompt;
       stepDone('enhance', 'Design specification ready');
     } catch (err) {
       console.error(`[ROUTE] Enhancement failed: ${err}`);

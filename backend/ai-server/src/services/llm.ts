@@ -6,6 +6,7 @@ import { CLARIFIER_SYSTEM_PROMPT } from './clarifier-prompt';
 import { ENHANCER_SYSTEM_PROMPT } from './enhancer-prompt';
 import { getProviderDispatcher, startFirstByteWatchdog, isAbortError, isProviderTimeout } from '../lib/http';
 import { buildValidationRepairFeedback } from './cad-validation';
+import { extractValidationContract, type ValidationContract } from './validation-contract';
 
 /**
  * `reasoning_effort` for a provider call. A per-request override — the level the
@@ -1465,13 +1466,18 @@ function isValidSpec(spec: string): boolean {
  * detailed DESIGN SPECIFICATION. Never throws: on any failure it returns the
  * original prompt so generation is never blocked.
  */
+export interface EnhancedPromptResult {
+  prompt: string;
+  contract: ValidationContract | null;
+}
+
 export async function enhancePrompt(input: {
   prompt: string;
   images?: string[];
   answers?: string;
   answerList?: Array<{ question: string; answer: string }>;
   providerId?: string;
-}): Promise<string> {
+}): Promise<EnhancedPromptResult> {
   const { prompt, images, answers, answerList, providerId } = input;
 
   // Reading images into the spec needs vision. If the chosen provider can't
@@ -1527,12 +1533,15 @@ export async function enhancePrompt(input: {
 
     if (!isValidSpec(spec)) {
       console.warn('[ENHANCER] Output failed validation; falling back to the original prompt');
-      return prompt;
+      return { prompt, contract: null };
     }
-    console.log(`[ENHANCER] Specification ready: ${spec.length} chars`);
-    return spec;
+    const { spec: cleanedSpec, contract } = extractValidationContract(spec);
+    console.log(
+      `[ENHANCER] Specification ready: ${cleanedSpec.length} chars (contract=${contract ? 'yes' : 'no'})`,
+    );
+    return { prompt: cleanedSpec, contract };
   } catch (e: unknown) {
     console.error(`[ENHANCER] Failed: ${(e as any)?.message ?? e}`);
-    return prompt;
+    return { prompt, contract: null };
   }
 }
