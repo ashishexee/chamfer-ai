@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search, HelpCircle, Code, Cpu, Ruler, Camera, Eye,
@@ -49,6 +49,23 @@ export function WorkflowTimeline({ steps, reasoning }: WorkflowTimelineProps) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [reasoningOpen, setReasoningOpen] = useState(false);
   const seenRef = useRef<Set<string>>(new Set());
+  const reasoningScrollRef = useRef<HTMLDivElement>(null);
+  const reasoningPinnedRef = useRef(true);
+
+  const handleReasoningScroll = useCallback(() => {
+    const el = reasoningScrollRef.current;
+    if (!el) return;
+    reasoningPinnedRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+  }, []);
+
+  // Follow live reasoning chunks while the panel is open, unless the user has
+  // scrolled up to read earlier text.
+  useEffect(() => {
+    if (!reasoningOpen) return;
+    const el = reasoningScrollRef.current;
+    if (!el || !reasoningPinnedRef.current) return;
+    el.scrollTop = el.scrollHeight;
+  }, [reasoning, steps, reasoningOpen]);
 
   // Canonical order (safety net against out-of-order SSE arrival), then reveal
   // filter: pending steps are hidden until their turn comes — and once a step
@@ -246,7 +263,13 @@ export function WorkflowTimeline({ steps, reasoning }: WorkflowTimelineProps) {
       {(hasRealReasoning || syntheticReasoning) && (
         <div className="border-t border-adam-neutral-700/20 px-3 py-2">
           <button
-            onClick={() => setReasoningOpen(prev => !prev)}
+            onClick={() => {
+              setReasoningOpen(prev => {
+                const next = !prev;
+                if (next) reasoningPinnedRef.current = true;
+                return next;
+              });
+            }}
             className="w-full flex items-center gap-1.5 font-title font-bold text-adam-text-secondary hover:text-adam-text-primary transition-colors uppercase tracking-wider"
           >
             <Brain className="h-3 w-3" />
@@ -277,7 +300,11 @@ export function WorkflowTimeline({ steps, reasoning }: WorkflowTimelineProps) {
                 transition={{ duration: 0.2, ease: [0.25, 1, 0.5, 1] }}
                 className="overflow-hidden"
               >
-                <div className="mt-1.5 text-[10px] text-adam-text-secondary/80 bg-adam-bg-dark/40 rounded-lg p-2.5 max-h-48 overflow-y-auto whitespace-pre-wrap font-mono leading-relaxed ring-1 ring-adam-neutral-700/15">
+                <div
+                  ref={reasoningScrollRef}
+                  onScroll={handleReasoningScroll}
+                  className="mt-1.5 text-[10px] text-adam-text-secondary/80 bg-adam-bg-dark/40 rounded-lg p-2.5 max-h-48 overflow-y-auto whitespace-pre-wrap font-mono leading-relaxed ring-1 ring-adam-neutral-700/15"
+                >
                   {hasRealReasoning ? reasoning : syntheticReasoning}
                 </div>
               </motion.div>
