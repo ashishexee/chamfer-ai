@@ -18,6 +18,12 @@ import {
   selectBestCandidate,
   selectFeedbackImages,
 } from '../services/cad-validation';
+import {
+  buildAcceptanceBlock,
+  buildQaRepairFeedback,
+  type QaResult,
+  type ValidationContract,
+} from '../services/validation-contract';
 import { config, type ReasoningEffort } from '../config';
 import { RETRY_TEMPLATE } from '../lib/loader';
 import { expandPrompt } from '../services/prompt-expander';
@@ -58,7 +64,7 @@ function sendSSE(res: Response, event: string, data: unknown) {
 // instructions (vision verdicts, geometry diagnostics, missing-code
 // notices). These bypass the generic RETRY_TEMPLATE — re-classifying them
 // would produce a mismatched "fix hint".
-const TARGETED_RETRY_CATEGORIES = new Set(['VISION_FIX', 'GEOMETRY_FEEDBACK', 'NO_CODE']);
+const TARGETED_RETRY_CATEGORIES = new Set(['VISION_FIX', 'GEOMETRY_FEEDBACK', 'QA_FEEDBACK', 'NO_CODE']);
 
 function buildTargetedRetry(feedback: string, code: string): string {
   const codeBlock = code && code.length > 0
@@ -134,6 +140,7 @@ interface CadResult {
       flaps_cancelled?: number;
     } | null;
     diagnostics?: Record<string, unknown>;
+    qa?: QaResult;
     warnings?: string[];
     errors?: string[];
     all_clear?: boolean;
@@ -209,6 +216,7 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
 
   // effectivePrompt starts as raw user input — expandPrompt() runs AFTER clarifier
   let effectivePrompt = prompt;
+  let validationContract: ValidationContract | null = null;
 
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
@@ -308,8 +316,19 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
         answerList,
         providerId: clarificationProvider || providerId,
       });
-      effectivePrompt = enhanced.prompt;
-      stepDone('enhance', 'Design specification ready');
+      validationContract = enhanced.contract;
+      effectivePrompt = [enhanced.prompt, buildAcceptanceBlock(validationContract)]
+        .filter(Boolean)
+        .join('\n\n');
+      console.log(
+        `[ROUTE] ENHANCED PROMPT (post-enhancer, contract=${validationContract ? 'yes' : 'no'}):\n${effectivePrompt}`,
+      );
+      stepDone(
+        'enhance',
+        validationContract?.expected_topology
+          ? 'Design specification + topology acceptance criteria ready'
+          : 'Design specification ready',
+      );
     } catch (err) {
       console.error(`[ROUTE] Enhancement failed: ${err}`);
       stepDone('enhance', 'Proceeding with the original prompt');
@@ -369,6 +388,9 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
   // Last actual visual-review verdict; undefined = vision never ran / no verdict.
   let visionPassed: boolean | undefined;
   let validationUnresolved = false;
+  let qaUnresolved = false;
+  let qaWarning = '';
+  let currentQa: QaResult | null = null;
   let lastIsoImage: string | undefined;
   let bestCandidate: CandidateSnapshot | null = null;
   let currentRank = -1;
@@ -537,6 +559,7 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
         render_snapshots: wantSvgSnapshots,
         render_png: wantPngSnapshots,
         render_dim_views: true,
+        qa_contract: validationContract,
       }) as CadResult;
 
       console.log(`[ROUTE] CAD result: success=${cadResult.success}`);
@@ -566,7 +589,7 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
       const hasGeometryFailure = hasValidationFailure(validation, inspection);
       if (!hasGeometryFailure) validationUnresolved = false;
 
-      currentRank = candidateRank(validation, inspection);
+      currentRank = candidateRank(validation, inspection, inspection?.qa);
       if (currentRank >= 0) {
         bestCandidate = selectBestCandidate(bestCandidate, {
           rank: currentRank,
@@ -606,6 +629,8 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
         stepDone('dimviews', `${Object.keys(cadResult.dim_views).length} orthographic views with dimensions`);
       }
 
+      currentQa = (inspection?.qa as QaResult | undefined) ?? null;
+
       // Check hard validation failures (warnings/advisories never trigger repair)
       if (hasGeometryFailure) {
         if (attempt < MAX_RETRIES - 1) {
@@ -629,6 +654,37 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
         sendSSE(res, 'validation-warning', {
           warnings: validation?.warnings || [],
           errors: validation?.errors || [],
+          inspection,
+        });
+      }
+
+      // Reference-free topology QA: only meaningful when the solid is valid.
+      // Mismatch is NOT a validity failure — it may drive repair + surface warnings.
+      const qa = !hasGeometryFailure ? currentQa : null;
+      const qaFailed = qa?.enabled === true && qa.passed === false;
+      if (!qaFailed) {
+        qaUnresolved = false;
+        qaWarning = '';
+      } else if (qa) {
+        qaWarning = (qa.failures || []).join('; ');
+        if (attempt < MAX_RETRIES - 1) {
+          console.log(`[ROUTE] Topology QA mismatch — feeding back to LLM: ${qaWarning.slice(0, 160)}`);
+          step('repair', 'wrench', 'Repairing model', 'Fixing topology QA mismatches and retrying');
+          lastError = buildQaRepairFeedback(qa);
+          lastErrorCategory = 'QA_FEEDBACK';
+          sendSSE(res, 'validation-warning', {
+            warnings: qa.failures || [],
+            inspection,
+          });
+          stepDone('repair', 'QA repair instructions sent — retrying');
+          attempt++;
+          continue;
+        }
+        qaUnresolved = true;
+        step('repair', 'wrench', 'Repairing model', 'Topology QA still reports mismatches after the retry budget', 'error');
+        stepError('repair', qaWarning.slice(0, 300));
+        sendSSE(res, 'validation-warning', {
+          warnings: qa.failures || [],
           inspection,
         });
       }
@@ -708,6 +764,24 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
       console.log(`[ROUTE] SUCCESS on attempt ${attempt + 1}${supportsVision ? (visionPassed ? ' (vision-verified)' : ' (vision NOT verified)') : ''}${delivered ? ' (delivered earlier best valid attempt)' : ''}`);
       stepDone('deliver', 'Files packaged and ready');
 
+      const unresolvedFields: Record<string, unknown> = {};
+      const unresolvedWarnings: string[] = [];
+      if (!delivered && validationUnresolved) {
+        unresolvedFields.validationUnresolved = true;
+        unresolvedWarnings.push(
+          `Geometry validation still reports unresolved issues: ${validationFeedback.replace(/\s+/g, ' ').slice(0, 300)}`,
+        );
+      }
+      if (!delivered && qaUnresolved) {
+        unresolvedFields.qaUnresolved = true;
+        unresolvedWarnings.push(
+          `Topology QA still reports mismatches: ${qaWarning.replace(/\s+/g, ' ').slice(0, 300)}`,
+        );
+      }
+      if (unresolvedWarnings.length > 0) {
+        unresolvedFields.warning = unresolvedWarnings.join(' ');
+      }
+
       sendSSE(res, 'done', {
         success: true,
         sessionId: session.id,
@@ -727,15 +801,14 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
         glbBase64: deliveredCad.glb_base64,
         validation: finalValidation,
         inspection: finalInspection,
+        qa: (finalInspection as any)?.qa ?? currentQa,
+        validationContract,
         snapshots: deliveredCad.snapshots || {},
         dimViews: deliveredCad.dim_views || {},
         // True only when the vision reviewer explicitly passed this model —
         // not merely when a vision-capable provider ran the check.
         visionVerified: delivered ? false : visionPassed === true,
-        ...(validationUnresolved && !delivered ? {
-          validationUnresolved: true,
-          warning: `Geometry validation still reports unresolved issues: ${validationFeedback.replace(/\s+/g, ' ').slice(0, 300)}`,
-        } : {}),
+        ...unresolvedFields,
         ...((delivered?.zeroG ?? result.zeroG) ? { zeroG: delivered?.zeroG ?? result.zeroG } : {}),
         ...((delivered?.stats ?? result.stats) ? { stats: delivered?.stats ?? result.stats } : {}),
       });
@@ -798,6 +871,8 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
       glbBase64: bc.cadResult.glb_base64,
       validation: bc.validation,
       inspection: bc.inspection,
+      qa: (bc.inspection as any)?.qa ?? null,
+      validationContract,
       snapshots: bc.cadResult.snapshots || {},
       dimViews: bc.cadResult.dim_views || {},
       visionVerified: false,
@@ -814,6 +889,7 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
         render_snapshots: true,
         render_png: false,
         render_dim_views: true,
+        qa_contract: validationContract,
       }) as CadResult;
       if (finalResult.success) {
         bestEffortData = {
@@ -868,6 +944,7 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
       warning: lastErrorCategory === 'SYNTAX'
         ? `The generated code still has a Python syntax error after ${MAX_RETRIES} attempts: ${lastError.replace(/\s+/g, ' ').slice(0, 300)}`
         : `Model generated but had issues after ${MAX_RETRIES} attempts. Last error category: ${lastErrorCategory}.`,
+      validationContract,
       ...bestEffortData,
     });
   } else {
@@ -878,7 +955,11 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
 
 export async function handleUpdateParams(req: Request, res: Response): Promise<void> {
   try {
-    const { code, params } = req.body as { code?: string; params?: Record<string, number> };
+    const { code, params, qaContract } = req.body as {
+      code?: string;
+      params?: Record<string, number>;
+      qaContract?: ValidationContract | null;
+    };
     if (!code) { res.status(400).json({ error: 'Code is required' }); return; }
     if (!params) { res.status(400).json({ error: 'Params are required' }); return; }
 
@@ -889,6 +970,7 @@ export async function handleUpdateParams(req: Request, res: Response): Promise<v
       render_snapshots: true,
       render_png: false,
       render_dim_views: true,
+      qa_contract: qaContract ?? null,
     }) as CadResult;
     console.log(`[PARAMS] CAD result: success=${cadResult.success}, has_stl=${cadResult.has_stl}, has_step=${cadResult.has_step}`);
 
