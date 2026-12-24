@@ -36,7 +36,7 @@ export const PROVIDERS: Provider[] = [
   { id: 'glm-5p1', name: 'GLM 5.1', desc: '202K ctx' },
   { id: 'glm-5p2', name: 'GLM 5.2', desc: 'Opus-level · 1M ctx' },
   { id: 'glm-5p3-flash', name: 'GLM 5.3 Flash', desc: 'Vision · 1M ctx · Max reasoning' },
-  { id: 'muse-spark-1p3-contributor', name: 'Muse Spark 1.3 (Contributor)', desc: 'Agentic coding · 1M ctx · Vision · X-High reasoning' },
+  { id: 'muse-ember-1p1', name: 'Muse Spark 1.3 (Contributor)', desc: 'Agentic coding · 1M ctx · Vision · X-High reasoning' },
   { id: 'groq', name: 'Qwen3-32B', desc: 'Fast · 6K TPM limit · Text only' },
   { id: 'groq-vision', name: 'Llama 4 Scout', desc: 'Vision · 6K TPM limit' },
 ];
