@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
-import type { ParameterSchema, ValidationContract } from '@/types';
+import type { Design, ParameterSchema, ValidationContract } from '@/types';
 import { API_URL } from '@/lib/constants';
 
 interface UseParamUpdateOptions {
@@ -19,6 +19,7 @@ interface UseParamUpdateOptions {
   onSnapshotsUpdate?: (snapshots: Record<string, string>) => void;
   onDimViewsUpdate?: (dimViews: Record<string, string>) => void;
   onInspectionUpdate?: (inspection: any) => void;
+  onDesignUpdate?: (design: Design | null) => void;
   onUpdateComplete?: (data: any) => void;
   getAuthHeaders: () => Record<string, string>;
 }
@@ -38,6 +39,7 @@ export function useParamUpdate({
   onSnapshotsUpdate,
   onDimViewsUpdate,
   onInspectionUpdate,
+  onDesignUpdate,
   onUpdateComplete,
   getAuthHeaders,
 }: UseParamUpdateOptions) {
@@ -107,6 +109,7 @@ export function useParamUpdate({
         if (data.snapshots) onSnapshotsUpdate?.(data.snapshots);
         if (data.dimViews) onDimViewsUpdate?.(data.dimViews);
         if (data.inspection) onInspectionUpdate?.(data.inspection);
+        if (data.design) onDesignUpdate?.(data.design);
 
         if (data.parameters) {
           const paramsObj = Array.isArray(data.parameters)
@@ -150,6 +153,7 @@ export function useParamUpdate({
     onSnapshotsUpdate,
     onDimViewsUpdate,
     onInspectionUpdate,
+    onDesignUpdate,
     onUpdateComplete,
     getAuthHeaders,
   ]);

@@ -5,6 +5,7 @@ import type { AppStore } from "@/hooks/useAppStore";
 import { PARAM_PHASES } from "@/lib/constants";
 import { normalizeParameters, parameterDefaults } from "@/lib/iterations";
 import { ParameterPanel } from "@/components/cad/ParameterPanel";
+import { PartsPanel } from "@/components/cad/PartsPanel";
 import { ExportSection } from "@/components/cad/ExportSection";
 import { CodeSection } from "@/components/cad/CodeSection";
 import { SnapshotGallery } from "@/components/cad/SnapshotGallery";
@@ -97,6 +98,14 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
     modelStorageStatus,
     stlBase64,
     stepBase64,
+    glbBase64,
+    design,
+    appearanceOverrides,
+    setAppearanceOverrides,
+    selectedPart,
+    setSelectedPart,
+    partsExpanded,
+    setPartsExpanded,
     exportFilename,
     setExportFilename,
     rootHashes,
@@ -121,6 +130,11 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
     : paramValues;
   const shownStlBase64 = pv ? pv.stlBase64 : stlBase64;
   const shownStepBase64 = pv ? pv.stepBase64 : stepBase64;
+  const shownGlbBase64 = pv ? pv.glbBase64 : glbBase64;
+  const shownDesign = pv ? pv.design ?? null : design;
+  const shownAppearance: Record<string, string> = pv
+    ? shownDesign?.appearance ?? {}
+    : appearanceOverrides;
   const shownInspection = pv ? pv.inspection ?? null : inspection;
   const shownSnapshots: Record<string, string> = pv ? pv.snapshots ?? {} : snapshots;
   const shownRootHashes = pv ? pv.rootHashes : rootHashes;
@@ -130,7 +144,9 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
   const hasInspection = shownInspection != null;
   const hasSnapshots = Object.keys(shownSnapshots).length > 0;
   const hasParameters = Object.keys(shownParameters).length > 0;
-  const hasExport = !!(shownStlBase64 || shownStepBase64 || shownArtifacts?.stl || shownArtifacts?.step);
+  const shownParts = shownDesign?.parts ?? [];
+  const hasParts = shownParts.length > 0;
+  const hasExport = !!(shownStlBase64 || shownStepBase64 || shownGlbBase64 || shownArtifacts?.stl || shownArtifacts?.step || shownArtifacts?.glb);
   const hasCode = !!shownCode;
   const isEmpty = !hasParameters && !hasCode;
 
@@ -174,6 +190,37 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
         {hasInspection && inspectExpanded && (
           <div className="border-b border-adam-neutral-700/40">
             <InspectionPanel inspection={shownInspection!} />
+          </div>
+        )}
+
+        {/* Parts */}
+        {hasParts && (
+          <div className="border-b border-adam-neutral-700/40">
+            <SectionHeader
+              label="Parts"
+              expanded={partsExpanded}
+              onToggle={() => setPartsExpanded(!partsExpanded)}
+              count={`${shownParts.length} parts`}
+            />
+            {partsExpanded && (
+              <PartsPanel
+                parts={shownParts}
+                appearance={shownAppearance}
+                selectedPart={selectedPart}
+                onSelectPart={setSelectedPart}
+                onColorChange={(name, hex) => {
+                  if (isPreviewing) return;
+                  const base = shownParts.find((p) => p.name === name)?.color?.toLowerCase();
+                  setAppearanceOverrides((prev) => {
+                    const next = { ...prev };
+                    if (base && hex.toLowerCase() === base) delete next[name];
+                    else next[name] = hex.toLowerCase();
+                    return next;
+                  });
+                }}
+                readOnly={isPreviewing}
+              />
+            )}
           </div>
         )}
 
@@ -280,13 +327,18 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
               <ExportSection
                 stlBase64={shownStlBase64}
                 stepBase64={shownStepBase64}
+                glbBase64={shownGlbBase64}
                 exportFilename={exportFilename}
                 setExportFilename={setExportFilename}
                 rootHashStl={shownRootHashes?.stl}
                 rootHashStep={shownRootHashes?.step}
+                rootHashGlb={shownRootHashes?.glb}
                 modelId={shownModelId ?? undefined}
                 artifacts={shownArtifacts}
                 authHeaders={authHeaders}
+                colorOverrides={isPreviewing ? undefined : appearanceOverrides}
+                currentCode={shownCode}
+                paramValues={shownParamValues}
               />
             )}
           </div>

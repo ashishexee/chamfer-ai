@@ -4,15 +4,21 @@ import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { STLModel } from "@/components/cad/STLModel";
+import { GLBModel } from "@/components/cad/GLBModel";
+import { PosePanel } from "@/components/cad/PosePanel";
+import { PartInfoCard } from "@/components/cad/PartInfoCard";
 import { AxisLines } from "@/components/cad/AxisLines";
 import { ViewportHUD } from "@/components/cad/ViewportHUD";
 import { ProgressiveFluxLoader } from "@/components/ui/progressive-flux-loader";
 import { PARAM_PHASES } from "@/lib/constants";
+import { initialValues } from "@/lib/kinematics";
 import { useViewPresets } from "@/hooks/useViewPresets";
+import type { AppStore } from "@/hooks/useAppStore";
 import { cn } from "@/lib/utils";
 import type { ViewPresetId } from "@/lib/constants";
 
 interface PreviewPanelProps {
+  store: AppStore;
   stlUrl: string | null;
   paramUpdateKey: number;
   isParamUpdating: boolean;
@@ -61,6 +67,7 @@ function ViewTracker({ onChange }: { onChange: (id: ViewPresetId) => void }) {
 }
 
 export function PreviewPanel({
+  store,
   stlUrl,
   paramUpdateKey,
   isParamUpdating,
@@ -74,21 +81,58 @@ export function PreviewPanel({
   const [activeView, setActiveView] = useState<ViewPresetId>("iso");
   const [bounds, setBounds] = useState<THREE.Sphere | null>(null);
   const [boxSize, setBoxSize] = useState<THREE.Vector3 | null>(null);
+  const [activeMotion, setActiveMotion] = useState<string | null>(null);
+  const [motionPlaying, setMotionPlaying] = useState(false);
   const hasAutoFitted = useRef(false);
+
+  const previewActive = previewStlUrl != null || store.previewGlbUrl != null;
+  const effDesign = previewActive
+    ? store.previewIteration?.design ?? null
+    : store.design;
+  const effGlbUrl = previewActive ? store.previewGlbUrl : store.glbUrl;
+  const effAppearance = previewActive
+    ? store.previewIteration?.design?.appearance ?? {}
+    : store.appearanceOverrides;
+  const useGlb = !!(
+    effGlbUrl &&
+    effDesign &&
+    ((effDesign.parts?.length ?? 0) > 1 || effDesign.kinematics)
+  );
+
+  // Local pose state keeps slider dragging off the global store (no whole-app
+  // re-render per input event) and resets whenever the displayed design swaps.
+  const [localPose, setLocalPose] = useState<Record<string, number[]>>(() =>
+    initialValues(effDesign?.kinematics ?? null),
+  );
+  useEffect(() => {
+    setLocalPose(initialValues(effDesign?.kinematics ?? null));
+    setActiveMotion(null);
+    setMotionPlaying(false);
+  }, [effDesign]);
+  const effPoseValues = previewActive
+    ? initialValues(effDesign?.kinematics ?? null)
+    : localPose;
+
+  const effectiveStlUrl = previewActive ? previewStlUrl : stlUrl;
+  const effectiveModelUrl = useGlb ? effGlbUrl : effectiveStlUrl;
 
   // A preview swap (in or out) is a new model — drop the old bounds and re-fit
   // once the new mesh reports its own, so we never fit to a stale radius.
   const prevPreviewRef = useRef<string | null>(null);
-  const previewActive = previewStlUrl != null;
-  const effectiveStlUrl = previewActive ? previewStlUrl : stlUrl;
   useEffect(() => {
-    const next = previewStlUrl ?? null;
+    const next = previewStlUrl ?? store.previewGlbUrl ?? null;
     if (prevPreviewRef.current !== next) {
       prevPreviewRef.current = next;
       hasAutoFitted.current = false;
       setBounds(null);
     }
-  }, [previewStlUrl]);
+  }, [previewStlUrl, store.previewGlbUrl]);
+
+  // Reset motion playback when the displayed model changes.
+  useEffect(() => {
+    setActiveMotion(null);
+    setMotionPlaying(false);
+  }, [effGlbUrl]);
 
   const { animateTo, fitToView, resetCamera } = useViewPresets(
     cameraRef,
@@ -114,7 +158,7 @@ export function PreviewPanel({
 
   // Auto-fit camera only on first load, not on subsequent param updates
   useEffect(() => {
-    if (!effectiveStlUrl || !bounds || !controlsRef.current || !cameraRef.current || isParamUpdating) {
+    if (!effectiveModelUrl || !bounds || !controlsRef.current || !cameraRef.current || isParamUpdating) {
       return;
     }
     if (hasAutoFitted.current) return;
@@ -123,12 +167,33 @@ export function PreviewPanel({
       fitToView(bounds.radius);
     }, 100);
     return () => clearTimeout(timeout);
-  }, [effectiveStlUrl, bounds, isParamUpdating, fitToView]);
+  }, [effectiveModelUrl, bounds, isParamUpdating, fitToView]);
 
   const handleFit = useCallback(() => {
     const r = bounds?.radius ?? 30;
     fitToView(r);
   }, [fitToView, bounds]);
+
+  const handleColorChange = useCallback(
+    (partName: string, hex: string) => {
+      if (previewActive) return;
+      const base = effDesign?.parts.find((p) => p.name === partName)?.color?.toLowerCase();
+      store.setAppearanceOverrides((prev) => {
+        const next = { ...prev };
+        if (base && hex.toLowerCase() === base) delete next[partName];
+        else next[partName] = hex.toLowerCase();
+        return next;
+      });
+    },
+    [previewActive, effDesign, store],
+  );
+
+  const selectedPart =
+    useGlb && store.selectedPart
+      ? effDesign?.parts.find((p) => p.name === store.selectedPart) ?? null
+      : null;
+
+  const hasKinematics = !!effDesign?.kinematics?.pairs?.length;
 
   return (
     <div className="flex-1 flex h-full w-full items-center justify-center bg-[#171717] relative overflow-hidden">
@@ -140,6 +205,7 @@ export function PreviewPanel({
           gl={{ preserveDrawingBuffer: true, antialias: true }}
           className="w-full h-full"
           style={{ touchAction: 'none' }}
+          onPointerMissed={() => store.setSelectedPart(null)}
         >
           <CanvasSetup onReady={handleReady} />
           <ViewTracker onChange={setActiveView} />
@@ -162,22 +228,36 @@ export function PreviewPanel({
             />
           )}
           {/*
-            Loader isolation. `STLModel` uses `useLoader`, which suspends on
-            every new STL blob URL (each param tweak produces one). Without a
-            dedicated boundary, the Canvas-level Suspense discards the whole
-            scene — including `OrbitControls` — and three-stdlib's controls do
-            not re-bind their pointer listeners after that, so orbiting dies.
-            Keeping the loader in its own boundary leaves the controls mounted.
+            Loader isolation. The model loaders suspend on every new blob URL
+            (each param tweak produces one). Without a dedicated boundary, the
+            Canvas-level Suspense discards the whole scene — including
+            `OrbitControls` — and three-stdlib's controls do not re-bind their
+            pointer listeners after that, so orbiting dies. Keeping the loader
+            in its own boundary leaves the controls mounted.
           */}
           <Suspense fallback={null}>
-            {effectiveStlUrl && (
+            {useGlb && effGlbUrl ? (
+              <GLBModel
+                key={`glb-${effGlbUrl}-${paramUpdateKey}`}
+                url={effGlbUrl}
+                design={effDesign}
+                appearance={effAppearance}
+                selectedPart={store.selectedPart}
+                onSelectPart={store.setSelectedPart}
+                poseValues={effPoseValues}
+                activeMotion={activeMotion}
+                motionPlaying={motionPlaying}
+                updating={isParamUpdating}
+                onBoundsReady={handleBoundsReady}
+              />
+            ) : effectiveStlUrl ? (
               <STLModel
                 key={`${effectiveStlUrl}-${paramUpdateKey}`}
                 url={effectiveStlUrl}
                 updating={isParamUpdating}
                 onBoundsReady={handleBoundsReady}
               />
-            )}
+            ) : null}
           </Suspense>
           <OrbitControls
             enableDamping
@@ -207,7 +287,7 @@ export function PreviewPanel({
           </div>
         )}
 
-        {!effectiveStlUrl && !isModelLoading && (
+        {!effectiveModelUrl && !isModelLoading && (
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
             <div className="w-16 h-16 rounded-2xl glass-hud flex items-center justify-center mb-4">
               <svg
@@ -230,6 +310,39 @@ export function PreviewPanel({
           </div>
         )}
 
+        {useGlb && hasKinematics && (
+          <PosePanel
+            kin={effDesign?.kinematics ?? null}
+            values={effPoseValues}
+            onChange={(next) => {
+              if (!previewActive) setLocalPose(next);
+            }}
+            activeMotion={activeMotion}
+            onActiveMotion={(name) => {
+              setActiveMotion(name);
+              if (!name) setMotionPlaying(false);
+            }}
+            playing={motionPlaying}
+            onPlayingChange={setMotionPlaying}
+            onReset={() => {
+              if (previewActive) return;
+              setActiveMotion(null);
+              setMotionPlaying(false);
+              setLocalPose(initialValues(effDesign?.kinematics ?? null));
+            }}
+            disabled={previewActive}
+          />
+        )}
+
+        {useGlb && selectedPart && (
+          <PartInfoCard
+            part={selectedPart}
+            overrideColor={effAppearance[selectedPart.name]}
+            onColorChange={(hex) => handleColorChange(selectedPart.name, hex)}
+            onClose={() => store.setSelectedPart(null)}
+          />
+        )}
+
         {isParamUpdating && (
           <div className="absolute bottom-6 left-1/2 -translate-x-1/2 glass-hud rounded-xl px-6 py-3 w-80 pointer-events-none">
             <ProgressiveFluxLoader
@@ -249,7 +362,7 @@ export function PreviewPanel({
           onReset={resetCamera}
           axesVisible={axesVisible}
           onToggleAxes={() => setAxesVisible((v) => !v)}
-          hasModel={!!effectiveStlUrl}
+          hasModel={!!effectiveModelUrl}
         />
       </div>
     </div>

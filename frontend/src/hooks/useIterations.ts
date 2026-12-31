@@ -30,6 +30,7 @@ export function useIterations(store: AppStore) {
     setActiveIterationId,
     setPreviewIteration,
     setPreviewStlUrl,
+    setPreviewGlbUrl,
     setPreviewLoadingId,
     setRewindTarget,
     setRewinding,
@@ -41,7 +42,8 @@ export function useIterations(store: AppStore) {
     setStlObjectUrl,
     setStlBase64,
     setStepBase64,
-    setGlbBase64,
+    replaceGlbBase64,
+    applyDesign,
     setDimViews,
     setSnapshots,
     setInspection,
@@ -57,6 +59,7 @@ export function useIterations(store: AppStore) {
   } = store;
 
   const previewUrlRef = useRef<string | null>(null);
+  const previewGlbRef = useRef<string | null>(null);
   // Ignore stale preview responses (rapid version switching).
   const previewRequestRef = useRef(0);
 
@@ -78,7 +81,8 @@ export function useIterations(store: AppStore) {
 
       setStlBase64(model.stlBase64);
       setStepBase64(model.stepBase64);
-      setGlbBase64(model.glbBase64);
+      replaceGlbBase64(model.glbBase64);
+      applyDesign(model.design ?? null);
       setDimViews(model.dimViews || {});
       setSnapshots(model.snapshots || {});
       setInspection(model.inspection || null);
@@ -104,7 +108,8 @@ export function useIterations(store: AppStore) {
       setStlUrl,
       setStlBase64,
       setStepBase64,
-      setGlbBase64,
+      replaceGlbBase64,
+      applyDesign,
       setDimViews,
       setSnapshots,
       setInspection,
@@ -128,10 +133,15 @@ export function useIterations(store: AppStore) {
       URL.revokeObjectURL(previewUrlRef.current);
       previewUrlRef.current = null;
     }
+    if (previewGlbRef.current) {
+      URL.revokeObjectURL(previewGlbRef.current);
+      previewGlbRef.current = null;
+    }
     setPreviewStlUrl(null);
+    setPreviewGlbUrl(null);
     setPreviewIteration(null);
     setPreviewLoadingId(null);
-  }, [setPreviewStlUrl, setPreviewIteration, setPreviewLoadingId]);
+  }, [setPreviewStlUrl, setPreviewGlbUrl, setPreviewIteration, setPreviewLoadingId]);
 
   /** Fetch every stored version for a chat and attach them to messages. */
   const refreshIterations = useCallback(
@@ -216,7 +226,14 @@ export function useIterations(store: AppStore) {
         const url = contents.stlBase64 ? base64ToObjectUrl(contents.stlBase64) : null;
         previewUrlRef.current = url;
 
+        if (previewGlbRef.current) URL.revokeObjectURL(previewGlbRef.current);
+        const glbUrl = contents.glbBase64
+          ? base64ToObjectUrl(contents.glbBase64, "model/gltf-binary")
+          : null;
+        previewGlbRef.current = glbUrl;
+
         setPreviewStlUrl(url);
+        setPreviewGlbUrl(glbUrl);
         setPreviewIteration({ ...iteration, ...contents });
       } catch (e) {
         if (requestId === previewRequestRef.current) {
@@ -234,6 +251,7 @@ export function useIterations(store: AppStore) {
       setIterationError,
       setPreviewLoadingId,
       setPreviewStlUrl,
+      setPreviewGlbUrl,
       setPreviewIteration,
     ],
   );
@@ -395,6 +413,7 @@ export function useIterations(store: AppStore) {
   useEffect(() => {
     return () => {
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+      if (previewGlbRef.current) URL.revokeObjectURL(previewGlbRef.current);
     };
   }, []);
 

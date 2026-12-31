@@ -246,6 +246,7 @@ export default function App() {
                   }}
                 >
                   <PreviewPanel
+                    store={store}
                     stlUrl={store.stlUrl}
                     paramUpdateKey={store.paramUpdateKey}
                     isParamUpdating={store.isParamUpdating}

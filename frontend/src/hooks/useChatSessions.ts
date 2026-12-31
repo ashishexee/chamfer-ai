@@ -36,7 +36,8 @@ export function useChatSessions(store: AppStore) {
     setStlObjectUrl,
     setStlBase64,
     setStepBase64,
-    setGlbBase64,
+    replaceGlbBase64,
+    applyDesign,
     setRootHashes,
     setTxSeqs,
     setArtifacts,
@@ -111,7 +112,8 @@ export function useChatSessions(store: AppStore) {
         setStlObjectUrl(null);
         setStlBase64(undefined);
         setStepBase64(undefined);
-        setGlbBase64(undefined);
+        replaceGlbBase64(undefined);
+        applyDesign(null);
         setRootHashes(null);
         setTxSeqs(null);
         setArtifacts(null);
@@ -172,7 +174,8 @@ export function useChatSessions(store: AppStore) {
             setCurrentCode(model.code || "");
             setStlBase64(model.stlBase64);
             setStepBase64(model.stepBase64);
-            setGlbBase64(model.glbBase64);
+            replaceGlbBase64(model.glbBase64);
+            applyDesign(model.design ?? null);
             if (model.dimViews && Object.keys(model.dimViews).length > 0) {
               setDimViews(model.dimViews);
             }

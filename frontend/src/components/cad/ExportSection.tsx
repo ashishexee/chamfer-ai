@@ -3,79 +3,81 @@ import { useState } from 'react';
 import { API_URL, MODEL_ENDPOINTS } from '@/lib/constants';
 import type { ArtifactReceipts } from '@/types';
 
+type ExportFormat = 'stl' | 'step' | 'glb';
+
 interface ExportSectionProps {
   stlBase64?: string;
   stepBase64?: string;
+  glbBase64?: string;
   exportFilename: string;
   setExportFilename: (v: string) => void;
   rootHashStl?: string;
   rootHashStep?: string;
+  rootHashGlb?: string;
   modelId?: string;
   artifacts?: ArtifactReceipts | null;
   authHeaders?: () => Record<string, string>;
+  /** User part colour overrides — triggers a fresh coloured export when set. */
+  colorOverrides?: Record<string, string>;
+  currentCode?: string;
+  paramValues?: Record<string, number>;
 }
 
 export function ExportSection({
   stlBase64,
   stepBase64,
+  glbBase64,
   exportFilename,
   setExportFilename,
   rootHashStl,
   rootHashStep,
+  rootHashGlb,
   modelId,
   artifacts,
   authHeaders,
+  colorOverrides,
+  currentCode,
+  paramValues,
 }: ExportSectionProps) {
   const [downloading, setDownloading] = useState<string | null>(null);
 
-  if (!stlBase64 && !stepBase64 && !artifacts?.stl && !artifacts?.step) return null;
+  const hasOverrides = !!(colorOverrides && Object.keys(colorOverrides).length > 0);
+  if (!stlBase64 && !stepBase64 && !glbBase64 && !artifacts?.stl && !artifacts?.step && !artifacts?.glb) {
+    return null;
+  }
 
-  const downloadArtifact = async (kind: 'stl' | 'step') => {
+  const downloadArtifact = async (kind: ExportFormat) => {
     if (!modelId) return;
     const filename = `${exportFilename || 'model'}.${kind}`;
-    setDownloading(kind);
-    try {
-      const res = await fetch(
-        `${API_URL}${MODEL_ENDPOINTS.ARTIFACT_URL(modelId, kind, filename)}`,
-        { headers: authHeaders?.() ?? {} },
-      );
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.url) {
-        throw new Error(data.error || `Download failed: ${res.status}`);
-      }
-      const a = document.createElement('a');
-      a.href = data.url;
-      a.download = data.filename || filename;
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    } catch (err) {
-      console.error('[storage] Download failed:', err);
-    } finally {
-      setDownloading(null);
+    const res = await fetch(
+      `${API_URL}${MODEL_ENDPOINTS.ARTIFACT_URL(modelId, kind, filename)}`,
+      { headers: authHeaders?.() ?? {} },
+    );
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.url) {
+      throw new Error(data.error || `Download failed: ${res.status}`);
     }
+    const a = document.createElement('a');
+    a.href = data.url;
+    a.download = data.filename || filename;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
   };
 
   const downloadFrom0G = async (rootHash: string, ext: string) => {
-    setDownloading(ext);
-    try {
-      const res = await fetch(`${API_URL}/api/models/fetch-from-0g/${rootHash}?isBase64=true`);
-      if (!res.ok) throw new Error(`Download failed: ${res.status}`);
-      const data = await res.json();
-      const bytes = Uint8Array.from(atob(data.data), c => c.charCodeAt(0));
-      const blob = new Blob([bytes], { type: 'application/octet-stream' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${exportFilename || 'model'}.${ext}`;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      console.error('[storage] Download failed:', err);
-    } finally {
-      setDownloading(null);
-    }
+    const res = await fetch(`${API_URL}/api/models/fetch-from-0g/${rootHash}?isBase64=true`);
+    if (!res.ok) throw new Error(`Download failed: ${res.status}`);
+    const data = await res.json();
+    const bytes = Uint8Array.from(atob(data.data), c => c.charCodeAt(0));
+    const blob = new Blob([bytes], { type: 'application/octet-stream' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${exportFilename || 'model'}.${ext}`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const downloadLocal = (base64: string, ext: string) => {
@@ -89,24 +91,60 @@ export function ExportSection({
     URL.revokeObjectURL(url);
   };
 
-  const handleDownload = (ext: 'stl' | 'step') => {
-    if (artifacts?.[ext] && modelId) {
-      void downloadArtifact(ext);
-      return;
-    }
-    const rootHash = ext === 'stl' ? rootHashStl : rootHashStep;
-    const base64 = ext === 'stl' ? stlBase64 : stepBase64;
-    if (rootHash) {
-      downloadFrom0G(rootHash, ext);
-    } else if (base64) {
-      downloadLocal(base64, ext);
+  /** Re-run the model with the user's colour overrides to get a coloured STEP/GLB. */
+  const fetchColoredExport = async (ext: 'step' | 'glb'): Promise<string | null> => {
+    if (!hasOverrides || !currentCode) return null;
+    const res = await fetch(`${API_URL}/api/update-params`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(authHeaders?.() ?? {}) },
+      body: JSON.stringify({
+        code: currentCode,
+        params: paramValues ?? {},
+        color_overrides: colorOverrides,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) return null;
+    return ext === 'step' ? data.stepBase64 ?? null : data.glbBase64 ?? null;
+  };
+
+  const handleDownload = async (ext: ExportFormat) => {
+    setDownloading(ext);
+    try {
+      if ((ext === 'step' || ext === 'glb') && hasOverrides) {
+        try {
+          const colored = await fetchColoredExport(ext);
+          if (colored) {
+            downloadLocal(colored, ext);
+            return;
+          }
+        } catch (err) {
+          console.error('[export] coloured export failed, falling back:', err);
+        }
+      }
+      if (artifacts?.[ext] && modelId) {
+        await downloadArtifact(ext);
+        return;
+      }
+      const rootHash = ext === 'stl' ? rootHashStl : ext === 'step' ? rootHashStep : rootHashGlb;
+      const base64 = ext === 'stl' ? stlBase64 : ext === 'step' ? stepBase64 : glbBase64;
+      if (rootHash) {
+        await downloadFrom0G(rootHash, ext);
+      } else if (base64) {
+        downloadLocal(base64, ext);
+      }
+    } catch (err) {
+      console.error('[storage] Download failed:', err);
+    } finally {
+      setDownloading(null);
     }
   };
 
   const formats = [
     artifacts?.stl || stlBase64 ? 'stl' : null,
     artifacts?.step || stepBase64 ? 'step' : null,
-  ].filter(Boolean) as ('stl' | 'step')[];
+    artifacts?.glb || glbBase64 ? 'glb' : null,
+  ].filter(Boolean) as ExportFormat[];
 
   return (
     <div className="px-4 pb-4">
@@ -127,7 +165,7 @@ export function ExportSection({
           {formats.map(ext => (
             <button
               key={ext}
-              onClick={() => handleDownload(ext)}
+              onClick={() => void handleDownload(ext)}
               disabled={downloading === ext}
               className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/[0.06] bg-white/[0.03] px-3 py-1.5 text-[11.5px] font-medium uppercase tracking-wide text-adam-text-secondary transition-colors hover:bg-white/[0.06] hover:text-white disabled:opacity-50"
             >
@@ -137,7 +175,7 @@ export function ExportSection({
           ))}
         </div>
         <div className="border-t border-white/[0.04] px-3.5 py-1.5 text-[10px] text-adam-text-tertiary/70">
-          Downloads from storage, with a legacy 0G fallback
+          {hasOverrides ? 'Exports include your part colours' : 'Downloads from storage, with a legacy 0G fallback'}
         </div>
       </div>
     </div>

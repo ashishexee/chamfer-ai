@@ -52,7 +52,7 @@ interface RootHashesProps {
 const EXPLORER_BASE = 'https://storagescan-galileo.0g.ai/submission/';
 
 const FILE_META: {
-  key: ArtifactKind;
+  key: Exclude<ArtifactKind, 'design'>;
   label: string;
   ext: string;
   isBase64: boolean;
