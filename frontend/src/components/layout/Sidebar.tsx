@@ -365,7 +365,7 @@ export function Sidebar({
           </div>
 
           {/* Bottom account section — glass sidebar footer */}
-          <div className="mt-auto px-3 pt-2">
+          <div className={`mt-auto pt-2 ${isOpen ? 'px-3' : 'px-0'}`}>
             {isOpen ? (
               isConnected ? (
                 <div className="flex items-center gap-1">

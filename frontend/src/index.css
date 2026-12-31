@@ -24,6 +24,8 @@
     --keyColor-rollover: rgb(var(--key-rgb) / 0.9);
     --keyColor-pressed: rgb(var(--key-rgb) / 0.8);
     --keyColorBG: rgb(var(--key-bg-rgb));
+    --bubble-user: color-mix(in srgb, var(--keyColor) 36%, #ffffff);
+    --bubble-user-ink: #1f1215;
     --selectionColor: rgb(var(--key-bg-rgb));
 
     --systemRed: #ff453a;

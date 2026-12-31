@@ -311,7 +311,7 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
           className={cn(
             'relative min-w-0 overflow-hidden',
             isUser
-              ? 'rounded-[18px] rounded-br-[6px] bg-key-bg px-4 py-2.5 text-white shadow-[0_4px_18px_rgba(var(--key-bg-rgb),0.22)]'
+              ? 'rounded-[18px] rounded-br-[6px] bg-[var(--bubble-user)] px-4 py-2.5 text-[var(--bubble-user-ink)] shadow-[0_4px_16px_rgba(0,0,0,0.18)]'
               : isError
                 ? 'rounded-[14px] border border-[#FF453A]/25 bg-[#FF453A]/[0.08] px-4 py-3'
                 : 'px-0.5 py-0.5',
@@ -344,8 +344,12 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
           isUser ? (
             <CollapsibleText
               text={message.content}
-              className="type-body-tall text-[color:var(--systemPrimary)]"
-              fadeClassName="from-key-bg via-key-bg/85 to-transparent"
+              className="type-body-tall text-[var(--bubble-user-ink)]"
+              fadeClassName=""
+              fadeStyle={{
+                background:
+                  "linear-gradient(to top, var(--bubble-user) 0%, color-mix(in srgb, var(--bubble-user) 82%, transparent) 45%, transparent 100%)",
+              }}
               expanded={canTogglePrompt ? promptExpanded : undefined}
               onToggle={canTogglePrompt ? () => setPromptExpanded((v) => !v) : undefined}
             />
