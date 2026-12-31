@@ -20,8 +20,10 @@ Rules
   no `class` statements, sandbox builtins only.
 - A block is validated when it runs without raising and — if it assigns
   `result` — the runner would accept it: `cq.exporters.export()` must succeed
-  and `result.val()` must return a positive-volume solid. Blocks that run but
-  never assign `result` are treated as fragments and pass.
+  and `result.val()` must return a positive-volume solid. A `cq.Assembly`
+  result is validated through the real `assembly.compute_design` (with the
+  block's `JOINTS`/`STATES`/`MOTIONS`) and must export STEP + GLB. Blocks that
+  run but never assign `result` are treated as fragments and pass.
 - A block containing an `# EXPECTED-FAIL` marker MUST raise; a passing block
   with that marker is a failure.
 """
@@ -156,10 +158,25 @@ def validate_result(ns: dict):
 
     r = ns["result"]
 
+    if isinstance(r, cq.Assembly):
+        # Assembly path: validate parts/joints/states/motions with the real
+        # runner module and make sure the exports succeed.
+        try:
+            executor_src = Path(__file__).resolve().parents[4] / "backend" / "cad-server" / "executor" / "src"
+            if str(executor_src) not in sys.path:
+                sys.path.insert(0, str(executor_src))
+            from assembly import compute_design  # type: ignore
+            design = compute_design(r, ns.get("JOINTS"), ns.get("STATES"), ns.get("MOTIONS"))
+            r.export("/tmp/_harness_check.step", "STEP")
+            r.export("/tmp/_harness_check.glb", "GLTF")
+        except Exception as e:  # noqa: BLE001
+            return False, f"assembly validation/export failed: {type(e).__name__}: {e}"
+        return True, f"assembly, {len(design['parts'])} part(s)"
+
     if not hasattr(r, "val"):
         return False, (
             f"result is a {type(r).__name__} without .val() — the runner "
-            "requires a Workplane (never a raw Shape or cq.Assembly)"
+            "requires a Workplane, Shape, or a cq.Assembly with named parts"
         )
 
     # The runner exports STL/STEP from result before anything else

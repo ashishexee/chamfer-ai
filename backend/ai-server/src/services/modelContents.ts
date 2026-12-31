@@ -22,12 +22,13 @@ export async function fetchModelContents(
     const get = async (kind: ArtifactKind) =>
       receipts[kind] ? store.get(receipts[kind]!.key) : undefined;
 
-    const [codeBuf, stlBuf, stepBuf, glbBuf, dimBuf] = await Promise.all([
+    const [codeBuf, stlBuf, stepBuf, glbBuf, dimBuf, designBuf] = await Promise.all([
       get('code'),
       get('stl'),
       get('step'),
       get('glb'),
       get('dimViews'),
+      get('design'),
     ]);
 
     let dimViews = row.dim_views ?? undefined;
@@ -39,6 +40,15 @@ export async function fetchModelContents(
       }
     }
 
+    let design: Record<string, unknown> | undefined;
+    if (designBuf) {
+      try {
+        design = JSON.parse(designBuf.toString('utf-8'));
+      } catch {
+        console.error('[storage] Failed to parse design JSON');
+      }
+    }
+
     return {
       ...toIteration(row),
       code: codeBuf?.toString('utf-8'),
@@ -46,6 +56,7 @@ export async function fetchModelContents(
       stepBase64: stepBuf?.toString('base64'),
       glbBase64: glbBuf?.toString('base64'),
       dimViews,
+      design,
     };
   }
 

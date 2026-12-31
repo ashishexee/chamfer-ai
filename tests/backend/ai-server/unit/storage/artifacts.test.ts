@@ -33,7 +33,29 @@ describe('toBuffer', () => {
 describe('isArtifactKind', () => {
   it('accepts known kinds only', () => {
     expect(isArtifactKind('stl')).toBe(true);
+    expect(isArtifactKind('design')).toBe(true);
     expect(isArtifactKind('../etc/passwd')).toBe(false);
+  });
+});
+
+describe('design artifact', () => {
+  it('stores design JSON when provided', () => {
+    const design = {
+      schema: 1,
+      parts: [{ name: 'base', color: '#3366cc' }],
+      kinematics: { schema: 1, pairs: [] },
+      appearance: {},
+    };
+    const inputs = buildArtifactInputs({ code: 'print(1)', design });
+    const found = inputs.find((i) => i.kind === 'design');
+    expect(found).toBeTruthy();
+    expect(found!.contentType).toBe('application/json');
+    expect(JSON.parse(found!.body.toString())).toEqual(design);
+  });
+
+  it('omits design when absent', () => {
+    const inputs = buildArtifactInputs({ code: 'print(1)' });
+    expect(inputs.map((i) => i.kind)).toEqual(['code']);
   });
 });
 

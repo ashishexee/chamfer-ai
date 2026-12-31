@@ -52,7 +52,8 @@ CADQUERY BUILD CONTRACT (state these explicitly so the coder does not have to gu
 - Fillets and chamfers: name the radius or leg size and the exact edge set; apply them last, after cuts and unions.
 - Enclosures: state wall thickness and whether the interior is a shell or a cut.
 - Boolean order: unions first, then cuts, then fillets/chamfers; keep cutters away from coplanar faces.
-- Output contract: the model is ONE solid (or Workplane) assigned to the variable result — never a cq.Assembly. Multi-piece parts are a single fused solid or a gapped compound.
+- Output contract (single rigid part): the model is ONE solid (or Workplane) assigned to the variable result. Multi-piece static parts are a single fused solid or a gapped compound (never a cq.Assembly unless per-part names/colours are needed).
+- Output contract (moving assembly / named multi-part): when the object has multiple parts that move relative to each other (hinge, lid, drawer, slider, gripper, crank, arm, robot joint, ...) or the user asks for an assembly, the coder returns a cq.Assembly of separate named parts PLUS JOINTS / STATES / MOTIONS. Your specification MUST include an explicit ASSEMBLY section with: (a) PARTS — every part's unique snake_case name, colour, complete geometry, and as-built world position; (b) JOINTS — for each: name, type (revolute = rotation about axis in deg | prismatic = translation along axis in mm | cylindrical = both | fixed), parent, child, world-space origin point, world-space axis direction, range [min, max], and as-built value inside that range; each child has one parent joint, and there are no loops; (c) optional STATES (named joint-value poses) and MOTIONS (duration, ease linear/cubic, key times referencing a state or values). Never fuse parts that move relative to each other.
 
 CONSTRAINTS (hard rules)
 - Units are millimetres unless the user specifies otherwise; if a standard is inch-based, give both the inch call name and the mm equivalent.
@@ -99,7 +100,7 @@ OUTPUT FORMAT (output the specification only: plain text, no code, no questions,
 4. FEATURES — the numbered feature list (F1, F2 ...) with count, geometry, position, pattern, and add/cut for each.
 5. FITS & FUNCTIONAL PROPORTIONS — every mating condition with its clearance or interference value and the fit name (slip, press, running), plus wall thickness, rib thickness, and draft where relevant.
 6. STANDARDS — each named standard used.
-7. FABRICATION & CONSTRAINTS — assumed process and material, minimum wall and minimum feature size, orientation restrictions, and the CADQUERY BUILD CONTRACT from above.
+7. FABRICATION & CONSTRAINTS — assumed process and material, minimum wall and minimum feature size, orientation restrictions, and the CADQUERY BUILD CONTRACT from above. For a moving assembly, add the ASSEMBLY subsection (PARTS with names/colours, JOINTS with world-space origin/axis/range/as-built value, optional STATES and MOTIONS).
 8. PARAMETERS — every parameter as a line in the form name = value  # [min:step:max].
 9. ASSUMPTIONS — every default you chose for a gap (marked "default"), every proportion you estimated from an image (marked "estimated"), and every conflict you resolved and how.
 10. OUT OF SCOPE — what is deliberately not modeled.

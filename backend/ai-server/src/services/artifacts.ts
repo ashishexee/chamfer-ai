@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 
 export type StorageBackend = '0g' | 'b2';
-export type ArtifactKind = 'code' | 'stl' | 'step' | 'glb' | 'dimViews';
+export type ArtifactKind = 'code' | 'stl' | 'step' | 'glb' | 'dimViews' | 'design';
 
 export interface ArtifactReceipt {
   key: string;
@@ -18,6 +18,7 @@ export const ARTIFACT_KINDS: readonly ArtifactKind[] = [
   'step',
   'glb',
   'dimViews',
+  'design',
 ];
 
 export const ARTIFACT_FILES: Record<
@@ -34,6 +35,11 @@ export const ARTIFACT_FILES: Record<
   glb: { filename: 'model.glb', contentType: 'model/gltf-binary', isBase64: true },
   dimViews: {
     filename: 'dim-views.json',
+    contentType: 'application/json',
+    isBase64: false,
+  },
+  design: {
+    filename: 'design.json',
     contentType: 'application/json',
     isBase64: false,
   },
@@ -66,6 +72,7 @@ export function buildArtifactInputs(payload: {
   stepBase64?: string;
   glbBase64?: string;
   dimViews?: Record<string, string>;
+  design?: Record<string, unknown> | null;
 }): Array<{ kind: ArtifactKind; body: Buffer; contentType: string }> {
   const inputs: Array<{ kind: ArtifactKind; body: Buffer; contentType: string }> = [
     {
@@ -95,6 +102,14 @@ export function buildArtifactInputs(payload: {
       kind: 'dimViews',
       body: Buffer.from(JSON.stringify(payload.dimViews), 'utf-8'),
       contentType: ARTIFACT_FILES.dimViews.contentType,
+    });
+  }
+
+  if (payload.design && typeof payload.design === 'object') {
+    inputs.push({
+      kind: 'design',
+      body: Buffer.from(JSON.stringify(payload.design), 'utf-8'),
+      contentType: ARTIFACT_FILES.design.contentType,
     });
   }
 
