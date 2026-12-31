@@ -56,6 +56,7 @@ export function useChatSessions(store: AppStore) {
     setPreviewLoadingId,
     setRewindTarget,
     setIterationError,
+    sessionLoading,
     setSessionLoading,
     loadingSessionId,
     setLoadingSessionId,

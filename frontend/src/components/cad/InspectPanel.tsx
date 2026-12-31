@@ -1,5 +1,4 @@
-import { Box, CheckCircle, ChevronRight, Code2, Download, Images, Save, ShieldCheck, SlidersHorizontal } from "lucide-react";
-import type { ElementType } from "react";
+import { Box, CheckCircle, ChevronRight, Code2, Download, Images, Save, ShieldCheck, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import type { AppStore } from "@/hooks/useAppStore";
 import { PARAM_PHASES } from "@/lib/constants";
 import { normalizeParameters, parameterDefaults } from "@/lib/iterations";
@@ -30,7 +29,7 @@ function InspectSection({
   onToggle,
   children,
 }: {
-  icon: ElementType;
+  icon: LucideIcon;
   label: string;
   value?: string;
   expanded: boolean;

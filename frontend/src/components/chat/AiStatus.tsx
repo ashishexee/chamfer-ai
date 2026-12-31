@@ -73,7 +73,7 @@ const STROKE = {
 
 const LOOP = { repeat: Infinity, ease: 'easeInOut' } as const
 
-const isBuiltIn = (state: string): state is AiStatusState => Object.hasOwn(DEFAULT_STATES, state)
+const isBuiltIn = (state: string): state is AiStatusState => Object.prototype.hasOwnProperty.call(DEFAULT_STATES, state)
 
 const titleCase = (state: string) => state.charAt(0).toUpperCase() + state.slice(1)
 
@@ -303,8 +303,8 @@ function AiStatusIcon({ state }: AiStatusIconProps) {
                             initial={false}
                             animate={
                                 reduced
-                                    ? { x: WAVE_X.at(-1), y: WAVE_Y.at(-1) }
-                                    : { x: [...WAVE_X, WAVE_X.at(-1)!, WAVE_X[0]], y: [...WAVE_Y, WAVE_Y.at(-1)!, WAVE_Y[0]] }
+                                    ? { x: WAVE_X[WAVE_X.length - 1], y: WAVE_Y[WAVE_Y.length - 1] }
+                                    : { x: [...WAVE_X, WAVE_X[WAVE_X.length - 1], WAVE_X[0]], y: [...WAVE_Y, WAVE_Y[WAVE_Y.length - 1], WAVE_Y[0]] }
                             }
                             transition={loop(SCRIBBLE)}
                         >

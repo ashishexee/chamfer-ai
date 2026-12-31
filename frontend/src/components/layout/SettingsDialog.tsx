@@ -1,4 +1,4 @@
-import { useEffect, useState, type ElementType, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Brain,
@@ -13,6 +13,7 @@ import {
   Wallet,
   X,
   ZapOff,
+  type LucideIcon,
 } from 'lucide-react';
 import { ProviderSelector } from '@/components/layout/ProviderSelector';
 import { ReasoningSelector } from '@/components/chat/ReasoningSelector';
@@ -48,7 +49,7 @@ function truncateAddress(addr: string): string {
 }
 
 /** 24px rounded-square glyph tile, after BitChord settings' integration icons. */
-function Tile({ icon: Icon, color }: { icon: ElementType; color: string }) {
+function Tile({ icon: Icon, color }: { icon: LucideIcon; color: string }) {
   return (
     <span
       className="grid size-6 shrink-0 place-items-center rounded-[6px] text-white shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.22)]"
@@ -70,7 +71,7 @@ function Row({
   onClick,
   disabled,
 }: {
-  icon: ElementType;
+  icon: LucideIcon;
   color: string;
   title: string;
   subtitle?: string;
