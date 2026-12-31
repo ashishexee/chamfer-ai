@@ -40,7 +40,7 @@ export function DimViews({ dimViews }: DimViewsProps) {
       <div className="mt-3 overflow-hidden rounded-[14px] border border-white/10 bg-white/[0.05]">
         <div className="border-b border-white/10 px-4 py-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-white/60">
+            <span className="heading-section">
               Dimensional Views
             </span>
             <span className="text-[11px] tabular-nums text-white/40">{entries.length} views</span>
@@ -71,7 +71,7 @@ export function DimViews({ dimViews }: DimViewsProps) {
               <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors duration-150 group-hover:bg-black/25">
                 <Maximize2 className="h-3.5 w-3.5 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
               </div>
-              <div className="border-t border-white/10 bg-white/[0.05] py-1 text-center text-[10px] font-medium uppercase tracking-[0.08em] text-white/60">
+              <div className="border-t border-white/10 bg-white/[0.05] py-1 text-center heading-caption">
                 {VIEW_LABELS[view] || view}
               </div>
             </button>

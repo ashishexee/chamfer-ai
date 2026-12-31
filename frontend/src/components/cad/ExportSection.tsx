@@ -148,7 +148,7 @@ export function ExportSection({
 
   return (
     <div className="px-4 pb-4 pt-2">
-      <label className="mb-1.5 block type-subhead-emphasized uppercase leading-none tracking-[0.12em] text-white/60 opacity-80">
+      <label className="heading-section mb-1.5 block">
         Filename
       </label>
       <input

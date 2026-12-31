@@ -270,7 +270,7 @@ export function WorkflowTimeline({ steps, reasoning }: WorkflowTimelineProps) {
                 return next;
               });
             }}
-            className="w-full flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-white/60 hover:text-key transition-colors duration-150"
+            className="w-full flex items-center gap-1.5 heading-section hover:text-key transition-colors duration-150"
           >
             <Brain className="h-3 w-3" />
             <span

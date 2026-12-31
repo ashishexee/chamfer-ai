@@ -84,7 +84,7 @@ function Row({
     <>
       <Tile icon={icon} color={color} />
       <span className="flex min-w-0 flex-1 flex-col gap-px">
-        <span className="truncate text-[15px] leading-5 text-[color:var(--systemPrimary)]">
+        <span className="truncate text-[15px] font-medium leading-5 text-[color:var(--systemPrimary)]">
           {title}
         </span>
         {subtitle && (
@@ -156,7 +156,7 @@ function Group({
 }) {
   return (
     <>
-      <h3 className="mx-5 mb-2 mt-6 text-[11px] font-semibold uppercase leading-[14px] tracking-[0.12em] text-white/60 opacity-80">
+      <h3 className="heading-section mx-5 mb-2 mt-6">
         {header}
       </h3>
       <section className="mx-4 overflow-hidden rounded-[14px] bg-white/[0.05] shadow-card ring-1 ring-white/10">

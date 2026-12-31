@@ -209,7 +209,7 @@ function ReceiptRow({
     <div className="flex h-10 items-center justify-between gap-3 px-3.5 transition-colors duration-150 hover:bg-key/[0.06]">
       <span className="flex min-w-0 items-center gap-2.5">
         <Icon className="h-[15px] w-[15px] shrink-0 text-key" />
-        <span className="truncate text-[11px] font-medium uppercase tracking-[0.08em] text-white/60">
+        <span className="truncate heading-section">
           {label}
         </span>
         <span className="hidden shrink-0 text-[11px] tabular-nums text-white/40 sm:block">
@@ -305,7 +305,7 @@ function ArtifactRow({
     <div className="flex h-10 items-center justify-between gap-3 px-3.5 transition-colors duration-150 hover:bg-key/[0.06]">
       <span className="flex min-w-0 items-center gap-2.5">
         <Icon className="h-[15px] w-[15px] shrink-0 text-key" />
-        <span className="truncate text-[11px] font-medium uppercase tracking-[0.08em] text-white/60">
+        <span className="truncate heading-section">
           {label}
         </span>
       </span>
@@ -354,7 +354,7 @@ function StatusRow({
     <div className="flex h-10 items-center justify-between gap-3 px-3.5">
       <span className="flex min-w-0 items-center gap-2.5">
         <Icon className="h-[15px] w-[15px] shrink-0 text-key" />
-        <span className="truncate text-[11px] font-medium uppercase tracking-[0.08em] text-white/40">
+        <span className="truncate heading-section">
           {label}
         </span>
       </span>

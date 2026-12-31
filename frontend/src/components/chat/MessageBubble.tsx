@@ -126,7 +126,7 @@ function GenerationStatsPanel({ stats }: { stats: GenerationStats }) {
           <div className="type-title-1-emphasized leading-none text-white">
             {tokenCount(stats.totalTokens, stats.estimated)}
           </div>
-          <div className="mt-1.5 type-caption-2 uppercase tracking-[0.08em] text-white/60">
+          <div className="mt-1.5 heading-caption">
             Total Tokens
           </div>
         </div>
@@ -134,7 +134,7 @@ function GenerationStatsPanel({ stats }: { stats: GenerationStats }) {
           <div className="type-title-1-emphasized leading-none text-white">
             {tokenCount(stats.reasoningTokens, stats.estimated)}
           </div>
-          <div className="mt-1.5 type-caption-2 uppercase tracking-[0.08em] text-white/60">
+          <div className="mt-1.5 heading-caption">
             Reasoning
           </div>
         </div>
@@ -374,7 +374,7 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
               .map(([view, svg]) => (
                 <div key={view} className="overflow-hidden rounded-[10px] bg-page ring-1 ring-white/10 transition-colors hover:ring-white/20">
                   <div className="flex h-20 items-center justify-center" dangerouslySetInnerHTML={{ __html: svg }} />
-                  <div className="bg-page/70 py-1 text-center type-caption-2 uppercase tracking-[0.06em] text-white/60">
+                  <div className="bg-page/70 py-1 text-center heading-caption">
                     {view}
                   </div>
                 </div>

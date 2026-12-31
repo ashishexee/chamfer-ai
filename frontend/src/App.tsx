@@ -163,7 +163,7 @@ export default function App() {
                       AI-powered CAD
                     </span>
                     <h1 className="type-header-emphasized text-[color:var(--systemPrimary)]">
-                      New <span className="text-key">Design</span>
+                      New Design
                     </h1>
                     <p className="mt-1 max-w-[560px] type-body-reduced text-[color:var(--systemSecondary)]">
                       Describe a part in plain language. Chamfer turns it into a parametric CAD model you can inspect, tune, and export.

@@ -74,7 +74,7 @@ function ProviderRow({
 function GroupHeader({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-1.5 px-2.5 pb-1 pt-2">
-      <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-white/60">
+      <span className="heading-section">
         {label}
       </span>
     </div>

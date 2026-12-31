@@ -251,7 +251,7 @@ export function Sidebar({
                 </div>
 
                 <div className="px-3">
-                  <div className="mt-3 px-2 py-1 text-[12px] font-semibold leading-[15px] text-[color:var(--systemSecondary)]">
+                  <div className="heading-section mt-3 px-2 py-1">
                     Chat History
                   </div>
 

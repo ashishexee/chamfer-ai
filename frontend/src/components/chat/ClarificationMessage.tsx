@@ -215,7 +215,7 @@ export function ClarificationMessage({ questions, onSubmit, isGenerating }: Clar
   return (
     <div className="overflow-hidden rounded-[14px] bg-white/[0.05] shadow-card ring-1 ring-white/10">
       <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-3">
-        <span className="type-subhead-emphasized uppercase tracking-[0.12em] text-white/60 opacity-80">Specifications needed</span>
+        <span className="heading-section">Specifications needed</span>
         <span className="ml-auto rounded-full bg-key/[0.12] px-2.5 py-0.5 text-[10px] font-medium tabular-nums text-key">
           {sent ? 'Sent' : `${answeredCount}/${questions.length} answered`}
         </span>

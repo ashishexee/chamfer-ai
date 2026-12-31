@@ -48,7 +48,7 @@ export function PosePanel({
       }`}
     >
       <div className="mb-2.5 flex items-center justify-between">
-        <span className="text-[11px] font-medium uppercase leading-none tracking-[0.08em] text-white/60">
+        <span className="heading-section">
           Joints
         </span>
         <button

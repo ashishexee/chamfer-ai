@@ -25,7 +25,7 @@ export function SessionHistory({ sessions, activeSessionId, onSelect, compact }:
   return (
     <div className="space-y-1">
       {!compact && (
-        <div className="px-3 pb-1.5 pt-2 text-[11px] font-medium uppercase tracking-[0.08em] text-white/60">
+        <div className="px-3 pb-1.5 pt-2 heading-section">
           Chat History
         </div>
       )}

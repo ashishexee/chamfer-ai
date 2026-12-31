@@ -34,7 +34,7 @@ export function SnapshotGallery({ snapshots }: SnapshotGalleryProps) {
               dangerouslySetInnerHTML={{ __html: svg }}
             />
             <div className="w-full border-t border-white/10 px-2 py-1.5">
-              <span className="block truncate text-[10px] font-medium uppercase leading-none tracking-[0.06em] text-white/60 transition-colors duration-150 group-hover:text-key">
+              <span className="block truncate heading-caption transition-colors duration-150 group-hover:text-key">
                 {viewLabels[view] || view}
               </span>
             </div>

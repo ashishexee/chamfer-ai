@@ -312,6 +312,20 @@
   .text-overline {
     @apply text-[11px] font-semibold uppercase leading-[14px] tracking-[0.12em] text-white/60 opacity-80;
   }
+  .heading-section {
+    font: 600 11px/14px var(--font-family);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--systemSecondary);
+    opacity: 0.8;
+  }
+  .heading-caption {
+    font: 600 10px/13px var(--font-family);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--systemSecondary);
+    opacity: 0.8;
+  }
 }
 
 @layer utilities {
