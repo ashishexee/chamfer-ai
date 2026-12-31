@@ -225,7 +225,7 @@ export function Sidebar({
 
           {/* Search + chat history */}
           <div className="mt-1 min-h-0 flex-1 overflow-y-auto chat-scroll">
-            {isOpen && (
+            {isOpen && isConnected && (
               <>
                 <div className="px-3 pb-1">
                   <div className="relative flex h-[34px] items-center">
@@ -463,7 +463,7 @@ export function Sidebar({
                           setWalletMenuOpen(false);
                           onDisconnect?.();
                         }}
-                        className="flex min-h-8 w-full items-center gap-2 rounded-[9px] px-2 py-1 text-left text-[13px] leading-4 text-[#FF3B30] transition-colors duration-100 hover:bg-white/[0.05]"
+                        className="flex min-h-8 w-full items-center gap-2 rounded-[9px] px-2 py-1 text-left text-[13px] leading-4 text-[#FF453A] transition-colors duration-100 hover:bg-white/[0.05]"
                       >
                         <LogOut className="h-4 w-4 shrink-0" />
                         Sign out
@@ -515,7 +515,7 @@ export function Sidebar({
                 </div>
               )
             ) : (
-              <div className="flex flex-col items-center gap-2 px-0.5 py-2">
+              <div className="flex w-14 flex-col items-center gap-2 py-2">
                 {isConnected ? (
                   <>
                     <Tooltip>

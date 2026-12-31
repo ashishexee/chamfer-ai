@@ -214,9 +214,6 @@ export function WorkflowTimeline({ steps, reasoning }: WorkflowTimelineProps) {
                         Running
                       </span>
                     )}
-                    {isDone && (
-                      <Check className="h-3 w-3 text-white/40" strokeWidth={2.5} />
-                    )}
                     {isError && (
                       <span className="text-[10px] text-[#FF453A] font-medium">Error</span>
                     )}

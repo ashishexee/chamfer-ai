@@ -147,7 +147,7 @@ export function PosePanel({
       )}
 
       {kin.warnings && kin.warnings.length > 0 && (
-        <div className="mt-2.5 text-[11px] leading-snug text-[#E6C15A]/90">
+        <div className="mt-2.5 text-[11px] leading-snug text-[#FFD60A]/90">
           {kin.warnings[0]}
         </div>
       )}

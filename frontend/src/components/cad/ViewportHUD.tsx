@@ -27,7 +27,7 @@ export function ViewportHUD({
     cn('transition-colors duration-150', !active && faceHover);
   const faceTextClass = (active: boolean) =>
     cn(
-      'pointer-events-none select-none text-[8px] font-semibold tracking-wider transition-colors duration-150',
+      'pointer-events-none select-none text-[7.5px] font-semibold tracking-[0.04em] transition-colors duration-150',
       active ? 'fill-white' : 'fill-[#98989D] group-hover/face:fill-white',
     );
   const viewButtonClass = (active: boolean) =>
@@ -41,7 +41,7 @@ export function ViewportHUD({
   return (
     <>
       {/* ─── Top-right: ViewCube + XYZ legend ─── */}
-      <div className="pointer-events-none absolute right-3 top-14 flex flex-col items-end gap-2">
+      <div className="pointer-events-none absolute right-4 top-4 flex flex-col items-end gap-2">
         <div className="glass-hud pointer-events-auto flex w-[112px] select-none flex-col items-center gap-2 rounded-[14px] p-2">
           {/* SVG 3D Isometric View Cube */}
           <svg viewBox="0 0 96 88" width="96" height="88" className="block select-none">
@@ -74,7 +74,7 @@ export function ViewportHUD({
                 className={facePathClass(activeView === 'front')}
               />
               <text
-                x="33"
+                x="31"
                 y="54"
                 textAnchor="middle"
                 className={faceTextClass(activeView === 'front')}
@@ -93,7 +93,7 @@ export function ViewportHUD({
                 className={facePathClass(activeView === 'right')}
               />
               <text
-                x="63"
+                x="65"
                 y="54"
                 textAnchor="middle"
                 className={faceTextClass(activeView === 'right')}
@@ -156,7 +156,7 @@ export function ViewportHUD({
       </div>
 
       {/* ─── Bottom-right: toolbar ─── */}
-      <div className="pointer-events-none absolute bottom-3 right-3 flex flex-col gap-2">
+      <div className="pointer-events-none absolute bottom-4 right-4 flex flex-col gap-2">
         <ToolbarButton onClick={onFit} disabled={!hasModel} title="Fit to view">
           <Maximize2 className="h-4.5 w-4.5" />
         </ToolbarButton>

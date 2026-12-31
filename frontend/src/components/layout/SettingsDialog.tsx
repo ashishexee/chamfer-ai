@@ -313,7 +313,7 @@ export function SettingsDialog({
       aria-labelledby="settings-title"
     >
       <div className="my-auto h-fit w-full max-w-[720px] rounded-[20px] bg-page shadow-[0_24px_80px_rgba(0,0,0,0.6)] ring-1 ring-white/10">
-        <div className="flex items-start justify-between gap-4 px-6 pb-1 pt-6">
+        <div className="flex items-start justify-between gap-4 px-5 pb-1 pt-6">
           <div>
             <h2
               id="settings-title"
@@ -433,7 +433,7 @@ export function SettingsDialog({
               title="Accent color"
               subtitle="Key colour for buttons, highlights and active states"
               trailing={
-                <div className="flex shrink-0 items-center gap-1.5">
+                <div className="flex max-w-[170px] shrink-0 flex-wrap items-center justify-end gap-1.5">
                   {ACCENTS.map((accent) => {
                     const selected = accent.id === accentId;
                     return (

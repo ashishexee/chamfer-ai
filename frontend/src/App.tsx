@@ -194,7 +194,7 @@ export default function App() {
                         isConnected={store.auth.isConnected}
                       />
 
-                      <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+                      <div className="mx-auto mt-5 flex max-w-[600px] flex-wrap items-center justify-center gap-2">
                         {SUGGESTIONS.map((s) => (
                           <button
                             key={s}

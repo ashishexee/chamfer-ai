@@ -172,12 +172,12 @@ export function ExportSection({
             ) : (
               <Download className="h-3.5 w-3.5 text-key" />
             )}
-            {ext}
+            {ext.toUpperCase()}
           </button>
         ))}
       </div>
 
-      <p className="mt-2.5 text-[11px] leading-[15px] text-white/60">
+      <p className="mt-2.5 type-callout text-white/60">
         {hasOverrides ? 'Exports include your part colours' : 'Downloads from storage, with a legacy 0G fallback'}
       </p>
     </div>

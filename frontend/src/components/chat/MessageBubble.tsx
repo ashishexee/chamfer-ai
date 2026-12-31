@@ -395,7 +395,7 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
             </span>
           )}
           {message.bestEffort && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6C15A]/10 px-2.5 py-1 type-callout-emphasized text-[#E6C15A]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFD60A]/10 px-2.5 py-1 type-callout-emphasized text-[#FFD60A]">
               Best effort
             </span>
           )}
@@ -418,7 +418,7 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
         {/* Warning — hidden on bestEffort because that muted banner is
             redundant once we render the bestEffort detail above. */}
         {message.warning && !message.bestEffort && (
-          <div className="mt-2.5 flex items-start gap-2 rounded-[12px] border border-[#E6C15A]/20 bg-[#E6C15A]/[0.06] px-3 py-2.5 type-callout text-[#E6C15A]">
+          <div className="mt-2.5 flex items-start gap-2 rounded-[12px] border border-[#FFD60A]/20 bg-[#FFD60A]/[0.06] px-3 py-2.5 type-callout text-[#FFD60A]">
             <AlertTriangle className="h-3.5 w-3.5 mt-px shrink-0" />
             <span className="leading-relaxed">{message.warning}</span>
           </div>

@@ -21,7 +21,7 @@ export function PartInfoCard({ part, overrideColor, onColorChange, onClose }: Pa
   return (
     <div className="pointer-events-auto absolute left-4 top-4 z-20 w-[240px] glass-pill rounded-[16px] p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <span className="truncate font-display text-[13px] font-semibold text-white">
+        <span className="truncate text-[15px] font-medium leading-5 text-white">
           {part.name}
         </span>
         <button
@@ -35,13 +35,13 @@ export function PartInfoCard({ part, overrideColor, onColorChange, onClose }: Pa
       </div>
       <div className="space-y-2 text-[12px]">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] text-white/60">Color</span>
+          <span className="text-[12px] leading-[15px] text-white/60">Color</span>
           <div className="flex items-center gap-2">
             {overrideColor && (
               <button
                 type="button"
                 onClick={() => onColorChange(part.color)}
-                className="text-[11px] text-white/60 underline-offset-2 transition-colors duration-150 hover:text-key hover:underline"
+                className="text-[12px] text-white/60 underline-offset-2 transition-colors duration-150 hover:text-key hover:underline"
               >
                 reset
               </button>
@@ -55,23 +55,23 @@ export function PartInfoCard({ part, overrideColor, onColorChange, onClose }: Pa
           </div>
         </div>
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] text-white/60">Volume</span>
-          <span className="font-mono text-[11px] tabular-nums text-white/90">
+          <span className="text-[12px] leading-[15px] text-white/60">Volume</span>
+          <span className="font-mono text-[12px] tabular-nums text-white/90">
             {fmt(part.volume)} mm³
           </span>
         </div>
         {size && (
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] text-white/60">Size</span>
-            <span className="font-mono text-[11px] tabular-nums text-white/90">
+            <span className="text-[12px] leading-[15px] text-white/60">Size</span>
+            <span className="font-mono text-[12px] tabular-nums text-white/90">
               {fmt(size[0])} × {fmt(size[1])} × {fmt(size[2])} mm
             </span>
           </div>
         )}
         {part.solids != null && (
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] text-white/60">Solids</span>
-            <span className="font-mono text-[11px] tabular-nums text-white/90">
+            <span className="text-[12px] leading-[15px] text-white/60">Solids</span>
+            <span className="font-mono text-[12px] tabular-nums text-white/90">
               {part.solids}
               {part.valid === false ? ' · invalid' : ''}
             </span>

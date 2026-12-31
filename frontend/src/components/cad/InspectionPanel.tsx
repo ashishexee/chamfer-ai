@@ -196,7 +196,7 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
           className={`rounded-xl border px-3 py-2.5 text-[11px] ${
             qa.passed
               ? 'border-white/10 bg-white/[0.05] text-white/60'
-              : 'border-[#E6C15A]/20 bg-[#E6C15A]/[0.06] text-[#E6C15A]'
+              : 'border-[#FFD60A]/20 bg-[#FFD60A]/[0.06] text-[#FFD60A]'
           }`}
         >
           <div className="mb-1.5 flex items-center gap-1.5 font-medium">
@@ -246,7 +246,7 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
           {warnings.map((warn, i) => (
             <div
               key={i}
-              className="flex items-start gap-2 rounded-xl border border-[#E6C15A]/20 bg-[#E6C15A]/[0.06] px-3 py-2 text-[11px] leading-snug text-[#E6C15A]"
+              className="flex items-start gap-2 rounded-xl border border-[#FFD60A]/20 bg-[#FFD60A]/[0.06] px-3 py-2 text-[11px] leading-snug text-[#FFD60A]"
             >
               <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
               <span>{warn}</span>
@@ -262,7 +262,7 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
         </div>
       )}
       {inspection.is_valid !== false && (hasWarnings || qaFailed) && !hasVision && (
-        <div className="flex items-start gap-2 rounded-xl border border-[#E6C15A]/20 bg-[#E6C15A]/[0.06] px-3 py-2 text-[11px] leading-snug text-[#E6C15A]">
+        <div className="flex items-start gap-2 rounded-xl border border-[#FFD60A]/20 bg-[#FFD60A]/[0.06] px-3 py-2 text-[11px] leading-snug text-[#FFD60A]">
           <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
           <span>
             {qaFailed && !hasWarnings
@@ -288,7 +288,7 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
             </div>
           )}
           {visionVerified === false && !visionChecking && (
-            <div className="flex items-start gap-2 rounded-xl border border-[#E6C15A]/20 bg-[#E6C15A]/[0.06] px-3 py-2 text-[11px] leading-snug text-[#E6C15A]">
+            <div className="flex items-start gap-2 rounded-xl border border-[#FFD60A]/20 bg-[#FFD60A]/[0.06] px-3 py-2 text-[11px] leading-snug text-[#FFD60A]">
               <EyeOff className="mt-0.5 h-3 w-3 shrink-0" />
               <span>
                 {visionFeedback || 'Vision check found issues — self-correcting...'}
