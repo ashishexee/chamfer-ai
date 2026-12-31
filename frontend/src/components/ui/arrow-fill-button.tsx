@@ -1,7 +1,7 @@
 // Adapted from Hyperiux Vault (https://vault.hyperiux.com) — arrow-fill pill
 // button. Changes for this codebase: Tailwind v3 arbitrary-value syntax
 // (bg-[var(--x)]), fixed rem sizing tuned for the sidebar (the original uses
-// viewport units for full-width hero layouts), and adam-accent defaults.
+// viewport units for full-width hero layouts), and monochrome white/black defaults.
 // The fill/arrow animation machinery and touch pressed-state are unchanged.
 
 "use client";
@@ -36,14 +36,14 @@ function ArrowFillButton({
   href = DEFAULT_HREF,
   className = "",
 
-  bgColor = "#F9B584",
-  textColor = "#ffffff",
+  bgColor = "#FFFFFF",
+  textColor = "#000000",
 
-  fillBgColor = "#ffffff",
-  fillTextColor = "#F9B584",
+  fillBgColor = "#000000",
+  fillTextColor = "#FFFFFF",
 
-  hoverFillBgColor = "#ffffff",
-  hoverFillTextColor = "#F9B584",
+  hoverFillBgColor = "#262628",
+  hoverFillTextColor = "#FFFFFF",
 
   arrowColor,
   hoverArrowColor,
@@ -153,7 +153,7 @@ function ArrowFillButton({
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerCancel}
-      className={`group relative inline-flex h-9 w-fit min-w-fit max-w-none cursor-pointer items-center justify-center overflow-hidden rounded-full border border-[var(--btn-bg)] px-4 pr-[calc(var(--icon-circle)+var(--icon-right)+0.75rem)] whitespace-nowrap text-[12.5px] font-medium leading-none [text-rendering:geometricPrecision] [--icon-circle:1.375rem] [--icon-right:0.375rem] [--circle-inset-y:calc((100%-var(--icon-circle))/2)] ${
+      className={`group relative inline-flex h-9 w-fit min-w-fit max-w-none cursor-pointer items-center justify-center overflow-hidden rounded-full border border-[var(--btn-bg)] px-4 pr-[calc(var(--icon-circle)+var(--icon-right)+0.75rem)] whitespace-nowrap text-[12px] font-medium leading-none [text-rendering:geometricPrecision] [--icon-circle:1.375rem] [--icon-right:0.375rem] [--circle-inset-y:calc((100%-var(--icon-circle))/2)] ${
         usesUtilityBackground ? "" : "bg-[var(--btn-bg)]"
       } text-[var(--btn-text)] ${className}`}
       style={{

@@ -29,7 +29,7 @@ const ResizableHandle = ({ withHandle, className, children, ...props }: Resizabl
   <Separator
     className={cn(
       'group relative flex items-center justify-center z-20 cursor-col-resize',
-      'bg-adam-neutral-800/50 hover:bg-adam-neutral-600/50 data-[resize-handle-state=drag]:bg-adam-accent/40 transition-colors',
+      'bg-white/[0.08] hover:bg-white/[0.28] data-[resize-handle-state=drag]:bg-white/[0.45] transition-colors duration-150',
       'after:absolute after:inset-y-0 after:left-1/2 after:w-5 after:-translate-x-1/2 after:content-[""]',
       !className && 'w-px',
       'data-[panel-group-direction=vertical]:h-px data-[panel-group-direction=vertical]:w-full data-[panel-group-direction=vertical]:after:h-5 data-[panel-group-direction=vertical]:after:w-full',
@@ -41,7 +41,7 @@ const ResizableHandle = ({ withHandle, className, children, ...props }: Resizabl
     {children ? (
       children
     ) : withHandle ? (
-      <div className="z-10 flex h-4 w-3 items-center justify-center rounded-sm border bg-border">
+      <div className="z-10 flex h-4 w-3 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-white/60">
         <GripVertical className="h-2.5 w-2.5" />
       </div>
     ) : null}

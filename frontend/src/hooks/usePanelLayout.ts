@@ -50,7 +50,9 @@ export function usePanelLayout(store: AppStore) {
   // Auto-adjust sidebar: open on landing, closed on working page (unless user manually toggled)
   useEffect(() => {
     if (sidebarManuallyToggled.current) return;
-    setSidebarOpen(!hasModel);
+    // Below 900px the sidebar stays collapsed so the page keeps its room
+    // (BitChord hides the sidebar into a drawer on narrow viewports).
+    setSidebarOpen(!hasModel && window.innerWidth >= 900);
   }, [hasModel]);
 
   return {

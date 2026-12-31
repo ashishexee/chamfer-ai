@@ -102,7 +102,7 @@ export default function App() {
 
   // ── Render ──
   return (
-    <div className="flex h-dvh overflow-hidden">
+    <div className="flex h-dvh overflow-hidden bg-page">
       <Sidebar
         isOpen={store.sidebarOpen}
         onNewTask={handleNewTask}
@@ -124,53 +124,59 @@ export default function App() {
         onExportData={handleExportData}
       />
 
-      <div className="relative flex-1 overflow-auto bg-adam-bg-dark">
-        <div
-          className={`h-full bg-adam-bg-dark transition-all duration-300 ease-in-out ${store.sidebarOpen ? "p-6" : "p-0"}`}
-        >
-          <div
-            className={`h-full bg-adam-bg-secondary-dark transition-all duration-300 ease-in-out overflow-hidden flex relative ${store.sidebarOpen ? "rounded-xl" : "rounded-none"}`}
-          >
+      <div className="relative flex-1 overflow-auto bg-page">
+        <div className="h-full bg-page overflow-hidden flex relative">
             {!hasModel ? (
-              /* ── Landing page ── */
+              /* ── Landing page — BitChord / Apple Music page header + composer ── */
               <LampContainer className="flex-1 min-h-0">
-                <div className="flex flex-col items-center justify-center flex-1 w-full min-h-0 px-4">
-                  <h1 className="mb-6 text-center text-2xl font-semibold text-adam-text-primary md:text-3xl px-4 select-none">
-                    What <span className="text-adam-accent">Chamfer AI</span> can do for you
-                  </h1>
-                  <div className="w-full max-w-3xl">
-                    <ChatInput
-                      hero
-                      prompt={store.prompt}
-                      setPrompt={store.setPrompt}
-                      onSubmit={() => handleGenerate()}
-                      onStop={handleStop}
-                      isGenerating={store.isGenerating}
-                      isFocused={store.isFocused}
-                      setIsFocused={store.setIsFocused}
-                      provider={store.provider}
-                      setProvider={store.setProvider}
-                      placeholder="Start building with Chamfer AI..."
-                      reasoningEffort={store.reasoningEffort}
-                      setReasoningEffort={store.setReasoningEffort}
-                      showAnimatedPlaceholder
-                      images={store.images}
-                      onImagesChange={store.setImages}
-                      providerSupportsVision={store.providerSupportsVision}
-                      isConnected={store.auth.isConnected}
-                    />
+                <div className="flex w-full flex-1 flex-col overflow-y-auto">
+                  {/* Page header — report §1: 34/40 title at the 40px page gutter. */}
+                  <div className="shrink-0 px-6 pt-8 md:px-10">
+                    <h1 className="type-header-emphasized text-[color:var(--systemPrimary)]">
+                      New Design
+                    </h1>
+                    <p className="mt-1 max-w-[560px] type-body-reduced text-[color:var(--systemSecondary)]">
+                      Describe a part in plain language. Chamfer turns it into a parametric CAD model you can inspect, tune, and export.
+                    </p>
                   </div>
-                  <div className="mt-5 flex flex-wrap items-center justify-center gap-2 px-4">
-                    {SUGGESTIONS.map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() => store.setPrompt(s)}
-                        className="rounded-full border border-white/[0.08] bg-white/[0.03] px-3.5 py-1.5 text-[12px] text-adam-text-secondary transition-colors duration-150 hover:border-adam-accent/30 hover:bg-adam-accent/[0.06] hover:text-white"
-                      >
-                        {s}
-                      </button>
-                    ))}
+
+                  {/* Composer — centred in the page like BitChord's search field. */}
+                  <div className="flex flex-1 items-center justify-center px-6 pb-20 pt-8 md:px-10">
+                    <div className="w-full max-w-[720px]">
+                      <ChatInput
+                        hero
+                        prompt={store.prompt}
+                        setPrompt={store.setPrompt}
+                        onSubmit={() => handleGenerate()}
+                        onStop={handleStop}
+                        isGenerating={store.isGenerating}
+                        isFocused={store.isFocused}
+                        setIsFocused={store.setIsFocused}
+                        provider={store.provider}
+                        setProvider={store.setProvider}
+                        placeholder="Describe the part you want to build…"
+                        reasoningEffort={store.reasoningEffort}
+                        setReasoningEffort={store.setReasoningEffort}
+                        showAnimatedPlaceholder
+                        images={store.images}
+                        onImagesChange={store.setImages}
+                        providerSupportsVision={store.providerSupportsVision}
+                        isConnected={store.auth.isConnected}
+                      />
+
+                      <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+                        {SUGGESTIONS.map((s) => (
+                          <button
+                            key={s}
+                            type="button"
+                            onClick={() => store.setPrompt(s)}
+                            className="inline-flex h-[34px] items-center rounded-full bg-white/[0.10] px-4 type-body-reduced font-medium text-[color:var(--systemPrimary)] transition-[background-color,transform] duration-150 hover:bg-white/[0.14] active:scale-[0.98]"
+                          >
+                            {s}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 </div>
               </LampContainer>
@@ -198,8 +204,7 @@ export default function App() {
                         c.chat ? c : { ...c, chat: true },
                       );
                   }}
-                  className="bg-adam-bg-secondary-dark"
-                >
+                  >
                   <ChatPanel
                     store={store}
                     onGenerate={() => handleGenerate()}
@@ -221,10 +226,10 @@ export default function App() {
                       togglePanel("chat", chatPanelRef);
                     }}
                     title={collapsed.chat ? "Show chat" : "Hide chat"}
-                    className="absolute top-1/2 left-full -translate-y-1/2 h-9 w-9 glass-hud rounded-lg flex items-center justify-center text-adam-text-secondary hover:text-adam-accent hover:bg-adam-accent/15 transition-colors pointer-events-auto cursor-pointer outline-none"
+                    className="glass-pill pointer-events-auto absolute top-1/2 left-full flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-white/60 outline-none transition-[color,transform] duration-150 hover:text-white active:scale-95"
                   >
                     <NutIcon
-                      className="h-5 w-5"
+                      className="h-[18px] w-[18px]"
                       spinning={rotatingKey === "chat"}
                     />
                   </button>
@@ -263,10 +268,10 @@ export default function App() {
                       togglePanel("right", rightPanelRef);
                     }}
                     title={collapsed.right ? "Show inspect" : "Hide inspect"}
-                    className="absolute top-1/2 left-0 -translate-x-full -translate-y-1/2 h-9 w-9 glass-hud rounded-lg flex items-center justify-center text-adam-text-secondary hover:text-adam-accent hover:bg-adam-accent/15 transition-colors pointer-events-auto cursor-pointer outline-none"
+                    className="glass-pill pointer-events-auto absolute top-1/2 left-0 flex h-8 w-8 -translate-x-full -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-white/60 outline-none transition-[color,transform] duration-150 hover:text-white active:scale-95"
                   >
                     <NutIcon
-                      className="h-5 w-5"
+                      className="h-[18px] w-[18px]"
                       spinning={rotatingKey === "right"}
                     />
                   </button>
@@ -287,7 +292,7 @@ export default function App() {
                         c.right ? c : { ...c, right: true },
                       );
                   }}
-                  className="bg-adam-bg-secondary-dark"
+                  className="glass-material"
                 >
                   <InspectPanel
                     store={store}
@@ -297,7 +302,6 @@ export default function App() {
               </ResizablePanelGroup>
             )}
           </div>
-        </div>
       </div>
 
       <RewindConfirmDialog

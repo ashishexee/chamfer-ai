@@ -76,11 +76,11 @@ function StatRow({
   value: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 px-3.5 py-2 transition-all hover:bg-white/[0.01]">
-      <span className="w-20 shrink-0 text-[10px] font-semibold uppercase tracking-wider text-adam-text-tertiary">
+    <div className="flex items-center justify-between gap-3 px-4 py-2">
+      <span className="w-20 shrink-0 type-callout text-white/60">
         {label}
       </span>
-      <span className="truncate text-right text-[10.5px] text-adam-text-secondary/90">
+      <span className="truncate text-right type-callout-medium text-white/85">
         {value}
       </span>
     </div>
@@ -119,28 +119,28 @@ function GenerationStatsPanel({ stats }: { stats: GenerationStats }) {
       initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: 0.1 }}
-      className="mt-3 overflow-hidden rounded-xl border border-white/[0.05] bg-white/[0.015] shadow-lg backdrop-blur-md"
+      className="mt-3 overflow-hidden rounded-[14px] bg-white/[0.05] shadow-card ring-1 ring-white/10"
     >
-      <div className="grid grid-cols-2 divide-x divide-white/[0.04]">
-        <div className="px-3.5 py-3 text-center">
-          <div className="font-mono text-[18px] font-bold leading-none text-white">
+      <div className="grid grid-cols-2 divide-x divide-white/10">
+        <div className="px-4 py-3.5 text-center">
+          <div className="type-title-1-emphasized leading-none text-white">
             {tokenCount(stats.totalTokens, stats.estimated)}
           </div>
-          <div className="mt-1.5 text-[9px] uppercase tracking-wider text-adam-text-tertiary">
+          <div className="mt-1.5 type-caption-2 uppercase tracking-[0.08em] text-white/60">
             Total Tokens
           </div>
         </div>
-        <div className="px-3.5 py-3 text-center">
-          <div className="font-mono text-[18px] font-bold leading-none text-white">
+        <div className="px-4 py-3.5 text-center">
+          <div className="type-title-1-emphasized leading-none text-white">
             {tokenCount(stats.reasoningTokens, stats.estimated)}
           </div>
-          <div className="mt-1.5 text-[9px] uppercase tracking-wider text-adam-text-tertiary">
+          <div className="mt-1.5 type-caption-2 uppercase tracking-[0.08em] text-white/60">
             Reasoning
           </div>
         </div>
       </div>
 
-      <div className="divide-y divide-white/[0.04] border-t border-white/[0.04]">
+      <div className="divide-y divide-white/10 border-t border-white/10">
         <StatRow label="Model" value={stats.model} />
         <StatRow
           label="Prompt"
@@ -162,15 +162,15 @@ function GenerationStatsPanel({ stats }: { stats: GenerationStats }) {
         )}
       </div>
 
-      <div className="border-t border-white/[0.04] bg-white/[0.02] px-3.5 py-2">
+      <div className="border-t border-white/10 px-4 py-2">
         <button
           onClick={handleCopy}
-          className="flex w-full items-center justify-center gap-1.5 rounded-md py-1 text-[10px] text-adam-text-tertiary transition-colors hover:bg-emerald-400/[0.05] hover:text-emerald-400"
+          className="flex w-full items-center justify-center gap-1.5 rounded-[9px] py-1.5 type-callout-emphasized text-white/60 transition-colors hover:text-white"
         >
           {copied ? (
             <>
-              <Check className="h-3 w-3 text-emerald-400" />
-              <span className="text-emerald-400">Copied to clipboard</span>
+              <Check className="h-3 w-3 text-white" />
+              <span className="text-white">Copied to clipboard</span>
             </>
           ) : (
             <>
@@ -255,7 +255,7 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
                 key={i}
                 src={img}
                 alt={`Reference ${i + 1}`}
-                className="h-10 w-10 rounded-lg object-cover border border-adam-neutral-700/30"
+                className="h-10 w-10 rounded-[5px] object-cover shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.25)]"
               />
             ))}
           </div>
@@ -280,7 +280,7 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
           <button
             type="button"
             onClick={() => onEdit(index)}
-            className="flex h-4 w-4 items-center justify-center rounded text-adam-text-secondary transition-colors hover:bg-white/[0.06] hover:text-white"
+            className="flex h-5 w-5 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/[0.08] hover:text-white"
             title="Edit this design"
           >
             <Pencil className="h-3 w-3" />
@@ -309,12 +309,12 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
       >
         <div
           className={cn(
-            'relative min-w-0 overflow-hidden rounded-2xl px-3.5 py-3 backdrop-blur-md',
+            'relative min-w-0 overflow-hidden',
             isUser
-              ? 'rounded-2xl bg-[#2A2A2A] text-white transition-transform duration-200 ease-out group-hover/msg:-translate-x-1'
+              ? 'rounded-[18px] rounded-br-[6px] bg-white/[0.10] px-4 py-2.5 text-[color:var(--systemPrimary)]'
               : isError
-                ? 'rounded-bl-md bg-red-500/[0.06] ring-1 ring-red-500/15'
-                : 'rounded-bl-md bg-[#202020]/90 ring-1 ring-white/[0.055]',
+                ? 'rounded-[14px] border border-[#FF453A]/25 bg-[#FF453A]/[0.08] px-4 py-3'
+                : 'px-0.5 py-0.5',
           )}
         >
           {/* Content */}
@@ -327,7 +327,7 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
                 key={i}
                 src={img}
                 alt={`Reference ${i + 1}`}
-                className="h-10 w-10 rounded-lg object-cover ring-1 ring-white/15"
+                className="h-10 w-10 rounded-[5px] object-cover shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.25)]"
               />
             ))}
           </div>
@@ -344,15 +344,15 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
           isUser ? (
             <CollapsibleText
               text={message.content}
-              className="text-sm leading-relaxed text-white/95"
-              fadeClassName="from-[#2A2A2A] via-[#2A2A2A]/85 to-transparent"
+              className="type-body-tall text-[color:var(--systemPrimary)]"
+              fadeClassName="from-white/[0.10] via-white/[0.10]/85 to-transparent"
               expanded={canTogglePrompt ? promptExpanded : undefined}
               onToggle={canTogglePrompt ? () => setPromptExpanded((v) => !v) : undefined}
             />
           ) : (
             <div className={cn(
-              'text-sm leading-relaxed',
-              isError ? 'text-red-400/90' : 'text-adam-text-primary/95'
+              'type-body-tall',
+              isError ? 'text-[#FF7A87]' : 'text-[color:var(--systemPrimary)]'
             )}>
               {message.content}
             </div>
@@ -368,13 +368,13 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
 
         {/* Inline snapshots */}
         {message.snapshots && Object.keys(message.snapshots).length > 0 && (
-          <div className="mt-3 grid grid-cols-3 gap-1.5">
+          <div className="mt-3 grid grid-cols-3 gap-2">
             {Object.entries(message.snapshots)
               .filter(([_, svg]) => svg && !svg.includes('error'))
               .map(([view, svg]) => (
-                <div key={view} className="rounded-lg overflow-hidden border border-adam-neutral-700/30 bg-adam-bg-dark/40 hover:border-adam-neutral-600/40 transition-colors">
-                  <div className="h-20 flex items-center justify-center" dangerouslySetInnerHTML={{ __html: svg }} />
-                  <div className="text-center text-[8px] text-adam-text-tertiary/80 py-0.5 uppercase tracking-wider bg-adam-bg-dark/60">
+                <div key={view} className="overflow-hidden rounded-[10px] bg-page ring-1 ring-white/10 transition-colors hover:ring-white/20">
+                  <div className="flex h-20 items-center justify-center" dangerouslySetInnerHTML={{ __html: svg }} />
+                  <div className="bg-page/70 py-1 text-center type-caption-2 uppercase tracking-[0.06em] text-white/60">
                     {view}
                   </div>
                 </div>
@@ -390,12 +390,12 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
         {/* Badges */}
         <div className="flex flex-wrap gap-2 mt-2.5">
           {message.visionVerified && (
-            <span className="inline-flex items-center gap-1.5 text-[10px] text-emerald-400 bg-emerald-400/[0.08] rounded-full px-2.5 py-1 ring-1 ring-emerald-400/15">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.10] px-2.5 py-1 type-callout-emphasized text-white">
               <Eye className="h-3 w-3" /> Vision-verified
             </span>
           )}
           {message.bestEffort && (
-            <span className="inline-flex items-center gap-1.5 text-[10px] text-yellow-400 bg-yellow-400/[0.08] rounded-full px-2.5 py-1 ring-1 ring-yellow-400/15">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6C15A]/10 px-2.5 py-1 type-callout-emphasized text-[#E6C15A]">
               Best effort
             </span>
           )}
@@ -409,8 +409,8 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
             is the first thing the user sees. Previously the message.content
             banner sat above the Workflow which buried the real error. */}
         {isAssistant && message.bestEffort && message.content && (
-          <div className="mt-2.5 flex items-start gap-2 text-[11px] leading-relaxed text-adam-text-secondary bg-white/[0.025] rounded-lg px-3 py-2 ring-1 ring-white/[0.06]">
-            <AlertTriangle className="h-3.5 w-3.5 mt-px shrink-0 text-adam-text-tertiary" />
+          <div className="mt-2.5 flex items-start gap-2 rounded-[12px] bg-white/[0.05] px-3 py-2.5 type-callout text-white/60">
+            <AlertTriangle className="h-3.5 w-3.5 mt-px shrink-0 text-white/60" />
             <span>{message.content}</span>
           </div>
         )}
@@ -418,7 +418,7 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
         {/* Warning — hidden on bestEffort because that muted banner is
             redundant once we render the bestEffort detail above. */}
         {message.warning && !message.bestEffort && (
-          <div className="mt-2.5 flex items-start gap-2 text-[11px] text-yellow-400/90 bg-yellow-500/[0.05] rounded-lg px-3 py-2 ring-1 ring-yellow-500/10">
+          <div className="mt-2.5 flex items-start gap-2 rounded-[12px] border border-[#E6C15A]/20 bg-[#E6C15A]/[0.06] px-3 py-2.5 type-callout text-[#E6C15A]">
             <AlertTriangle className="h-3.5 w-3.5 mt-px shrink-0" />
             <span className="leading-relaxed">{message.warning}</span>
           </div>
@@ -435,7 +435,7 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
             aria-expanded={promptExpanded}
             aria-label={promptExpanded ? 'Collapse message' : 'Expand message'}
             title={promptExpanded ? 'Show less' : 'Show full message'}
-            className="absolute -top-2 right-1 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-[#2A2A2A] text-white/70 ring-1 ring-white/[0.10] transition-colors hover:bg-[#353535] hover:text-white"
+            className="absolute -top-2 right-1 z-10 grid size-5 place-items-center rounded-full bg-[#3A3A3C] text-white/80 ring-0.5 ring-white/20 transition-colors hover:bg-[#48484A] hover:text-white"
           >
             {promptExpanded
               ? <ChevronUp className="h-3 w-3" />
@@ -445,11 +445,11 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
 
         {/* Assistant metadata — appears at the end of the bubble on hover. */}
         {!isUser && (
-          <div className="pointer-events-none mt-1 flex h-4 w-full items-center gap-1.5 px-3 text-[11px] leading-none text-adam-text-secondary/90 opacity-0 transition-all duration-200 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100">
+          <div className="pointer-events-none mt-1.5 flex h-4 w-full items-center gap-1.5 px-1 type-footnote leading-none text-white/60 opacity-0 transition-opacity duration-200 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100">
             {metaTimestamp && (
               <>
                 <span className="shrink-0 tabular-nums">{formatTime(metaTimestamp)}</span>
-                <span className="h-2.5 w-px shrink-0 bg-white/10" />
+                <span className="h-2.5 w-px shrink-0 bg-white/15" />
               </>
             )}
             <span className="min-w-0 truncate">
@@ -457,7 +457,7 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
             </span>
             {(message.reasoningEffort || message.reasoning || (message.steps && message.steps.length > 0)) && (
               <>
-                <span className="h-2.5 w-px shrink-0 bg-white/10" />
+                <span className="h-2.5 w-px shrink-0 bg-white/15" />
                 <span className="inline-flex shrink-0 items-center gap-1">
                   <Brain className="h-3 w-3" />
                   {message.reasoningEffort ? REASONING_LABELS[message.reasoningEffort] : 'Thinking'}
@@ -468,7 +468,7 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
               <button
                 type="button"
                 onClick={() => onEdit(index)}
-                className="flex h-4 w-4 items-center justify-center rounded text-adam-text-secondary transition-colors hover:bg-white/[0.06] hover:text-white"
+                className="flex h-5 w-5 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/[0.08] hover:text-white"
                 title="Edit this design"
               >
                 <Pencil className="h-3 w-3" />
@@ -477,7 +477,7 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
                 <button
                   type="button"
                   onClick={() => onRetry(index)}
-                  className="flex h-4 w-4 items-center justify-center rounded text-adam-text-secondary transition-colors hover:bg-white/[0.06] hover:text-white"
+                  className="flex h-5 w-5 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/[0.08] hover:text-white"
                   title="Retry generation"
                 >
                   <RotateCcw className="h-3 w-3" />
@@ -486,7 +486,7 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
               <button
                 type="button"
                 onClick={handleCopy}
-                className="flex h-4 w-4 items-center justify-center rounded text-adam-text-secondary transition-colors hover:bg-white/[0.06] hover:text-white"
+                className="flex h-5 w-5 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/[0.08] hover:text-white"
                 title={copied ? 'Copied' : 'Copy message'}
               >
                 {copied
@@ -499,7 +499,7 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
 
         {/* Timestamp lives outside the bubble and slides in on hover. */}
         {isUser && message.timestamp && (
-          <span className="pointer-events-none absolute bottom-2.5 right-full mr-2 translate-x-1.5 whitespace-nowrap text-[9.5px] tabular-nums text-adam-text-tertiary/70 opacity-0 transition-all duration-200 ease-out group-hover/msg:translate-x-0 group-hover/msg:opacity-100">
+          <span className="pointer-events-none absolute bottom-3 right-full mr-2 translate-x-1.5 whitespace-nowrap type-caption-2 tabular-nums text-white/40 opacity-0 transition-all duration-200 ease-out group-hover/msg:translate-x-0 group-hover/msg:opacity-100">
             {formatTime(message.timestamp)}
           </span>
         )}

@@ -7,8 +7,8 @@ import { fileToBase64, validateImage, compressImage } from '@/lib/imageUtils';
 import { cn } from '@/lib/utils';
 import type { ReasoningEffort } from '@/types';
 
-const MIN_CHAT_HEIGHT = 56;
-const MIN_HERO_HEIGHT = 96;
+const MIN_CHAT_HEIGHT = 40;
+const MIN_HERO_HEIGHT = 44;
 const MAX_COMPOSER_HEIGHT = 420;
 const HEIGHT_KEY = 'vibecad.composerHeight';
 
@@ -50,9 +50,9 @@ interface ChatInputProps {
 }
 
 /**
- * Composer: one rounded card, a single textarea, attachment chips, and ghost
- * controls. The top grip resizes the box vertically (persisted across reloads);
- * without a manual height it auto-grows with content.
+ * Composer, after BitChord's search field and floating glass pill: a rounded
+ * field on the page with a hairline border, white circular send, and quiet
+ * controls. No coloured glow — focus simply brightens the rim.
  */
 export function ChatInput({
   prompt, setPrompt, onSubmit, onStop, isGenerating, isFocused, setIsFocused,
@@ -63,13 +63,11 @@ export function ChatInput({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [imageError, setImageError] = useState<string | null>(null);
-  // Chat and landing composers keep independent heights.
   const heightKey = hero ? `${HEIGHT_KEY}.hero` : HEIGHT_KEY;
   const [manualHeight, setManualHeight] = useState<number | null>(() => readStoredHeight(heightKey));
 
   const minHeight = hero ? MIN_HERO_HEIGHT : MIN_CHAT_HEIGHT;
 
-  // Manual height wins; otherwise auto-grow from the content, capped.
   useLayoutEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
@@ -129,7 +127,6 @@ export function ChatInput({
 
       try {
         let dataUrl = await fileToBase64(file);
-        // Compress if large (base64 ~4/3 of binary, so 8MB base64 ≈ 6MB binary)
         if (dataUrl.length > 8 * 1024 * 1024) {
           dataUrl = await compressImage(dataUrl, 1024);
         }
@@ -152,10 +149,11 @@ export function ChatInput({
   return (
     <div
       className={cn(
-        'relative flex flex-col gap-1.5 overflow-hidden rounded-2xl border bg-adam-background-2/80 backdrop-blur-sm p-2 transition-colors duration-150',
+        'relative flex flex-col overflow-hidden border bg-page transition-[border-color,background-color] duration-150',
+        hero ? 'gap-1.5 rounded-[24px] p-3' : 'gap-1 rounded-[22px] p-2.5',
         isFocused
-          ? 'border-adam-accent/50 shadow-[0_0_0_2px_rgba(249,181,132,0.10)]'
-          : 'border-white/[0.07] hover:border-white/[0.11]'
+          ? 'border-white/30'
+          : 'border-white/[0.15] hover:border-white/[0.22]',
       )}
     >
       {/* Drag-to-resize grip */}
@@ -165,9 +163,9 @@ export function ChatInput({
         aria-label="Resize message box"
         onPointerDown={startResize}
         title="Drag to resize"
-        className="group/handle -mt-1 flex h-3 cursor-ns-resize touch-none select-none items-center justify-center"
+        className="group/handle -mt-1.5 flex h-3 cursor-ns-resize touch-none select-none items-center justify-center"
       >
-        <span className="h-0.5 w-9 rounded-full bg-white/[0.10] transition-colors group-hover/handle:bg-adam-accent/60" />
+        <span className="h-1 w-8 rounded-full bg-white/15 transition-colors group-hover/handle:bg-white/40" />
       </div>
 
       {showAnimatedPlaceholder && !prompt && !isFocused && (
@@ -176,7 +174,7 @@ export function ChatInput({
 
       {/* Reference image chips */}
       {images.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 px-0.5 pt-0.5">
+        <div className={cn('flex flex-wrap gap-2', hero ? 'px-1 pt-1' : 'px-0.5 pt-0.5')}>
           {images.map((img, i) => (
             <div
               key={i}
@@ -186,15 +184,14 @@ export function ChatInput({
               <img
                 src={img}
                 alt={`Reference ${i + 1}`}
-                className="h-12 w-12 rounded-lg object-cover ring-1 ring-white/[0.08]"
+                className="h-12 w-12 rounded-[7px] object-cover shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.25)] ring-1 ring-white/15"
               />
-              {/* Always visible — touch devices have no hover */}
               <button
                 onClick={() => removeImage(i)}
                 aria-label={`Remove reference image ${i + 1}`}
-                className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#2A2B2B] text-adam-text-tertiary ring-1 ring-white/[0.1] transition-colors hover:text-red-400"
+                className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-[#3A3A3C] text-white/80 transition-colors hover:bg-[#48484A] hover:text-white"
               >
-                <X className="h-2.5 w-2.5" />
+                <X className="h-3 w-3" />
               </button>
             </div>
           ))}
@@ -205,11 +202,11 @@ export function ChatInput({
         ref={textareaRef}
         rows={1}
         className={cn(
-          'w-full resize-none bg-transparent outline-none placeholder:text-adam-text-tertiary/60 [overflow-wrap:anywhere]',
+          'w-full resize-none bg-transparent outline-none placeholder:text-white/40 [overflow-wrap:anywhere]',
           hero
-            ? 'px-2 py-2.5 text-sm leading-5'
-            : 'px-1.5 py-[7px] text-[13px] leading-[18px]',
-          'text-adam-text-primary caret-adam-accent',
+            ? 'px-2 py-2 text-[15px] leading-[20px] font-normal'
+            : 'px-1.5 py-1 text-[13px] leading-[18px] font-normal',
+          'text-[color:var(--systemPrimary)] caret-[#FA586A]',
         )}
         placeholder={showAnimatedPlaceholder ? '' : placeholder}
         value={prompt}
@@ -220,25 +217,25 @@ export function ChatInput({
       />
 
       {imageError && (
-        <div className="px-1.5 text-[11px] text-red-400/90">{imageError}</div>
+        <div className="px-2 pb-0.5 text-[11px] leading-[14px] text-[#FF453A]">{imageError}</div>
       )}
 
       {/* Controls row */}
-      <div className="flex items-center gap-2 px-0.5">
+      <div className={cn('flex items-center gap-1', hero ? 'px-1 pb-0.5' : 'px-0.5')}>
         {providerSupportsVision && (
           <>
             <button
               onClick={() => fileInputRef.current?.click()}
               aria-label="Upload reference images"
               className={cn(
-                'flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[11.5px] font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.94]',
+                'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium leading-[15px] transition-colors duration-150',
                 images.length > 0
-                  ? 'bg-adam-accent/15 text-adam-accent'
-                  : 'text-adam-text-tertiary hover:bg-white/[0.05] hover:text-adam-text-secondary'
+                  ? 'bg-white/[0.12] text-white'
+                  : 'text-white/60 hover:bg-white/[0.05] hover:text-white'
               )}
               title="Upload reference images"
             >
-              <ImagePlus className="h-3.5 w-3.5" />
+              <ImagePlus className="h-4 w-4" strokeWidth={2} />
               Image
             </button>
             <input
@@ -252,7 +249,7 @@ export function ChatInput({
           </>
         )}
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1">
           <ProviderSelector selected={provider} onSelect={setProvider} requireVision={images.length > 0} />
           <ReasoningSelector provider={provider} value={reasoningEffort} onChange={setReasoningEffort} />
           <button
@@ -260,18 +257,18 @@ export function ChatInput({
             disabled={!isConnected || (!isGenerating && !canSend)}
             aria-label={isGenerating ? 'Stop generation' : 'Send'}
             className={cn(
-              'flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-[background-color,color,transform] duration-150 enabled:active:scale-[0.94]',
+              'ml-1 grid size-8 shrink-0 place-items-center rounded-full transition-[background-color,opacity,transform] duration-150 enabled:active:scale-[0.95]',
               isGenerating
-                ? 'bg-adam-accent text-[#1A0F05] hover:bg-adam-accent/90'
+                ? 'bg-white text-black hover:opacity-90'
                 : canSend && isConnected
-                  ? 'bg-adam-accent text-[#1A0F05] hover:bg-adam-accent/90 shadow-[0_0_18px_rgba(249,181,132,0.35)]'
-                  : 'bg-white/[0.06] text-adam-text-tertiary cursor-not-allowed'
+                  ? 'bg-white text-black hover:opacity-90'
+                  : 'cursor-not-allowed bg-white/[0.10] text-white/40'
             )}
             title={!isConnected ? 'Please connect your wallet first' : isGenerating ? 'Stop generation' : ''}
           >
             {isGenerating
               ? <Square className="h-3.5 w-3.5 fill-current" />
-              : <ArrowUp className="h-4 w-4" strokeWidth={2.5} />}
+              : <ArrowUp className="h-4 w-4" strokeWidth={2.6} />}
           </button>
         </div>
       </div>

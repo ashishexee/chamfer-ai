@@ -175,7 +175,9 @@ export function useAppStore() {
   const [sessionLoading, setSessionLoading] = useState(false);
 
   // ── Panel UI state ──
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
+    typeof window === 'undefined' ? true : window.innerWidth >= 900,
+  );
   const sidebarManuallyToggled = useRef(false);
   const [inspectExpanded, setInspectExpanded] = useState(false);
   const [snapshotsExpanded, setSnapshotsExpanded] = useState(true);

@@ -19,29 +19,29 @@ export function PartInfoCard({ part, overrideColor, onColorChange, onClose }: Pa
   const color = normalizeHex(overrideColor || part.color);
   const size = part.bbox?.size;
   return (
-    <div className="pointer-events-auto absolute top-4 left-4 z-20 w-[228px] rounded-xl border border-white/[0.07] bg-[#171717]/85 p-3 shadow-xl backdrop-blur-md">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="truncate text-[12px] font-medium text-adam-text-primary">
+    <div className="pointer-events-auto absolute left-4 top-4 z-20 w-[240px] glass-pill rounded-[16px] p-4">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <span className="truncate font-display text-[13px] font-semibold text-white">
           {part.name}
         </span>
         <button
           type="button"
           onClick={onClose}
-          className="rounded-md p-0.5 text-adam-text-tertiary transition-colors hover:bg-white/[0.06] hover:text-white"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white/60 transition-colors duration-150 hover:bg-white/[0.08] hover:text-white"
           title="Close"
         >
           <X className="h-3.5 w-3.5" />
         </button>
       </div>
-      <div className="space-y-1.5 text-[11px]">
+      <div className="space-y-2 text-[12px]">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-adam-text-tertiary">Color</span>
-          <div className="flex items-center gap-1.5">
+          <span className="text-[11px] text-white/60">Color</span>
+          <div className="flex items-center gap-2">
             {overrideColor && (
               <button
                 type="button"
                 onClick={() => onColorChange(part.color)}
-                className="text-[10px] text-adam-text-tertiary underline-offset-2 hover:underline"
+                className="text-[11px] text-white/60 underline-offset-2 transition-colors duration-150 hover:text-white hover:underline"
               >
                 reset
               </button>
@@ -50,28 +50,28 @@ export function PartInfoCard({ part, overrideColor, onColorChange, onClose }: Pa
               type="color"
               value={color}
               onChange={(e) => onColorChange(e.target.value)}
-              className="h-5 w-7 cursor-pointer rounded border border-white/15 bg-transparent p-0"
+              className="h-5 w-7 cursor-pointer rounded-md border border-white/15 bg-transparent p-0"
             />
           </div>
         </div>
         <div className="flex items-center justify-between gap-2">
-          <span className="text-adam-text-tertiary">Volume</span>
-          <span className="font-mono tabular-nums text-adam-text-secondary">
+          <span className="text-[11px] text-white/60">Volume</span>
+          <span className="font-mono text-[11px] tabular-nums text-white/90">
             {fmt(part.volume)} mm³
           </span>
         </div>
         {size && (
           <div className="flex items-center justify-between gap-2">
-            <span className="text-adam-text-tertiary">Size</span>
-            <span className="font-mono tabular-nums text-adam-text-secondary">
+            <span className="text-[11px] text-white/60">Size</span>
+            <span className="font-mono text-[11px] tabular-nums text-white/90">
               {fmt(size[0])} × {fmt(size[1])} × {fmt(size[2])} mm
             </span>
           </div>
         )}
         {part.solids != null && (
           <div className="flex items-center justify-between gap-2">
-            <span className="text-adam-text-tertiary">Solids</span>
-            <span className="font-mono tabular-nums text-adam-text-secondary">
+            <span className="text-[11px] text-white/60">Solids</span>
+            <span className="font-mono text-[11px] tabular-nums text-white/90">
               {part.solids}
               {part.valid === false ? ' · invalid' : ''}
             </span>

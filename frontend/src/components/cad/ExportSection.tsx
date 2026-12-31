@@ -148,36 +148,38 @@ export function ExportSection({
 
   return (
     <div className="px-4 pb-4">
-      <div className="overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.02]">
-        <div className="px-3.5 py-2.5">
-          <label className="mb-1 block text-[10px] uppercase tracking-wider text-adam-text-tertiary">
-            Filename
-          </label>
-          <input
-            type="text"
-            value={exportFilename}
-            onChange={e => setExportFilename(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ''))}
-            className="w-full border-b border-white/[0.08] bg-transparent px-0.5 py-1 font-mono text-[12px] text-adam-text-primary outline-none transition-colors placeholder:text-adam-text-tertiary/60 hover:border-white/[0.15] focus:border-adam-accent/60"
-            placeholder="model"
-          />
-        </div>
-        <div className="flex gap-2 border-t border-white/[0.04] px-3.5 py-2.5">
-          {formats.map(ext => (
-            <button
-              key={ext}
-              onClick={() => void handleDownload(ext)}
-              disabled={downloading === ext}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/[0.06] bg-white/[0.03] px-3 py-1.5 text-[11.5px] font-medium uppercase tracking-wide text-adam-text-secondary transition-colors hover:bg-white/[0.06] hover:text-white disabled:opacity-50"
-            >
-              {downloading === ext ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-              {ext}
-            </button>
-          ))}
-        </div>
-        <div className="border-t border-white/[0.04] px-3.5 py-1.5 text-[10px] text-adam-text-tertiary/70">
-          {hasOverrides ? 'Exports include your part colours' : 'Downloads from storage, with a legacy 0G fallback'}
-        </div>
+      <label className="mb-1.5 block type-subhead-emphasized uppercase leading-none tracking-[0.12em] text-white/60 opacity-80">
+        Filename
+      </label>
+      <input
+        type="text"
+        value={exportFilename}
+        onChange={e => setExportFilename(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ''))}
+        className="field-inset h-9 w-full"
+        placeholder="model"
+      />
+
+      <div className="mt-2.5 flex gap-2">
+        {formats.map(ext => (
+          <button
+            key={ext}
+            onClick={() => void handleDownload(ext)}
+            disabled={downloading === ext}
+            className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full bg-white/[0.10] px-3 type-body-emphasized text-white transition-colors duration-150 hover:bg-white/[0.16] disabled:opacity-40"
+          >
+            {downloading === ext ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-white/60" />
+            ) : (
+              <Download className="h-3.5 w-3.5 text-white/60" />
+            )}
+            {ext}
+          </button>
+        ))}
       </div>
+
+      <p className="mt-2.5 text-[11px] leading-[15px] text-white/60">
+        {hasOverrides ? 'Exports include your part colours' : 'Downloads from storage, with a legacy 0G fallback'}
+      </p>
     </div>
   );
 }

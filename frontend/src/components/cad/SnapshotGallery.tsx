@@ -27,14 +27,16 @@ export function SnapshotGallery({ snapshots }: SnapshotGalleryProps) {
           <button
             key={view}
             onClick={() => setSelected(view)}
-            className="relative group rounded-lg overflow-hidden border border-adam-neutral-700 bg-adam-bg-dark hover:border-adam-accent transition-colors"
+            className="group relative flex flex-col overflow-hidden rounded-xl border border-white/10 bg-white/[0.05] text-left transition-colors duration-150 hover:border-white/20"
           >
             <div
-              className="w-full h-20 flex items-center justify-center"
+              className="flex h-20 w-full items-center justify-center"
               dangerouslySetInnerHTML={{ __html: svg }}
             />
-            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-adam-bg-dark/90 to-transparent px-1.5 py-0.5">
-              <span className="text-[9px] text-adam-text-tertiary font-medium">{viewLabels[view] || view}</span>
+            <div className="w-full border-t border-white/10 px-2 py-1.5">
+              <span className="block truncate text-[10px] font-medium uppercase leading-none tracking-[0.06em] text-white/60 transition-colors duration-150 group-hover:text-white">
+                {viewLabels[view] || view}
+              </span>
             </div>
           </button>
         ))}
@@ -42,23 +44,23 @@ export function SnapshotGallery({ snapshots }: SnapshotGalleryProps) {
 
       {selected && (
         <div
-          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-8"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-8 backdrop-blur-sm"
           onClick={() => setSelected(null)}
         >
-          <div className="relative max-w-4xl max-h-full bg-adam-bg-secondary-dark rounded-xl p-4 border border-adam-neutral-700">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-sm text-adam-text-primary flex items-center gap-1.5">
-                <Eye className="h-4 w-4" /> {viewLabels[selected] || selected} View
+          <div className="relative max-h-full max-w-4xl rounded-[14px] bg-page p-4 shadow-[0_12px_40px_var(--dialogShadowColor)]">
+            <div className="mb-3 flex items-center justify-between gap-4">
+              <span className="flex items-center gap-2 font-display text-[13px] font-semibold text-white">
+                <Eye className="h-4 w-4 text-white/60" /> {viewLabels[selected] || selected} View
               </span>
               <button
                 onClick={() => setSelected(null)}
-                className="text-adam-text-tertiary hover:text-adam-text-primary text-sm"
+                className="flex h-8 items-center rounded-full px-3 text-[12px] font-medium text-white/60 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white"
               >
                 Close
               </button>
             </div>
             <div
-              className="bg-adam-bg-dark rounded-lg p-4 max-h-[70vh] overflow-auto"
+              className="max-h-[70vh] overflow-auto rounded-[14px] border border-white/10 bg-page p-4"
               dangerouslySetInnerHTML={{ __html: snapshots[selected] }}
             />
           </div>

@@ -183,7 +183,7 @@ export function GLBModel({
       const outline = new THREE.LineSegments(
         new THREE.EdgesGeometry(mesh.geometry, 28),
         new THREE.LineBasicMaterial({
-          color: '#8fc2ff',
+          color: '#FA586A',
           transparent: true,
           opacity: 0.9,
           depthWrite: false,
