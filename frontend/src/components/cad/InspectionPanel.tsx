@@ -30,24 +30,7 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
   const hasWarnings = warnings.length > 0;
   const qa = inspection.qa;
   const qaFailed = qa?.enabled === true && qa.passed === false;
-  const isClean =
-    inspection.is_valid !== false &&
-    inspection.brep_valid !== false &&
-    inspection.is_watertight !== false &&
-    inspection.mesh_manifold !== false &&
-    !hasErrors &&
-    !hasWarnings &&
-    !qaFailed &&
-    inspection.all_clear !== false;
-
   const invalid = inspection.is_valid === false;
-  const status = invalid
-    ? { text: 'Invalid geometry', dot: 'bg-[#FF453A]', cls: 'text-[#FF453A]' }
-    : isClean
-      ? { text: 'Valid solid', dot: 'bg-[#30D158]', cls: 'text-[#30D158]' }
-      : hasErrors
-        ? { text: 'Validation errors', dot: 'bg-[#FF453A]', cls: 'text-[#FF453A]' }
-        : { text: 'Needs review', dot: 'bg-[#FFD60A]', cls: 'text-[#FFD60A]' };
 
   const visionChecking = inspection.visionChecking;
   const visionVerified = inspection.visionVerified;
@@ -73,16 +56,6 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
 
   return (
     <div className="flex flex-col gap-2.5 px-2 pb-1 pt-1">
-      {/* Quiet status line */}
-      {size && (
-        <div className="flex items-center gap-2">
-          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${status.dot}`} />
-          <span className={`type-callout font-medium ${status.cls}`}>
-            {status.text}
-          </span>
-        </div>
-      )}
-
       {/* Geometry summary card */}
       {size && (
         <div className="overflow-hidden rounded-[10px] bg-white/[0.04] ring-1 ring-white/[0.06]">

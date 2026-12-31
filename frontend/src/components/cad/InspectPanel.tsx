@@ -179,7 +179,7 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
       ? "Issues"
       : issueCount > 0
         ? "Warnings"
-        : "Valid"
+        : undefined
     : undefined;
 
   if (sessionLoading) {
