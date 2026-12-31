@@ -40,9 +40,9 @@ function truncateAddress(addr: string): string {
 const navItem =
   'group relative flex h-9 w-full items-center gap-2.5 rounded-[11px] px-2.5 text-left type-body-reduced text-[color:var(--systemPrimary)] transition-colors duration-150 hover:bg-white/[0.05]';
 const navIcon =
-  'grid size-5 flex-none place-items-center transition-colors duration-200';
-const navIconIdle = 'text-white/60 group-hover:text-white';
-const navIconActive = 'text-key group-hover:text-key';
+  'grid size-5 flex-none place-items-center transition-[color,transform] duration-200';
+const navIconIdle = 'text-white/60 group-hover:text-white group-hover/row:scale-105';
+const navIconActive = 'scale-110 text-key group-hover:text-key';
 
 export function Sidebar({
   isOpen, onNewTask, onToggleSidebar, walletAddress, isConnected,
@@ -257,7 +257,7 @@ export function Sidebar({
                   </div>
 
                   {isConnected && sessions && sessions.length > 0 ? (
-                    <GlideMenu className="group/glide flex flex-col gap-0.5" highlightClassName="inset-x-0 rounded-[11px] bg-white/[0.05]">
+                    <GlideMenu className="group/glide flex flex-col gap-0.5" highlightClassName="inset-x-0 rounded-[11px] bg-white/[0.06]" activeKey={activeSessionId} activeClassName="inset-x-0 rounded-[11px] bg-key/[0.12]">
                       {filteredSessions.slice(0, 30).map((s) => {
                         const active = activeSessionId === s.id;
                         const loading = loadingSessionId === s.id;
@@ -265,11 +265,12 @@ export function Sidebar({
                           <div
                             key={s.id}
                             data-row
+                            data-row-key={s.id}
                             title={s.title}
                             className={`group/row relative z-10 flex h-9 w-full items-center gap-2.5 rounded-[11px] px-2.5 text-left transition-colors duration-150 ${
                               active
-                                ? 'bg-key/[0.12] text-white group-hover/glide:bg-key/[0.12]'
-                                : 'text-[color:var(--systemPrimary)] hover:bg-white/[0.05]'
+                                ? 'text-white'
+                                : 'text-[color:var(--systemPrimary)] hover:text-white'
                             }`}
                           >
                             <span className={`${navIcon} ${active ? navIconActive : navIconIdle}`}>

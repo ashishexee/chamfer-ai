@@ -39,7 +39,7 @@ export function usePanelLayout(store: AppStore) {
       window.setTimeout(() => {
         setPanelAnimating(false);
         if (key !== "preview") setRotatingKey(null);
-      }, 700);
+      }, 360);
     },
     [],
   );

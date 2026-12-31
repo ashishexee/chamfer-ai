@@ -83,14 +83,14 @@ export function DimViews({ dimViews }: DimViewsProps) {
           transformed/animated chat bubble that owns this component. */}
       {selected && dimViews[selected] && typeof document !== 'undefined' && createPortal(
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm sm:p-8"
+          className="animate-modal-fade fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm sm:p-8"
           role="dialog"
           aria-modal="true"
           aria-label={`${VIEW_LABELS[selected] || selected} view`}
           onClick={() => setSelected(null)}
         >
           <div
-            className="relative max-h-[88vh] w-full max-w-4xl overflow-hidden rounded-[14px] bg-page shadow-[0_12px_40px_var(--dialogShadowColor)]"
+            className="animate-modal-zoom relative max-h-[88vh] w-full max-w-4xl overflow-hidden rounded-[14px] bg-page shadow-[0_12px_40px_var(--dialogShadowColor)]"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-white/10 px-5 py-3">

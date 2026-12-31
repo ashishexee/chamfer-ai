@@ -159,7 +159,7 @@ export default function App() {
                 <div className="flex w-full flex-1 flex-col overflow-y-auto px-6 py-10 md:px-10">
                   {/* One cohesive column: header, composer, chips and cards all share
                       the same left/right edges and rhythm, centred in the page. */}
-                  <div className="m-auto w-full max-w-[840px]">
+                  <div className="animate-enter m-auto w-full max-w-[840px]">
                     <header className="w-full">
                       <h1 className="type-header-emphasized text-[color:var(--systemPrimary)]">
                         New Design
@@ -198,7 +198,7 @@ export default function App() {
                           key={s}
                           type="button"
                           onClick={() => store.setPrompt(s)}
-                          className="inline-flex h-[34px] items-center gap-2 rounded-full bg-white/[0.10] px-3.5 type-body-reduced font-medium text-[color:var(--systemPrimary)] transition-[background-color,transform] duration-150 hover:bg-key/15 active:scale-[0.98]"
+                          className="inline-flex h-[34px] items-center gap-2 rounded-full bg-white/[0.10] px-3.5 type-body-reduced font-medium text-[color:var(--systemPrimary)] transition-[background-color,transform] duration-200 hover:bg-key/15 active:scale-[0.97]"
                         >
                           <Sparkles className="h-3.5 w-3.5 text-key" strokeWidth={2} />
                           {s}
@@ -211,7 +211,7 @@ export default function App() {
                       {FEATURES.map(({ icon: Icon, color, title, detail }) => (
                         <div
                           key={title}
-                          className="rounded-[14px] bg-white/[0.05] p-4 text-left shadow-card ring-1 ring-white/10"
+                          className="rounded-[14px] bg-white/[0.05] p-4 text-left shadow-card ring-1 ring-white/10 transition-colors duration-200 hover:bg-white/[0.07]"
                         >
                           <span
                             className="grid size-8 place-items-center rounded-[8px] text-white shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.22)]"
@@ -236,7 +236,7 @@ export default function App() {
               <ResizablePanelGroup
                 orientation="horizontal"
                 className={cn(
-                  "h-full w-full",
+                  "h-full w-full animate-enter",
                   panelAnimating && "panel-animated",
                 )}
               >

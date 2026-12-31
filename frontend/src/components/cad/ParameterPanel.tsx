@@ -29,12 +29,12 @@ export function ParameterPanel({ parameters, values, onChange }: ParameterPanelP
                 <BoolLabel displayName={displayName} description={schema.description} />
                 <button
                   onClick={() => onChange(name, !val)}
-                  className={`relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors duration-200 outline-none ${
+                  className={`group relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors duration-200 outline-none ${
                     val ? 'bg-[#30D158]' : 'bg-white/[0.10]'
                   }`}
                 >
                   <div
-                    className={`absolute left-0.5 top-0.5 size-[18px] rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.3)] transition-transform duration-200 ${
+                    className={`absolute left-0.5 top-0.5 size-[18px] rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.3)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-active:scale-x-110 ${
                       val ? 'translate-x-4' : 'translate-x-0'
                     }`}
                   />
@@ -212,7 +212,7 @@ function SliderParam({
         <div className="absolute inset-0 flex items-center">
           <div className="h-[3px] w-full rounded-full bg-white/[0.10]">
             <div
-              className="h-full rounded-full bg-key transition-all duration-75"
+              className="h-full rounded-full bg-key transition-all duration-100"
               style={{ width: `${pct}%` }}
             />
           </div>

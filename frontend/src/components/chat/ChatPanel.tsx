@@ -98,7 +98,7 @@ export function ChatPanel({
       <div
         ref={chatContainerRef}
         onScroll={handleScroll}
-        className="chat-scroll flex-1 overflow-y-auto overflow-x-hidden px-4 pb-5 pt-1 space-y-4"
+        className="chat-scroll animate-content-in flex-1 overflow-y-auto overflow-x-hidden px-4 pb-5 pt-1 space-y-4"
       >
         {messages.map((msg, i) =>
           msg.clarification ? (

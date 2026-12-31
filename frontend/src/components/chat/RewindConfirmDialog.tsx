@@ -42,12 +42,12 @@ export function RewindConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#00000073] p-4 animate-fade-in-up"
+      className="animate-modal-fade fixed inset-0 z-50 flex items-center justify-center bg-[#00000073] p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="rewind-title"
     >
-      <div className="relative w-[min(420px,calc(100vw-32px))] overflow-hidden rounded-[14px] bg-page p-5 shadow-[0_12px_40px_var(--dialogShadowColor)]">
+      <div className="animate-modal-zoom relative w-[min(420px,calc(100vw-32px))] overflow-hidden rounded-[14px] bg-page p-5 shadow-[0_12px_40px_var(--dialogShadowColor)]">
         <button
           type="button"
           onClick={onCancel}

@@ -207,12 +207,12 @@ function Switch({
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={`relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors duration-200 outline-none ${
+      className={`group relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors duration-200 outline-none ${
         checked ? 'bg-[#30D158]' : 'bg-white/[0.10]'
       }`}
     >
       <span
-        className={`absolute left-0.5 top-0.5 size-[18px] rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.3)] transition-transform duration-200 ${
+        className={`absolute left-0.5 top-0.5 size-[18px] rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.3)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-active:scale-x-110 ${
           checked ? 'translate-x-4' : 'translate-x-0'
         }`}
       />
@@ -305,7 +305,7 @@ export function SettingsDialog({
 
   const content = (
     <div
-      className="fixed inset-0 z-[9000] flex justify-center overflow-y-auto bg-[#0000008c] p-4 backdrop-blur-sm sm:p-8"
+      className="animate-modal-fade fixed inset-0 z-[9000] flex justify-center overflow-y-auto bg-[#0000008c] p-4 backdrop-blur-sm sm:p-8"
       onPointerDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -313,7 +313,7 @@ export function SettingsDialog({
       aria-modal="true"
       aria-labelledby="settings-title"
     >
-      <div className="my-auto h-fit w-full max-w-[720px] rounded-[20px] bg-page shadow-[0_24px_80px_rgba(0,0,0,0.6)] ring-1 ring-white/10">
+      <div className="animate-modal-zoom my-auto h-fit w-full max-w-[720px] rounded-[20px] bg-page shadow-[0_24px_80px_rgba(0,0,0,0.6)] ring-1 ring-white/10">
         <div className="flex items-start justify-between gap-4 px-5 pb-1 pt-6">
           <div>
             <h2

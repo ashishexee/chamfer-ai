@@ -1,4 +1,5 @@
 import { Box, CheckCircle, ChevronRight, Code2, Download, Images, Save, ShieldCheck, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { AppStore } from "@/hooks/useAppStore";
 import { PARAM_PHASES } from "@/lib/constants";
 import { normalizeParameters, parameterDefaults } from "@/lib/iterations";
@@ -36,6 +37,7 @@ function InspectSection({
   onToggle: () => void;
   children: React.ReactNode;
 }) {
+  const reduceMotion = useReducedMotion();
   return (
     <section className="border-b border-white/[0.06] last:border-b-0">
       <button
@@ -69,7 +71,20 @@ function InspectSection({
           }`}
         />
       </button>
-      {expanded && <div className="pb-3 pt-1">{children}</div>}
+      <AnimatePresence initial={false}>
+        {expanded && (
+          <motion.div
+            key="content"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.26, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="pb-3 pt-1">{children}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

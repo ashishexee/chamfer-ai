@@ -44,10 +44,10 @@ export function SnapshotGallery({ snapshots }: SnapshotGalleryProps) {
 
       {selected && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-8 backdrop-blur-sm"
+          className="animate-modal-fade fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-8 backdrop-blur-sm"
           onClick={() => setSelected(null)}
         >
-          <div className="relative max-h-full max-w-4xl rounded-[14px] bg-page p-4 shadow-[0_12px_40px_var(--dialogShadowColor)]">
+          <div className="animate-modal-zoom relative max-h-full max-w-4xl rounded-[14px] bg-page p-4 shadow-[0_12px_40px_var(--dialogShadowColor)]">
             <div className="mb-3 flex items-center justify-between gap-4">
               <span className="flex items-center gap-2 font-display text-[13px] font-semibold text-white">
                 <Eye className="h-4 w-4 text-key" /> {viewLabels[selected] || selected} View
