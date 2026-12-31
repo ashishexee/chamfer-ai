@@ -153,12 +153,11 @@ export function PreviewPanel({
   }, [partSignature]);
 
   // Selecting an enclosed part in the Parts list automatically ghosts the
-  // outer shell so the chosen part is immediately visible in the viewport.
+  // outer shell so the chosen part is immediately visible in the viewport;
+  // selecting an outer part brings the opaque shell back.
   useEffect(() => {
     if (!useGlb || !store.selectedPart) return;
-    if (partVisibility.innerParts.has(store.selectedPart)) {
-      setShowInside(true);
-    }
+    setShowInside(partVisibility.innerParts.has(store.selectedPart));
   }, [useGlb, store.selectedPart, partVisibility]);
 
   const { animateTo, fitToView, resetCamera } = useViewPresets(
