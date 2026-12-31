@@ -1405,4 +1405,109 @@ Use this before shipping any screen built on this system.
 
 ---
 
+## 11. Appendix — exact Android motion constants (source-level audit)
+
+This appendix records the full-resolution physical constants behind the motion chapter, for teams that want to reproduce BitChord's feel precisely in React/CSS/Framer Motion or native code.
+
+### 11.1 Liquid glass selection pill (`GlassSelectionPill.kt`)
+
+The glass pill does **not** use Compose `spring()`; it runs a custom semi-implicit Euler loop at `dt = 1/240 s` so position, lift, deformation and glass handover share one clock.
+
+| Channel | Stiffness | Damping | Ratio | Notes |
+|---|---|---|---|---|
+| Travel | 280 | 31.4 | ≈0.94 | reaches ~92% then handover |
+| Lift X | 250 | 19 | ≈0.60 | under-damped, overshoots raised width |
+| Lift Y | 250 | 22.1 | ≈0.70 | under-damped, overshoots raised height |
+| Material | 1000 | 63.3 | ≈1.0 | glass arrives fast, sheds on landing |
+
+- Resting size = tab cell; lifted height = row height + vertical padding + **9dp**; width scales proportionally.
+- Travel position sampled each frame; acceleration over a **0.3s** window is scaled by `0.00007`, clamped to **±12%**, smoothed with response **0.18s**. Drawn size = `(w·(1+deviation), h·(1−deviation))`.
+- Handover starts at travel progress **0.92**; glass τ **0.09s** on, **0.05s** return; drag follow τ **0.05s**; travel-direction τ **0.25s**.
+- Lens: height `12dp × glassPresence`, amount `14dp × material`, chromatic aberration on; rim/shadow alpha `material × rimOf(presence)` where `rimOf` is 0 below `0.45` and rises to 1 at 1.
+- `isFlat` flips only once all channels settle; flat pill and glass pill swap with **no crossfade** (identical picture).
+- Drag: pill follows finger with τ 0.05s, clamps at ends, haptic `Tick` when rounded tab changes; release snaps to nearest tab (no velocity fling).
+- Plain (non-glass) fallback: offset spring `GlassSpring(0.72, 320)`; deformation derived from remaining distance: `lag = |target-offset|/step`, `scaleX = 1 + lag·0.16`, `scaleY = 1 − lag·0.16·0.5`.
+- Reduced motion snaps position, skips lift/stretch; reduce-dynamic-blur disables lens but keeps flat pill motion.
+
+### 11.2 Floating tab bar / glass nav (`FloatingTabBar.kt`, `GlassNavBar.kt`)
+
+- Inline/expanded tab chrome: `AnimatedContent` fade in/out; inline ↔ expanded driven by accumulated scroll with a **50dp** threshold, reset on direction reversal; tapping active tab scrolls content to top over **550ms** FastOutSlowIn.
+- Tab glyphs animate `1 → 1.08` on `GlassSpring` / snap.
+- Inline/expanded tab enter/exit: **150ms** keyframes — entering alpha 0 at 50% → 1 at 80%; blur 12dp at 50% → 0 at 80%; exits to alpha 0 / blur 12dp.
+- Now-playing accessory press: whole pill scales `1 → 1.04` on `spring(stiffness = StiffnessMediumLow)`, no ripple; artwork width default `animateDpAsState`, base 30.4dp (16:9 for video).
+- Shared elements morph the detached Search circle into the expanded tab pill (`"tabGroup"`, `"tab#…-icon"`, `"standaloneTab"`).
+
+### 11.3 Top/bottom fades, top bar, menus
+
+- **TopFadeBlur**: height = top bar + **16dp**, blur **24dp**, vertical EaseInOut gradient, inputScale 0.33, no tint; static scroll-edge blur (not a scroll animation).
+- **BottomFadeScrim**: **180dp**; **254dp** with mini player; height animates `tween(220)`; 16-stop EaseInCubic alpha ramp of page colour.
+- **FrostedTopBar**: title/divider alpha `tween(220)`; actions pill uses `animateContentSize(spring(NoBouncy, MediumLow))`; refresh puck follows pull fraction (40dp, slows to 35% rate past threshold, arc 0.8, rotate `180°·f`); avatar drag ≥28px nudges ±9px then returns with default spring.
+- **IosMenu**: open `spring(NoBouncy, 600)` after two frames (+ up to 150ms settle wait); exit `tween(170, FastOutSlowIn)`. Panel scales **0.3 → 1** around the anchor corner; alpha `min(p·2.5, 1)`; scrim alpha 0.30 dark / 0.14 light. Reduced motion: no scale, open 120ms linear / exit 100ms. Rows use instant pressed wash (no ripple).
+- **HeldContextMenu**: open `spring(0.72, 420)`, close `tween(230, FastOutSlowIn)`; card scales from 1 to fit scale ≤1 and translates from held-item centre; panel grows `0.55 → 1` from item-side corner; reduced: open 140ms linear / close 110ms. Scrim 0.30/0.10 (0.62/0.36 when blur reduced).
+
+### 11.4 Player motion (`PlayerSheetMotion`, `NowPlayingScreen`, `PlayerControls`, `PlayerSkipMotion`)
+
+- **Player sheet** open/close: critically damped `spring(NoBouncy, stiffness 195)` (~0.45s), drag tracks 1:1; release opens only if velocity ≥ **400dp/s** or past halfway; velocity injected into spring. Scrim alpha `0.32 × openFraction`; artwork flight interpolates from sheet offset (no separate animation).
+- **Queue/lyrics collapse**: shared progress 420ms FastOutSlowIn; queue drag release commits at 30% travel or 450px/s flick; panel mounts after collapse and fades in 200ms.
+- **Artwork pose**: portrait paused `1 → 0.86` on `spring(LowBouncy, Low)`; landscape `1` playing / `0.88` paused / `0.94` scrubbing over 500ms `cubic-bezier(.215,.61,.355,1)`; paused wins over scrubbing.
+- **Skip swipe**: threshold 72dp; artwork translate = 35% of finger on `spring(MediumLow)`; committed settle 280ms `LinearOutSlowIn`; haptic SkipNext/Previous on release.
+- **Now Playing layers**: hero/deck 420ms FastOutSlowIn; chrome alpha 180ms; backdrop crossfade 360ms; deck fade-in 700ms linear; Canvas dim 0→0.5 in 420ms; lyrics controls auto-hide after 5000ms idle; translate toggles fade 220ms in / 160ms out.
+- **Expanded play/pause** (`ExpandedPlayPauseMotion`): phase `spring(damping 0.68, stiffness 170)`; old/new icon cross-blend smoothstep alpha, scale `0.35 → 1.08`, blur up to 16% icon width; press scale `0.90` over 100ms LinearOutSlowIn; press circle 45ms in / 100ms out, hold 85ms, diameter 1.7× glyph, alpha 0.08.
+- **Skip conveyor**: 600ms cubic Hermite easing (start slope ≤2, end slope 1); front gone by 35%, settled 90%, new onset 28%; press circle hold 125ms; one pending cycle max.
+- **Mini/nav play-pause**: contour morph `spring(LowBouncy, Low)`; pulse dips to 0.12 on 2500/1, returns on 322/0.68; circle hold 85ms.
+- **ThinSlider**: height spring `MediumBouncy/MediumLow`; transition-window fade 500ms FastOutSlowIn; loading sheen morph 450ms (min 600ms), sheen 1000ms linear ping-pong, band 34% width; fill retract/return 450ms.
+- **PlayerControls**: compact action row slides 220ms; output/party pill `animateContentSize(spring(.82, MediumLow))`; repeat/autoplay badge 180ms FastOutSlowIn scale 0.8→1; icon Crossfade 180ms; pill Crossfade 200ms; Best Part expand 280ms + fade 280ms delay 140ms (exit same shrink/fade); quality pulse 900ms 1↔0.4; Lossless shimmer 3000ms linear; marquee 26dp/s, gap 48dp, rest 5000ms, artist stagger 3000ms.
+- **Mini player gestures**: horizontal swipe threshold 72dp (left next / right previous, one skip per gesture on release); upward pull wins if `|dx| < 1.5·dy`; bar lift `0.5·2·ease·(√(1+pulled/ease)−1)` with `ease=72dp`, release `spring(damping 0.65, MediumLow)`.
+- **Queue**: headings 80ms out + 120ms in = 200ms with `cubic-bezier(.35,0,.65,1)` and FastOutSlowIn placement; rows enter 160ms after 40ms delay, leave 200ms; actions 80/120ms; `animateItem` fade/placement 200ms; drag direct 1:1 overlay, swap at neighbour centre, edge auto-scroll 40dp at 340dp/s; swipe-to-remove commit 45%, re-arm 36%, commit slide 180ms, snapback 220ms, return 160ms.
+- **Lyrics**: shared `cubic-bezier(.41,0,.12,.99)`; settle 400ms for alpha/blur/scale/scroll; falloff `[1,.8,.7,.58,.46]` desktop / `[1,.74,.6,.48,.4,.34]` phone; blur `[0,1,1,1.7,2.4]dp`; active scale 1, inactive 0.98, pressed 0.96 (120ms vs 400ms); glow 420ms to .62 alpha; word rise 2dp; wipe feather 30dp; backing opens 400ms / closes 450ms starts 250ms early; sub-lyrics open 460ms / close 260ms FastOutSlowIn; scroll lead 350–500ms; strip line change 340ms slide 35% height + fade.
+- **Onboarding**: page slide 1/3 width 420ms + fade in 320ms (100ms delay) / out 200ms; mesh drift 6s crossfade; button press scale .97 spring 900.
+
+### 11.5 Haptics vocabulary (`Haptics.android.kt`)
+
+Short rhythms built from `Tick` (~8ms, amp 110), `LowTick` (10ms, 95), `Click` (14ms, 210). Selected patterns:
+
+| Event | Pattern |
+|---|---|
+| Tick / Tap | Tick .35 / Click .5 |
+| Select | Tick .4 → Click .75 (18ms gap) |
+| ToggleOn | Tick .4 → Click .9 (14ms) |
+| ToggleOff | Click .75 → Tick .3 (14ms) |
+| SkipNext | Tick .4 → Tick .55 (16) → Click .7 (16) |
+| SkipPrevious | Click .7 → Tick .55 (16) → Tick .4 (16) |
+| Resume / Pause | LowTick .5 → Click .85 (22) / Click .85 → LowTick .4 (22) |
+| Expand | Tick .3 → Tick .45 (12) → Click .6 (12) |
+| TrackChange | LowTick .45 → Click .6 (45) |
+
+Gate duplicate playback haptics for 600ms; require both app settings and system haptics; no-op on desktop. Fire on meaningful thresholds, never every drag frame.
+
+### 11.6 Reduced-motion & reduced-blur gaps to close in your own port
+
+BitChord honours its in-app reduce-animation in nav pills/icons, segmented controls, queue/lyrics, transport, menus, player dock and most Now Playing motion; menus also check system animator scale 0. Some older components (IosSwitch, FrostedTopBar scrim, skeletons, mini-player pull spring, Home chips/logo) don't yet consult the app flag. In a new implementation, route **all** motion through the same token/reduced-motion check at the primitive level rather than per component. Keep reduced-dynamic-blur separate: swap glass for solid surfaces while retaining flat motion.
+
+### 11.7 React/Framer conversion formulas
+
+```ts
+// damping ratio ζ → Framer damping for mass = 1:
+const damping = 2 * zeta * Math.sqrt(stiffness);
+
+selection:      { type: 'spring', stiffness: 320, damping: 2 * 0.72 * Math.sqrt(320) } // ≈25.8
+segmented:      { type: 'spring', stiffness: 400, damping: 2 * 0.80 * Math.sqrt(400) } // 32
+switchThumb:    { type: 'spring', stiffness: 700, damping: 2 * 0.78 * Math.sqrt(700) } // ≈41.3
+switchStretch:  { type: 'spring', stiffness: 900, damping: 2 * 0.70 * Math.sqrt(900) } // 42
+menuOpen:       { type: 'spring', stiffness: 600, damping: 2 * 1.0  * Math.sqrt(600) } // ≈49 (NoBouncy)
+heldMenuOpen:   { type: 'spring', stiffness: 420, damping: 2 * 0.72 * Math.sqrt(420) } // ≈29.5
+playerSheet:    { type: 'spring', stiffness: 195, damping: 2 * 1.0  * Math.sqrt(195) } // ≈27.9 (critical)
+```
+
+```tsx
+// Glass pill in React: spring position + lag-derived deformation
+const lag = Math.abs(targetX - animatedX) / stepWidth;
+const scaleX = 1 + Math.min(lag, 1) * 0.16;
+const scaleY = 1 - Math.min(lag, 1) * 0.08;
+```
+
+Use a dedicated motion-value loop (`useMotionValue` + `useAnimationFrame`) only for true glass deformation; everywhere else a single CSS/Framer spring is enough. Keep one spring clock per gesture family so indicator, icon and label never drift apart.
+
+---
+
 *End of playbook. Treat the values as a calibrated starting point: keep the relationships (scale, rhythm, contrast, motion hierarchy) and adapt the literal numbers only when your domain's content demands it.*
