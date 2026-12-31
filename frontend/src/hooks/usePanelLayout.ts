@@ -45,7 +45,7 @@ export function usePanelLayout(store: AppStore) {
   );
 
   const hasModel =
-    store.messages.length > 0 || store.isGenerating;
+    store.messages.length > 0 || store.isGenerating || store.sessionLoading;
 
   // Auto-adjust sidebar: open on landing, closed on working page (unless user manually toggled)
   useEffect(() => {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Plus, LogOut, Wallet, Copy, Check, Search, X, ChevronsUpDown, PanelLeftClose, PanelLeftOpen, Pencil, Download, MessageSquare, Settings } from 'lucide-react';
+import { Plus, LogOut, Wallet, Copy, Check, Search, X, ChevronsUpDown, PanelLeftClose, PanelLeftOpen, Pencil, Download, MessageSquare, Settings, Loader2 } from 'lucide-react';
 import { WalletAvatar } from '@/components/layout/WalletAvatar';
 import { NutIcon } from '@/components/hardware/NutIcon';
 import { GlideMenu } from '@/components/ui/glide-menu';
@@ -19,6 +19,7 @@ interface SidebarProps {
   onLinkWallet?: () => Promise<{ migrated: { sessions: number; models: number } }>;
   sessions?: SessionListItem[];
   activeSessionId?: string | null;
+  loadingSessionId?: string | null;
   onSelectSession?: (id: string) => void;
   onRenameSession?: (id: string, title: string) => void | Promise<void>;
   onExportData?: () => void | Promise<void>;
@@ -46,7 +47,7 @@ const navIconActive = 'text-key group-hover:text-key';
 export function Sidebar({
   isOpen, onNewTask, onToggleSidebar, walletAddress, isConnected,
   isAuthLoading, onConnect, onDisconnect, email, onLinkWallet,
-  sessions, activeSessionId, onSelectSession, onRenameSession, onExportData, onOpenSettings,
+  sessions, activeSessionId, loadingSessionId, onSelectSession, onRenameSession, onExportData, onOpenSettings,
 }: SidebarProps) {
   const [copied, setCopied] = useState(false);
   const [query, setQuery] = useState('');
@@ -259,6 +260,7 @@ export function Sidebar({
                     <GlideMenu className="group/glide flex flex-col gap-0.5" highlightClassName="inset-x-0 rounded-[11px] bg-white/[0.05]">
                       {filteredSessions.slice(0, 30).map((s) => {
                         const active = activeSessionId === s.id;
+                        const loading = loadingSessionId === s.id;
                         return (
                           <div
                             key={s.id}
@@ -271,7 +273,11 @@ export function Sidebar({
                             }`}
                           >
                             <span className={`${navIcon} ${active ? navIconActive : navIconIdle}`}>
-                              <MessageSquare className="h-[16px] w-[16px]" strokeWidth={1.9} />
+                              {loading ? (
+                                <Loader2 className="h-[15px] w-[15px] animate-spin" />
+                              ) : (
+                                <MessageSquare className="h-[16px] w-[16px]" strokeWidth={1.9} />
+                              )}
                             </span>
                             {renamingId === s.id ? (
                               <>
@@ -331,6 +337,7 @@ export function Sidebar({
                                 <button
                                   type="button"
                                   onClick={() => startRename(s)}
+                                  disabled={loading}
                                   aria-label="Rename chat"
                                   title="Rename chat"
                                   className="grid size-6 shrink-0 place-items-center rounded-full text-white/60 opacity-60 transition-all hover:bg-white/10 hover:text-white md:opacity-0 md:group-hover/row:opacity-100 md:focus-visible:opacity-100"

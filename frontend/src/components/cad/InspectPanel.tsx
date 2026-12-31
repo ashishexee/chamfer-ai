@@ -10,6 +10,7 @@ import { CodeSection } from "@/components/cad/CodeSection";
 import { SnapshotGallery } from "@/components/cad/SnapshotGallery";
 import { InspectionPanel } from "@/components/cad/InspectionPanel";
 import { ProgressiveFluxLoader } from "@/components/ui/progressive-flux-loader";
+import { Shimmer } from "@/components/ui/shimmer";
 
 interface InspectPanelProps {
   store: AppStore;
@@ -119,6 +120,7 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
     chatSessionId,
     latestMessageOrder,
     modelStorageStatus,
+    sessionLoading,
     stlBase64,
     stepBase64,
     glbBase64,
@@ -172,6 +174,35 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
   const isEmpty = !hasParameters && !hasCode;
 
   const storageOk = !!modelStorageStatus && /complete|stored|success/i.test(modelStorageStatus);
+
+  if (sessionLoading) {
+    return (
+      <div className="relative flex h-full flex-col" role="status" aria-label="Loading inspection">
+        <div className="flex shrink-0 items-center px-5 pb-2 pt-5">
+          <h2 className="type-title-2-emphasized text-[color:var(--systemPrimary)]">Inspect</h2>
+        </div>
+        <div className="chat-scroll flex-1 overflow-y-auto px-4 pb-5 pt-1">
+          <div className="space-y-3">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="rounded-[14px] bg-white/[0.05] p-4 shadow-card ring-1 ring-white/10">
+                <div className="flex items-center gap-3">
+                  <Shimmer className="h-6 w-6 rounded-[6px]" />
+                  <Shimmer className="h-4 w-24" />
+                  <Shimmer className="ml-auto h-3 w-12" />
+                </div>
+                {i < 2 && (
+                  <div className="mt-4 space-y-2.5 border-t border-white/10 pt-3">
+                    <Shimmer className="h-3 w-[85%]" />
+                    <Shimmer className="h-3 w-[60%]" />
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const issueCount = shownInspection
     ? (shownInspection.errors?.length ?? 0) + (shownInspection.warnings?.length ?? 0)

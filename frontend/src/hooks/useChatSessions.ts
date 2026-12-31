@@ -57,6 +57,8 @@ export function useChatSessions(store: AppStore) {
     setRewindTarget,
     setIterationError,
     setSessionLoading,
+    loadingSessionId,
+    setLoadingSessionId,
     isGenerating,
     stlObjectUrl,
   } = store;
@@ -79,12 +81,13 @@ export function useChatSessions(store: AppStore) {
 
   const handleLoadSession = useCallback(
     async (sessionId: string) => {
-      if (isGenerating) return;
+      if (isGenerating || sessionLoading) return;
       if (chatSessionId === sessionId) return;
       if (messages.length > 0 && chatSessionId && auth.isConnected) {
         saveCurrentSession();
       }
       setSessionLoading(true);
+      setLoadingSessionId(sessionId);
       try {
         const res = await fetch(`${API_URL}${CHAT_ENDPOINTS.HISTORY(sessionId)}`, {
           headers: authHeaders(),
@@ -238,6 +241,7 @@ export function useChatSessions(store: AppStore) {
         console.error("[LOAD] error:", err);
       } finally {
         setSessionLoading(false);
+        setLoadingSessionId(null);
       }
     },
     [
@@ -249,7 +253,9 @@ export function useChatSessions(store: AppStore) {
       saveCurrentSession,
       setParamValues,
       stlObjectUrl,
+      sessionLoading,
       setSessionLoading,
+      setLoadingSessionId,
     ],
   );
 

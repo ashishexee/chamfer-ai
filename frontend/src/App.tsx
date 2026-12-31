@@ -143,7 +143,8 @@ export default function App() {
         email={store.auth.email}
         onLinkWallet={() => linkWallet()}
         sessions={store.chatSessions}
-        activeSessionId={store.chatSessionId}
+        activeSessionId={store.loadingSessionId ?? store.chatSessionId}
+        loadingSessionId={store.loadingSessionId}
         onSelectSession={handleLoadSession}
         onRenameSession={renameSession}
         onExportData={handleExportData}

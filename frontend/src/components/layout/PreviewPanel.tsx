@@ -220,7 +220,7 @@ export function PreviewPanel({
           <directionalLight position={[-50, 30, -40]} intensity={0.5} />
           <directionalLight position={[0, -20, -30]} intensity={0.15} />
 
-          {axesVisible && (
+          {axesVisible && !isModelLoading && (
             <AxisLines
               extents={
                 boxSize ? [boxSize.x / 2, boxSize.y / 2, boxSize.z / 2] : undefined
@@ -310,7 +310,7 @@ export function PreviewPanel({
           </div>
         )}
 
-        {useGlb && hasKinematics && (
+        {!isModelLoading && useGlb && hasKinematics && (
           <PosePanel
             kin={effDesign?.kinematics ?? null}
             values={effPoseValues}
@@ -334,7 +334,7 @@ export function PreviewPanel({
           />
         )}
 
-        {useGlb && selectedPart && (
+        {!isModelLoading && useGlb && selectedPart && (
           <PartInfoCard
             part={selectedPart}
             overrideColor={effAppearance[selectedPart.name]}
@@ -355,6 +355,7 @@ export function PreviewPanel({
           </div>
         )}
 
+        {!isModelLoading && (
         <ViewportHUD
           activeView={activeView}
           onSelectView={animateTo}
@@ -364,6 +365,7 @@ export function PreviewPanel({
           onToggleAxes={() => setAxesVisible((v) => !v)}
           hasModel={!!effectiveModelUrl}
         />
+        )}
       </div>
     </div>
   );

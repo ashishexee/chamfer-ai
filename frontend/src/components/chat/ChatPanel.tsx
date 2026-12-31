@@ -7,6 +7,7 @@ import { ClarificationMessage } from "@/components/chat/ClarificationMessage";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { EditInput } from "@/components/chat/EditInput";
 import { IterationHistory } from "@/components/chat/IterationHistory";
+import { ChatSkeleton } from "@/components/chat/ChatSkeleton";
 import type { ModelIteration } from "@/types";
 
 interface ChatPanelProps {
@@ -89,6 +90,10 @@ export function ChatPanel({
       <div className="flex shrink-0 items-center justify-between px-5 pb-3 pt-5">
         <h2 className="type-title-2-emphasized text-[color:var(--systemPrimary)]">Conversation</h2>
       </div>
+      {sessionLoading ? (
+        <ChatSkeleton />
+      ) : (
+      <>
       {/* Message list */}
       <div
         ref={chatContainerRef}
@@ -211,6 +216,8 @@ export function ChatPanel({
           showAnimatedPlaceholder={showAnimatedPlaceholder}
         />
       </div>
+      </>
+      )}
     </div>
   );
 }

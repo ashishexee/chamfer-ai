@@ -173,6 +173,8 @@ export function useAppStore() {
   const [iterationError, setIterationError] = useState<string | null>(null);
   /** True while a stored chat is being hydrated (history + artifacts). */
   const [sessionLoading, setSessionLoading] = useState(false);
+  /** The session currently being hydrated, so the sidebar can mark it. */
+  const [loadingSessionId, setLoadingSessionId] = useState<string | null>(null);
 
   // ── Panel UI state ──
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
@@ -362,6 +364,8 @@ export function useAppStore() {
     setIterationError,
     sessionLoading,
     setSessionLoading,
+    loadingSessionId,
+    setLoadingSessionId,
 
     // Panel UI
     sidebarOpen,
