@@ -1,4 +1,4 @@
-import { Maximize2, RotateCcw, Eye, EyeOff } from 'lucide-react';
+import { Maximize2, RotateCcw, Eye, EyeOff, Layers } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ViewPresetId } from '@/lib/constants';
 
@@ -10,6 +10,9 @@ interface ViewportHUDProps {
   axesVisible: boolean;
   onToggleAxes: () => void;
   hasModel: boolean;
+  canPeekInside?: boolean;
+  insideActive?: boolean;
+  onToggleInside?: () => void;
 }
 
 export function ViewportHUD({
@@ -20,6 +23,9 @@ export function ViewportHUD({
   axesVisible,
   onToggleAxes,
   hasModel,
+  canPeekInside = false,
+  insideActive = false,
+  onToggleInside,
 }: ViewportHUDProps) {
   const faceHover =
     'transition-colors duration-150 group-hover/face:fill-white/[0.15] group-hover/face:stroke-white/30';
@@ -42,6 +48,23 @@ export function ViewportHUD({
     <>
       {/* ─── Top-right: ViewCube + XYZ legend ─── */}
       <div className="pointer-events-none absolute right-4 top-4 flex flex-col items-end gap-2">
+        {canPeekInside && onToggleInside && (
+          <button
+            type="button"
+            onClick={onToggleInside}
+            aria-pressed={insideActive}
+            title={insideActive ? 'Hide outer shell' : 'Show parts inside the housing'}
+            className={cn(
+              'glass-pill pointer-events-auto flex h-9 w-[112px] items-center justify-center gap-2 rounded-full text-[12px] font-medium transition-[color,background-color] duration-150',
+              insideActive
+                ? 'bg-key/15 text-key ring-1 ring-key/30'
+                : 'text-white/70 hover:text-white',
+            )}
+          >
+            <Layers className="h-4 w-4" />
+            {insideActive ? 'Inside on' : 'Inside'}
+          </button>
+        )}
         <div className="glass-hud pointer-events-auto flex w-[112px] select-none flex-col items-center gap-2 rounded-[14px] p-2">
           {/* SVG 3D Isometric View Cube */}
           <svg viewBox="0 0 96 88" width="96" height="88" className="block select-none">

@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Design, Kinematics, KinematicsMotion, PartInfo } from '@/types';
 import { motionDuration, motionValuesAt, normalizeHex, posedDeltas } from '@/lib/kinematics';
+import { analyzePartVisibility } from '@/lib/partVisibility';
 
 interface GLBModelProps {
   url: string;
@@ -16,6 +17,8 @@ interface GLBModelProps {
   activeMotion: string | null;
   motionPlaying: boolean;
   updating: boolean;
+  /** Ghost outer shell parts so internal parts are visible and clickable. */
+  showInside?: boolean;
   onBoundsReady?: (sphere: THREE.Sphere, boxSize: THREE.Vector3) => void;
 }
 
@@ -54,6 +57,7 @@ export function GLBModel({
   activeMotion,
   motionPlaying,
   updating,
+  showInside = false,
   onBoundsReady,
 }: GLBModelProps) {
   const gltf = useLoader(GLTFLoader, url) as unknown as GLTF;
@@ -71,6 +75,7 @@ export function GLBModel({
   const displayValuesRef = useRef<Record<string, number[]> | null>(null);
 
   const parts: PartInfo[] = useMemo(() => design?.parts ?? [], [design]);
+  const shellParts = useMemo(() => analyzePartVisibility(parts).shellParts, [parts]);
   const kin: Kinematics | null = design?.kinematics ?? null;
 
   // ── Load-time setup: materials, node map, base transforms, centring ──
@@ -143,10 +148,21 @@ export function GLBModel({
     timeRef.current = 0;
   }, [activeMotion]);
 
-  // ── Colours + transparency while updating ──
+  // ── Colours + transparency (updating / inside-view shell ghosting) ──
   useEffect(() => {
     const baseByName = new Map(parts.map((p) => [p.name, p.color]));
     for (const { mesh, part } of meshesRef.current) {
+      const ghost = showInside && shellParts.has(part);
+      // Ghosted shells must not intercept clicks meant for internal parts.
+      const ray = mesh.userData as { __origRaycast?: THREE.Object3D['raycast'] };
+      if (ghost) {
+        if (!ray.__origRaycast) ray.__origRaycast = mesh.raycast;
+        mesh.raycast = () => {};
+      } else if (ray.__origRaycast) {
+        mesh.raycast = ray.__origRaycast;
+        ray.__origRaycast = undefined;
+      }
+
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       for (const mat of mats as THREE.MeshStandardMaterial[]) {
         if (!mat) continue;
@@ -155,14 +171,25 @@ export function GLBModel({
           const hex = override || baseByName.get(part);
           if (hex) mat.color.set(normalizeHex(hex));
         }
-        if (mat.transparent !== updating) {
-          mat.transparent = updating;
-          mat.opacity = updating ? 0.4 : 1;
-          mat.needsUpdate = true;
+        const transparent = updating || ghost;
+        const opacity = updating ? 0.4 : ghost ? 0.12 : 1;
+        let changed = false;
+        if (mat.transparent !== transparent) {
+          mat.transparent = transparent;
+          changed = true;
         }
+        if (mat.opacity !== opacity) {
+          mat.opacity = opacity;
+          changed = true;
+        }
+        if ('depthWrite' in mat && mat.depthWrite !== !transparent) {
+          mat.depthWrite = !transparent;
+          changed = true;
+        }
+        if (changed) mat.needsUpdate = true;
       }
     }
-  }, [appearance, updating, parts, scene]);
+  }, [appearance, updating, parts, scene, showInside, shellParts]);
 
   // ── Selection indicator: blue edge outline (keeps the part's own colour) ──
   useEffect(() => {

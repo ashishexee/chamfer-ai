@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect, useCallback, Suspense } from "react";
+import { useRef, useState, useEffect, useCallback, useMemo, Suspense } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
@@ -12,6 +12,7 @@ import { ViewportHUD } from "@/components/cad/ViewportHUD";
 import { ProgressiveFluxLoader } from "@/components/ui/progressive-flux-loader";
 import { PARAM_PHASES } from "@/lib/constants";
 import { initialValues } from "@/lib/kinematics";
+import { analyzePartVisibility } from "@/lib/partVisibility";
 import { useViewPresets } from "@/hooks/useViewPresets";
 import type { AppStore } from "@/hooks/useAppStore";
 import { cn } from "@/lib/utils";
@@ -83,6 +84,7 @@ export function PreviewPanel({
   const [boxSize, setBoxSize] = useState<THREE.Vector3 | null>(null);
   const [activeMotion, setActiveMotion] = useState<string | null>(null);
   const [motionPlaying, setMotionPlaying] = useState(false);
+  const [showInside, setShowInside] = useState(false);
   const hasAutoFitted = useRef(false);
 
   const previewActive = previewStlUrl != null || store.previewGlbUrl != null;
@@ -113,6 +115,16 @@ export function PreviewPanel({
     ? initialValues(effDesign?.kinematics ?? null)
     : localPose;
 
+  const partVisibility = useMemo(
+    () => analyzePartVisibility(effDesign?.parts ?? []),
+    [effDesign],
+  );
+  const canPeekInside = useGlb && partVisibility.shellParts.size > 0;
+  const partSignature = useMemo(
+    () => (effDesign?.parts ?? []).map((p) => p.name).join('|'),
+    [effDesign],
+  );
+
   const effectiveStlUrl = previewActive ? previewStlUrl : stlUrl;
   const effectiveModelUrl = useGlb ? effGlbUrl : effectiveStlUrl;
 
@@ -133,6 +145,21 @@ export function PreviewPanel({
     setActiveMotion(null);
     setMotionPlaying(false);
   }, [effGlbUrl]);
+
+  // Reset the inside view only when the assembly's part list changes, so
+  // parameter updates keep the user's chosen shell-ghost state.
+  useEffect(() => {
+    setShowInside(false);
+  }, [partSignature]);
+
+  // Selecting an enclosed part in the Parts list automatically ghosts the
+  // outer shell so the chosen part is immediately visible in the viewport.
+  useEffect(() => {
+    if (!useGlb || !store.selectedPart) return;
+    if (partVisibility.innerParts.has(store.selectedPart)) {
+      setShowInside(true);
+    }
+  }, [useGlb, store.selectedPart, partVisibility]);
 
   const { animateTo, fitToView, resetCamera } = useViewPresets(
     cameraRef,
@@ -248,6 +275,7 @@ export function PreviewPanel({
                 activeMotion={activeMotion}
                 motionPlaying={motionPlaying}
                 updating={isParamUpdating}
+                showInside={showInside}
                 onBoundsReady={handleBoundsReady}
               />
             ) : effectiveStlUrl ? (
@@ -364,6 +392,9 @@ export function PreviewPanel({
           axesVisible={axesVisible}
           onToggleAxes={() => setAxesVisible((v) => !v)}
           hasModel={!!effectiveModelUrl}
+          canPeekInside={canPeekInside}
+          insideActive={showInside}
+          onToggleInside={() => setShowInside((v) => !v)}
         />
         )}
       </div>
