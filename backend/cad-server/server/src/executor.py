@@ -41,6 +41,7 @@ def execute_cadquery(
     render_png: bool = False,
     render_dim_views: bool = False,
     qa_contract: dict | None = None,
+    color_overrides: dict | None = None,
 ) -> dict:
     from params import substitute_params
 
@@ -59,13 +60,16 @@ def execute_cadquery(
     try:
         # ── Write inputs ──
         (work / "user_code.py").write_text(processed_code, encoding="utf-8")
+        config_payload = {
+            "render_snapshots": render_snapshots,
+            "render_png": render_png,
+            "render_dim_views": render_dim_views,
+            "qa_contract": qa_contract,
+        }
+        if color_overrides:
+            config_payload["color_overrides"] = color_overrides
         (work / "config.json").write_text(
-            json.dumps({
-                "render_snapshots": render_snapshots,
-                "render_png": render_png,
-                "render_dim_views": render_dim_views,
-                "qa_contract": qa_contract,
-            }),
+            json.dumps(config_payload),
             encoding="utf-8",
         )
 
@@ -178,6 +182,14 @@ def execute_cadquery(
             except Exception:
                 pass
 
+        design = None
+        design_path = work / "design.json"
+        if design_path.exists():
+            try:
+                design = json.loads(design_path.read_text(encoding="utf-8"))
+            except Exception:
+                pass
+
         return {
             "success": True,
             # The code actually executed (params substituted in). Round-tripping
@@ -191,6 +203,7 @@ def execute_cadquery(
             "snapshots": snapshots,
             "png_snapshots": png_snapshots,
             "dim_views": dim_views,
+            "design": design,
         }
 
     finally:

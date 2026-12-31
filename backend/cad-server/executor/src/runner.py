@@ -137,27 +137,86 @@ except Exception:
 if "r" not in RESTRICTED_GLOBALS and "result" not in RESTRICTED_GLOBALS:
     raise RuntimeError("Code did not define variable 'r' or 'result'")
 
-result_shape = RESTRICTED_GLOBALS.get("r") or RESTRICTED_GLOBALS.get("result")
+raw_result = RESTRICTED_GLOBALS.get("r") or RESTRICTED_GLOBALS.get("result")
 
 # ──────────────────────────────────────────────────────────────────────
-# 5.  Export files  (STL, STEP, GLB)
+# 5.  Export files  (STL, STEP, GLB) + assembly/kinematics design
 # ──────────────────────────────────────────────────────────────────────
 
 import cadquery as cq  # noqa: E402  (import after restricted scope is fine)
+from assembly import (  # noqa: E402
+    AssemblyError,
+    apply_color_overrides,
+    bake_glb_animations,
+    compute_design,
+    single_part_design,
+)
 
 STL_PATH = WORK / "output.stl"
 STEP_PATH = WORK / "output.step"
 GLB_PATH = WORK / "output.glb"
+DESIGN_PATH = WORK / "design.json"
 
-cq.exporters.export(result_shape, str(STL_PATH))
-cq.exporters.export(result_shape, str(STEP_PATH))
+is_assembly = isinstance(raw_result, cq.Assembly) or (
+    isinstance(raw_result, dict) and isinstance(raw_result.get("assembly"), cq.Assembly)
+)
 
-try:
-    asm = cq.Assembly()
-    asm.add(result_shape, name="model")
-    asm.save(str(GLB_PATH), "GLTF")
-except Exception:
-    pass
+design = None
+assembly = None
+shape_for_inspection = raw_result
+
+if is_assembly:
+    if isinstance(raw_result, cq.Assembly):
+        assembly = raw_result
+        joints = RESTRICTED_GLOBALS.get("JOINTS")
+        states = RESTRICTED_GLOBALS.get("STATES")
+        motions = RESTRICTED_GLOBALS.get("MOTIONS")
+    else:
+        assembly = raw_result["assembly"]
+        joints = raw_result.get("joints", raw_result.get("JOINTS", RESTRICTED_GLOBALS.get("JOINTS")))
+        states = raw_result.get("states", raw_result.get("STATES", RESTRICTED_GLOBALS.get("STATES")))
+        motions = raw_result.get("motions", raw_result.get("MOTIONS", RESTRICTED_GLOBALS.get("MOTIONS")))
+
+    try:
+        applied = apply_color_overrides(assembly, config.get("color_overrides"))
+        design = compute_design(assembly, joints, states, motions)
+        if applied:
+            design["appearance"] = applied
+            by_name = {p["name"]: p for p in design["parts"]}
+            for name, hex_color in applied.items():
+                if name in by_name:
+                    by_name[name]["color"] = hex_color
+    except AssemblyError as ae:
+        raise RuntimeError(f"Assembly error: {ae}") from None
+
+    try:
+        assembly.export(str(STL_PATH), "STL")
+        assembly.export(str(STEP_PATH), "STEP")
+        assembly.export(str(GLB_PATH), "GLTF")
+    except Exception as exc:
+        traceback.print_exc()
+        raise RuntimeError(f"Assembly export failed: {exc}") from None
+
+    if design.get("kinematics") and design["kinematics"].get("motions"):
+        try:
+            bake_glb_animations(str(GLB_PATH), design)
+        except Exception as exc:
+            print(f"GLB animation bake failed: {exc}")
+
+    shape_for_inspection = assembly.toCompound()
+    result_shape = shape_for_inspection
+else:
+    result_shape = raw_result
+
+    cq.exporters.export(result_shape, str(STL_PATH))
+    cq.exporters.export(result_shape, str(STEP_PATH))
+
+    try:
+        asm = cq.Assembly()
+        asm.add(result_shape, name="model")
+        asm.export(str(GLB_PATH), "GLTF")
+    except Exception:
+        pass
 
 # ──────────────────────────────────────────────────────────────────────
 # 6.  Validation + detailed inspection (full-shape, fault-isolated)
@@ -166,7 +225,6 @@ except Exception:
 from validator import analyze_result_shape  # noqa: E402
 
 try:
-    from validator import analyze_result_shape  # noqa: E402
     validation, inspection = analyze_result_shape(result_shape, qa_contract=QA_CONTRACT)
 except Exception as exc:
     msg = f"Validation failed: {exc}"
@@ -195,6 +253,11 @@ except Exception as exc:
 
 (WORK / "validation.json").write_text(json.dumps(validation), encoding="utf-8")
 (WORK / "inspection.json").write_text(json.dumps(inspection), encoding="utf-8")
+
+if design is None:
+    design = single_part_design(result_shape, validation)
+design["validation_warnings"] = validation.get("warnings", [])
+DESIGN_PATH.write_text(json.dumps(design), encoding="utf-8")
 
 # ──────────────────────────────────────────────────────────────────────
 # 8.  Optional: SVG snapshots

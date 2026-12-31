@@ -1,13 +1,18 @@
 """Backward-compatible wrappers around the full-shape validator.
 
 New code should import `analyze_result_shape` from `validator.py` directly.
+Also accepts `cq.Assembly` by converting it to its compound.
 """
+
+import cadquery as cq
 
 from validator import analyze_result_shape
 
 
 def inspect_geometry(shape) -> dict:
     """Return the enriched inspection dict (delegates to the full validator)."""
+    if isinstance(shape, cq.Assembly):
+        shape = shape.toCompound()
     _, inspection = analyze_result_shape(shape)
     return inspection
 

@@ -17,7 +17,7 @@ WORKDIR /app
 
 # ── Copy source modules (this layer changes most often, so it's last) ──
 COPY src/runner.py src/inspector.py src/snapshot.py \
-     src/png_snapshot.py src/dim_views.py \
+     src/png_snapshot.py src/dim_views.py src/assembly.py \
      src/cadgenbench_mesh.py src/topology_qa.py src/validator.py /app/
 
 # ── Ensure writable /work and /tmp for sandbox user ──

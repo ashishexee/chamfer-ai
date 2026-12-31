@@ -9,7 +9,7 @@ class TestHealth:
         data = r.json()
         assert data["status"] == "ok"
         assert data["service"] == "cad-server"
-        assert data["version"] == "0.3.0"
+        assert data["version"] == "0.4.0"
 
 
 class TestExecute:
@@ -116,6 +116,63 @@ class TestDimViews:
         assert "top" in data["dim_views"]
         assert "front" in data["dim_views"]
         assert "side" in data["dim_views"]
+
+
+class TestAssembly:
+    ASSEMBLY_CODE = '''
+import cadquery as cq
+
+base = cq.Workplane("XY").box(40, 40, 5)
+arm = cq.Workplane("XY").box(30, 5, 5).translate((25, 0, 2.5))
+
+result = cq.Assembly(name="hinge")
+result.add(base, name="base", color=cq.Color("#3366cc"))
+result.add(arm, name="arm", color=cq.Color("#d95a33"))
+
+JOINTS = [
+    {"name": "pivot", "type": "revolute", "parent": "base", "child": "arm",
+     "origin": [10, 0, 2.5], "axis": [0, 0, 1], "range": [-10, 90], "value": 15}
+]
+STATES = {"open": {"pivot": 90}}
+MOTIONS = {"swing": {"duration": 1.0, "ease": "linear", "keys": [
+    {"t": 0.0, "values": {"pivot": 0}}, {"t": 1.0, "state": "open"}
+]}}
+'''
+
+    def test_execute_returns_design_and_kinematics(self, cad_server):
+        r = httpx.post(f"{cad_server}/execute", json={"code": self.ASSEMBLY_CODE}, timeout=120)
+        assert r.status_code == 200
+        data = r.json()
+        assert data["success"] is True, data.get("error")
+        design = data["design"]
+        assert [p["name"] for p in design["parts"]] == ["base", "arm"]
+        assert design["parts"][0]["color"].lower() == "#3366cc"
+        kin = design["kinematics"]
+        assert kin["pairs"][0]["label"] == "pivot"
+        assert kin["pairs"][0]["type"] == "revolute"
+        assert kin["asBuilt"] == {"pivot": [15.0]}
+        assert kin["configurations"] == {"open": {"pivot": [90.0]}}
+        assert "swing" in kin["motions"]
+
+    def test_update_params_accepts_color_overrides(self, cad_server):
+        r = httpx.post(
+            f"{cad_server}/update-params",
+            json={"code": self.ASSEMBLY_CODE, "params": {}, "color_overrides": {"arm": "#00ff00"}},
+            timeout=120,
+        )
+        assert r.status_code == 200
+        data = r.json()
+        assert data["success"] is True, data.get("error")
+        colors = {p["name"]: p["color"] for p in data["design"]["parts"]}
+        assert colors["arm"].lower() == "#00ff00"
+        assert data["design"]["appearance"] == {"arm": "#00ff00"}
+
+    def test_invalid_assembly_error_is_returned(self, cad_server):
+        code = self.ASSEMBLY_CODE.replace('"child": "arm"', '"child": "missing"')
+        r = httpx.post(f"{cad_server}/execute", json={"code": code}, timeout=120)
+        data = r.json()
+        assert data["success"] is False
+        assert "missing" in data["error"]
 
 
 class TestUpdateParams:
