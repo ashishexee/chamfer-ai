@@ -147,7 +147,7 @@ export function ExportSection({
   ].filter(Boolean) as ExportFormat[];
 
   return (
-    <div className="px-4 pb-4 pt-2">
+    <div className="px-2 pb-1 pt-0.5">
       <label className="heading-section mb-1.5 block">
         Filename
       </label>
@@ -155,7 +155,7 @@ export function ExportSection({
         type="text"
         value={exportFilename}
         onChange={e => setExportFilename(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ''))}
-        className="field-inset h-9 w-full"
+        className="h-9 w-full rounded-[8px] bg-white/[0.07] px-3 text-[13px] text-white outline-none transition-colors duration-150 placeholder:text-white/30 hover:bg-white/[0.09] focus:bg-white/[0.10]"
         placeholder="model"
       />
 
@@ -165,19 +165,19 @@ export function ExportSection({
             key={ext}
             onClick={() => void handleDownload(ext)}
             disabled={downloading === ext}
-            className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full bg-white/[0.10] px-3 type-body-emphasized text-white transition-colors duration-150 hover:bg-key/15 hover:text-key disabled:opacity-40"
+            className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-[8px] bg-white/[0.07] px-3 type-callout-emphasized uppercase tracking-[0.05em] text-white/80 transition-colors duration-150 hover:bg-white/[0.12] hover:text-white disabled:opacity-40"
           >
             {downloading === ext ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-white/60" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-white/50" />
             ) : (
-              <Download className="h-3.5 w-3.5 text-key" />
+              <Download className="h-3.5 w-3.5 text-white/50" />
             )}
             {ext.toUpperCase()}
           </button>
         ))}
       </div>
 
-      <p className="mt-2.5 type-callout text-white/60">
+      <p className="mt-2.5 type-callout text-white/40">
         {hasOverrides ? 'Exports include your part colours' : 'Downloads from storage, with a legacy 0G fallback'}
       </p>
     </div>

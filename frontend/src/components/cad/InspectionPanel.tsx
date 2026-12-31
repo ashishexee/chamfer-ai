@@ -72,12 +72,12 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
   }
 
   return (
-    <div className="flex flex-col gap-3 px-4 pb-4 pt-2">
+    <div className="flex flex-col gap-2.5 px-2 pb-1 pt-1">
       {/* Quiet status line */}
       {size && (
         <div className="flex items-center gap-2">
           <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${status.dot}`} />
-          <span className={`text-[12px] font-medium ${status.cls}`}>
+          <span className={`type-callout font-medium ${status.cls}`}>
             {status.text}
           </span>
         </div>
@@ -85,7 +85,7 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
 
       {/* Geometry summary card */}
       {size && (
-        <div className="overflow-hidden rounded-[12px] bg-white/[0.04] ring-1 ring-white/[0.07]">
+        <div className="overflow-hidden rounded-[10px] bg-white/[0.04] ring-1 ring-white/[0.06]">
           <div className="flex items-start justify-between gap-3 px-3.5 pb-3 pt-3.5">
             <div>
               <div className="heading-section">
@@ -106,7 +106,7 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
               </div>
             </div>
             {inspection.shape_type && (
-              <span className="mt-0.5 rounded-full bg-white/[0.06] px-2 py-1 font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.12em] text-white/60">
+              <span className="mt-0.5 rounded-[5px] bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase leading-none tracking-[0.1em] text-white/50">
                 {inspection.shape_type}
               </span>
             )}
@@ -193,7 +193,7 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
       {/* Reference-free topology QA (optional contract) */}
       {qa?.enabled && (
         <div
-          className={`rounded-xl border px-3 py-2.5 text-[11px] ${
+          className={`rounded-[10px] border px-3 py-2.5 text-[11px] ${
             qa.passed
               ? 'border-white/10 bg-white/[0.05] text-white/60'
               : 'border-[#FFD60A]/20 bg-[#FFD60A]/[0.06] text-[#FFD60A]'
@@ -231,7 +231,7 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
           {errors.map((err, i) => (
             <div
               key={i}
-              className="flex items-start gap-2 rounded-xl border border-[#FF453A]/20 bg-[#FF453A]/[0.07] px-3 py-2 text-[11px] leading-snug text-[#FF453A]"
+              className="flex items-start gap-2 rounded-[10px] border border-[#FF453A]/20 bg-[#FF453A]/[0.07] px-3 py-2 text-[11px] leading-snug text-[#FF453A]"
             >
               <XCircle className="mt-0.5 h-3 w-3 shrink-0" />
               <span>{err}</span>
@@ -246,7 +246,7 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
           {warnings.map((warn, i) => (
             <div
               key={i}
-              className="flex items-start gap-2 rounded-xl border border-[#FFD60A]/20 bg-[#FFD60A]/[0.06] px-3 py-2 text-[11px] leading-snug text-[#FFD60A]"
+              className="flex items-start gap-2 rounded-[10px] border border-[#FFD60A]/20 bg-[#FFD60A]/[0.06] px-3 py-2 text-[11px] leading-snug text-[#FFD60A]"
             >
               <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
               <span>{warn}</span>
@@ -256,13 +256,13 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
       )}
 
       {invalid && !hasVision && size && !hasErrors && (
-        <div className="flex items-start gap-2 rounded-xl border border-[#FF453A]/20 bg-[#FF453A]/[0.07] px-3 py-2 text-[11px] leading-snug text-[#FF453A]">
+        <div className="flex items-start gap-2 rounded-[10px] border border-[#FF453A]/20 bg-[#FF453A]/[0.07] px-3 py-2 text-[11px] leading-snug text-[#FF453A]">
           <XCircle className="mt-0.5 h-3 w-3 shrink-0" />
           <span>Invalid solid — review validation errors before fabrication.</span>
         </div>
       )}
       {inspection.is_valid !== false && (hasWarnings || qaFailed) && !hasVision && (
-        <div className="flex items-start gap-2 rounded-xl border border-[#FFD60A]/20 bg-[#FFD60A]/[0.06] px-3 py-2 text-[11px] leading-snug text-[#FFD60A]">
+        <div className="flex items-start gap-2 rounded-[10px] border border-[#FFD60A]/20 bg-[#FFD60A]/[0.06] px-3 py-2 text-[11px] leading-snug text-[#FFD60A]">
           <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
           <span>
             {qaFailed && !hasWarnings
@@ -276,19 +276,19 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
       {hasVision && (
         <div className="space-y-1.5">
           {visionChecking && (
-            <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-[11px] text-white/85">
+            <div className="flex items-center gap-2 rounded-[10px] border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] text-white/85">
               <Eye className="h-3 w-3 animate-pulse text-white" />
               <span>Visually inspecting rendered model...</span>
             </div>
           )}
           {visionVerified && !visionChecking && (
-            <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-[11px] text-white/85">
+            <div className="flex items-center gap-2 rounded-[10px] border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] text-white/85">
               <Eye className="h-3 w-3 text-white" />
               <span>Vision-verified — model matches request</span>
             </div>
           )}
           {visionVerified === false && !visionChecking && (
-            <div className="flex items-start gap-2 rounded-xl border border-[#FFD60A]/20 bg-[#FFD60A]/[0.06] px-3 py-2 text-[11px] leading-snug text-[#FFD60A]">
+            <div className="flex items-start gap-2 rounded-[10px] border border-[#FFD60A]/20 bg-[#FFD60A]/[0.06] px-3 py-2 text-[11px] leading-snug text-[#FFD60A]">
               <EyeOff className="mt-0.5 h-3 w-3 shrink-0" />
               <span>
                 {visionFeedback || 'Vision check found issues — self-correcting...'}

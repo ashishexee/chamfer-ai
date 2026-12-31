@@ -18,14 +18,14 @@ export function ParameterPanel({ parameters, values, onChange }: ParameterPanelP
 
   return (
     <div className="overflow-hidden">
-      <div className="divide-y divide-white/10">
+      <div className="divide-y divide-white/[0.07]">
         {paramEntries.map(([name, schema]) => {
           const val = values[name] ?? schema.default;
           const displayName = name.replace(/_/g, ' ');
 
           if (schema.type === 'bool') {
             return (
-              <div key={name} className="flex items-center justify-between gap-3 px-4 py-3">
+              <div key={name} className="flex items-center justify-between gap-3 px-2.5 py-2.5">
                 <BoolLabel displayName={displayName} description={schema.description} />
                 <button
                   onClick={() => onChange(name, !val)}
@@ -45,13 +45,13 @@ export function ParameterPanel({ parameters, values, onChange }: ParameterPanelP
 
           if (schema.type === 'enum' && schema.options && schema.options.length > 0) {
             return (
-              <div key={name} className="flex items-center justify-between gap-3 px-4 py-3">
+              <div key={name} className="flex items-center justify-between gap-3 px-2.5 py-2.5">
                 <BoolLabel displayName={displayName} description={schema.description} />
                 <div className="relative shrink-0">
                   <select
                     value={String(val)}
                     onChange={(e) => onChange(name, e.target.value)}
-                    className="field-inset h-8 cursor-pointer appearance-none pl-2.5 pr-7"
+                    className="h-8 cursor-pointer appearance-none rounded-[8px] bg-white/[0.07] pl-2.5 pr-7 text-[12px] text-white outline-none transition-colors duration-150 hover:bg-white/[0.10] focus:bg-white/[0.10]"
                   >
                     {schema.options.map((opt) => (
                       <option key={opt} value={opt} className="bg-[#262628] text-white">
@@ -59,7 +59,7 @@ export function ParameterPanel({ parameters, values, onChange }: ParameterPanelP
                       </option>
                     ))}
                   </select>
-                  <div className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-white/60">
+                  <div className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-white/40">
                     <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
                     </svg>
@@ -71,11 +71,11 @@ export function ParameterPanel({ parameters, values, onChange }: ParameterPanelP
 
           if (schema.type === 'string' || schema.type === 'color') {
             return (
-              <div key={name} className="flex items-center justify-between gap-3 px-4 py-3">
+              <div key={name} className="flex items-center justify-between gap-3 px-2.5 py-2.5">
                 <BoolLabel displayName={displayName} description={schema.description} />
                 {schema.type === 'color' ? (
                   <div className="flex shrink-0 items-center gap-2">
-                    <div className="relative h-6 w-6 shrink-0 cursor-pointer overflow-hidden rounded-lg ring-1 ring-white/15 transition-transform duration-150 hover:scale-105 active:scale-95">
+                    <div className="relative h-5 w-5 shrink-0 cursor-pointer overflow-hidden rounded-[5px] ring-1 ring-white/15 transition-transform duration-150 hover:scale-105 active:scale-95">
                       <input
                         type="color"
                         value={String(val)}
@@ -88,7 +88,7 @@ export function ParameterPanel({ parameters, values, onChange }: ParameterPanelP
                       type="text"
                       value={String(val)}
                       onChange={(e) => onChange(name, e.target.value)}
-                      className="field-inset h-8 w-24 font-mono text-[12px]"
+                      className="h-8 w-24 rounded-[8px] bg-white/[0.07] px-2 font-mono text-[11px] text-white outline-none transition-colors hover:bg-white/[0.10] focus:bg-white/[0.10]"
                     />
                   </div>
                 ) : (
@@ -96,7 +96,7 @@ export function ParameterPanel({ parameters, values, onChange }: ParameterPanelP
                     type="text"
                     value={String(val)}
                     onChange={(e) => onChange(name, e.target.value)}
-                    className="field-inset h-8 w-36 shrink-0 text-right"
+                    className="h-8 w-36 shrink-0 rounded-[8px] bg-white/[0.07] px-2.5 text-right text-[12px] text-white outline-none transition-colors hover:bg-white/[0.10] focus:bg-white/[0.10]"
                   />
                 )}
               </div>
@@ -135,7 +135,7 @@ export function ParameterPanel({ parameters, values, onChange }: ParameterPanelP
 function BoolLabel({ displayName, description }: { displayName: string; description?: string }) {
   return (
     <span
-      className="min-w-0 truncate text-[13px] text-white/90"
+      className="min-w-0 truncate text-[13px] leading-[18px] text-white/85"
       title={description}
     >
       <span className="capitalize">{displayName}</span>
@@ -186,9 +186,9 @@ function SliderParam({
   };
 
   return (
-    <div className="group/param px-4 py-3" title={description ? `${description} (range ${min}–${max})` : `Range ${min}–${max}`}>
+    <div className="group/param px-2.5 py-2.5" title={description ? `${description} (range ${min}–${max})` : `Range ${min}–${max}`}>
       <div className="flex items-center justify-between gap-3">
-        <span className="min-w-0 truncate text-[13px] text-white/90">
+        <span className="min-w-0 truncate text-[13px] leading-[18px] text-white/85">
           <span className="capitalize">{displayName}</span>
         </span>
         <input
@@ -204,13 +204,13 @@ function SliderParam({
           }}
           onBlur={commitValue}
           onKeyDown={handleKeyDown}
-          className="w-16 shrink-0 rounded-md bg-transparent px-1 py-0.5 text-right font-mono text-[12px] tabular-nums text-white/60 outline-none transition-colors duration-150 hover:text-white focus:bg-white/[0.08] focus:text-white"
+          className="w-16 shrink-0 rounded-md bg-transparent px-1 py-0.5 text-right font-mono text-[12px] tabular-nums text-white/45 outline-none transition-colors duration-150 hover:text-white focus:bg-white/[0.08] focus:text-white"
         />
       </div>
 
       <div className="relative mt-2.5 flex h-4 items-center">
         <div className="absolute inset-0 flex items-center">
-          <div className="h-1 w-full rounded-full bg-white/[0.10]">
+          <div className="h-[3px] w-full rounded-full bg-white/[0.10]">
             <div
               className="h-full rounded-full bg-key transition-all duration-75"
               style={{ width: `${pct}%` }}

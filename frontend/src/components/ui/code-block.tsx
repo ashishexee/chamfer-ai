@@ -167,7 +167,7 @@ export default function CodeBlock({
   const removed = diff.filter((r) => r.type === "del").length;
 
   return (
-    <div className="w-full overflow-hidden rounded-[14px] bg-[#171718] ring-1 ring-white/10">
+    <div className="w-full overflow-hidden rounded-[10px] bg-[#171718] ring-1 ring-white/[0.07]">
       {/* header — file · (diff stat | actions · copy) */}
       <div className="flex h-10 items-center gap-2 border-b border-white/10 px-3.5 text-[12px]">
         <span className="inline-flex min-w-0 items-center gap-[7px]">

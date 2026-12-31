@@ -1,4 +1,4 @@
-import { AlertTriangle, Box, CheckCircle, ChevronRight, Code2, Download, Images, Save, SlidersHorizontal, XCircle } from "lucide-react";
+import { Box, CheckCircle, ChevronRight, Code2, Download, Images, Save, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import type { ElementType } from "react";
 import type { AppStore } from "@/hooks/useAppStore";
 import { PARAM_PHASES } from "@/lib/constants";
@@ -18,13 +18,12 @@ interface InspectPanelProps {
 }
 
 /**
- * A BitChord-settings-style group: a 52px row with a coloured 24px icon tile,
- * a 15/20 title, a trailing value and a chevron, then the expanded content
- * under a 0.5px hairline inset to the text column (52px).
+ * A flat list section in the BitChord sidebar idiom: a quiet monochrome glyph,
+ * a 15/20 title, a muted trailing count and a disclosures chevron. The active
+ * section gets the sidebar's subtle row wash and key-coloured glyph.
  */
-function SettingsGroup({
+function InspectSection({
   icon: Icon,
-  color,
   label,
   value,
   expanded,
@@ -32,7 +31,6 @@ function SettingsGroup({
   children,
 }: {
   icon: ElementType;
-  color: string;
   label: string;
   value?: string;
   expanded: boolean;
@@ -40,39 +38,39 @@ function SettingsGroup({
   children: React.ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-[14px] bg-white/[0.05] shadow-card ring-1 ring-white/10">
+    <section className="border-b border-white/[0.06] last:border-b-0">
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={expanded}
-        className="group/row flex min-h-[52px] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-150 hover:bg-white/[0.04]"
+        className={`group/row flex h-10 w-full items-center gap-3 rounded-[9px] px-2 text-left transition-colors duration-150 ${
+          expanded ? "bg-white/[0.06]" : "hover:bg-white/[0.04]"
+        }`}
       >
-        <span
-          className="grid size-6 shrink-0 place-items-center rounded-[6px] text-white shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.22)]"
-          style={{ backgroundColor: color }}
-        >
-          <Icon size={15} strokeWidth={2.1} />
-        </span>
+        <Icon
+          size={18}
+          strokeWidth={1.8}
+          className={`shrink-0 transition-colors duration-150 ${
+            expanded ? "text-key" : "text-white/50 group-hover/row:text-white/80"
+          }`}
+        />
         <span className="min-w-0 flex-1 truncate text-[15px] font-medium leading-5 text-white">
           {label}
         </span>
         {value != null && (
-          <span className="shrink-0 text-[14px] leading-5 text-[color:var(--systemSecondary)]">
+          <span className="shrink-0 text-[12px] leading-[15px] tabular-nums text-white/40">
             {value}
           </span>
         )}
         <ChevronRight
-          className={`h-4 w-4 shrink-0 transition-[transform,color] duration-200 group-hover/row:text-key ${
-            expanded ? "rotate-90 text-key" : "text-white/40"
+          size={16}
+          strokeWidth={1.8}
+          className={`shrink-0 transition-[transform,color] duration-200 ${
+            expanded ? "rotate-90 text-white/50" : "text-white/25"
           }`}
         />
       </button>
-      {expanded && (
-        <>
-          <div className="ml-[52px] h-px bg-white/10" />
-          {children}
-        </>
-      )}
+      {expanded && <div className="pb-3 pt-1">{children}</div>}
     </section>
   );
 }
@@ -94,9 +92,9 @@ function extractParamValues(code: string): Record<string, number> {
 }
 
 /**
- * The full right panel — page title, grouped settings-style sections, and the
- * empty state. Mirrors BitChord's settings sheet: coloured icon tiles,
- * grouped 14px cards, trailing values and inset hairlines.
+ * The right rail — a quietly styled inspector list in the BitChord sidebar
+ * idiom: plain 17/22 title identical to Conversation, monochrome line icons,
+ * flat hairline-separated sections, and content-forward rows.
  */
 export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
   const {
@@ -174,26 +172,43 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
   const isEmpty = !hasParameters && !hasCode;
 
   const storageOk = !!modelStorageStatus && /complete|stored|success/i.test(modelStorageStatus);
+  const issueCount = shownInspection
+    ? (shownInspection.errors?.length ?? 0) + (shownInspection.warnings?.length ?? 0)
+    : 0;
+  const validationLabel = hasInspection
+    ? shownInspection?.errors?.length
+      ? "Issues"
+      : issueCount > 0
+        ? "Warnings"
+        : "Valid"
+    : undefined;
 
   if (sessionLoading) {
     return (
       <div className="relative flex h-full flex-col" role="status" aria-label="Loading inspection">
-        <div className="flex shrink-0 items-center px-5 pb-2 pt-5">
+        <div className="flex shrink-0 items-center justify-between px-5 pb-3 pt-5">
           <h2 className="type-title-2-emphasized text-[color:var(--systemPrimary)]">Inspect</h2>
         </div>
-        <div className="chat-scroll flex-1 overflow-y-auto px-4 pb-5 pt-1">
-          <div className="space-y-3">
+        <div className="chat-scroll flex-1 overflow-y-auto px-3 pb-5">
+          <div className="space-y-1">
             {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className="rounded-[14px] bg-white/[0.05] p-4 shadow-card ring-1 ring-white/10">
-                <div className="flex items-center gap-3">
-                  <Shimmer className="h-6 w-6 rounded-[6px]" />
-                  <Shimmer className="h-4 w-24" />
-                  <Shimmer className="ml-auto h-3 w-12" />
+              <div key={i} className="rounded-[9px] px-2 py-2">
+                <div className="flex h-6 items-center gap-3">
+                  <Shimmer className="h-[18px] w-[18px] rounded-[5px]" />
+                  <Shimmer className="h-3.5 w-28" />
+                  <Shimmer className="ml-auto h-3 w-10" />
                 </div>
-                {i < 2 && (
-                  <div className="mt-4 space-y-2.5 border-t border-white/10 pt-3">
-                    <Shimmer className="h-3 w-[85%]" />
-                    <Shimmer className="h-3 w-[60%]" />
+                {i === 1 && (
+                  <div className="mt-2 space-y-2 px-1">
+                    {[0, 1, 2].map((j) => (
+                      <div key={j} className="flex items-center gap-2.5 py-1">
+                        <Shimmer className="h-5 w-5 rounded-full" />
+                        <div className="flex-1 space-y-1.5">
+                          <Shimmer className="h-3 w-[42%]" />
+                          <Shimmer className="h-2.5 w-[64%]" />
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
@@ -204,67 +219,34 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
     );
   }
 
-  const issueCount = shownInspection
-    ? (shownInspection.errors?.length ?? 0) + (shownInspection.warnings?.length ?? 0)
-    : 0;
-  const hasErrors = !!shownInspection?.errors?.length;
-
   return (
     <div className="relative flex h-full flex-col">
-      {/* Page title — BitChord settings' 17/22 emphasized header */}
-      <div className="flex shrink-0 items-start justify-between gap-3 px-5 pb-2 pt-5">
-        <button
-          type="button"
-          onClick={() => setInspectExpanded(!inspectExpanded)}
-          aria-expanded={inspectExpanded}
-          className="group/title flex min-w-0 items-center gap-1.5 text-left"
-        >
-          <h2 className="type-title-2-emphasized text-[color:var(--systemPrimary)]">Inspect</h2>
-          <ChevronRight
-            className={`h-4 w-4 shrink-0 transition-[transform,color] duration-200 group-hover/title:text-key ${
-              inspectExpanded ? "rotate-90 text-key" : "text-white/40"
-            }`}
-          />
-        </button>
-
-        {hasInspection && issueCount > 0 ? (
-          <span className="flex shrink-0 items-center gap-1.5 pt-0.5">
-            {hasErrors ? (
-              <>
-                <XCircle className="h-3.5 w-3.5 text-[#FF453A]" />
-                <span className="type-callout-emphasized text-[#FF453A]">Issues</span>
-              </>
-            ) : (
-              <>
-                <AlertTriangle className="h-3.5 w-3.5 text-[#FFD60A]" />
-                <span className="type-callout-emphasized text-[#FFD60A]">Warnings</span>
-              </>
-            )}
-          </span>
-        ) : hasInspection ? (
-          <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#30D158]/[0.12] px-2.5 py-1 ring-1 ring-[#30D158]/20">
-            <CheckCircle className="h-3.5 w-3.5 text-[#30D158]" />
-            <span className="type-callout-emphasized text-[#30D158]">Valid</span>
-          </span>
-        ) : null}
+      {/* Plain panel title — identical metrics to Conversation. */}
+      <div className="flex shrink-0 items-center justify-between px-5 pb-3 pt-5">
+        <h2 className="type-title-2-emphasized text-[color:var(--systemPrimary)]">Inspect</h2>
       </div>
 
-      <div className="chat-scroll flex-1 overflow-y-auto px-4 pb-5 pt-1">
-        <div className="space-y-3">
-          {/* Inspection */}
-          {hasInspection && inspectExpanded && (
-            <section className="overflow-hidden rounded-[14px] bg-white/[0.05] shadow-card ring-1 ring-white/10">
+      <div className="chat-scroll flex-1 overflow-y-auto px-3 pb-5">
+        <div className="flex flex-col">
+          {/* Validation / overview */}
+          {hasInspection && (
+            <InspectSection
+              icon={ShieldCheck}
+              label="Validation"
+              value={validationLabel}
+              expanded={inspectExpanded}
+              onToggle={() => setInspectExpanded(!inspectExpanded)}
+            >
               <InspectionPanel inspection={shownInspection!} />
-            </section>
+            </InspectSection>
           )}
 
           {/* Parts */}
           {hasParts && (
-            <SettingsGroup
+            <InspectSection
               icon={Box}
-              color="#0A84FF"
               label="Parts"
-              value={`${shownParts.length} ${shownParts.length === 1 ? "part" : "parts"}`}
+              value={`${shownParts.length}`}
               expanded={partsExpanded}
               onToggle={() => setPartsExpanded(!partsExpanded)}
             >
@@ -285,38 +267,36 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
                 }}
                 readOnly={isPreviewing}
               />
-            </SettingsGroup>
+            </InspectSection>
           )}
 
           {/* Snapshots */}
           {hasSnapshots && (
-            <SettingsGroup
+            <InspectSection
               icon={Images}
-              color="#BF5AF2"
               label="Snapshots"
               value={`${
                 Object.keys(shownSnapshots).filter(
                   (k) => shownSnapshots[k] && !shownSnapshots[k].includes("error"),
                 ).length
-              } views`}
+              }`}
               expanded={snapshotsExpanded}
               onToggle={() => setSnapshotsExpanded(!snapshotsExpanded)}
             >
               <SnapshotGallery snapshots={shownSnapshots} />
-            </SettingsGroup>
+            </InspectSection>
           )}
 
           {/* Parameters */}
           {hasParameters && (
-            <SettingsGroup
+            <InspectSection
               icon={SlidersHorizontal}
-              color="#FF9F0A"
               label="Parameters"
-              value={`${Object.keys(shownParameters).length} params`}
+              value={`${Object.keys(shownParameters).length}`}
               expanded={parametersExpanded}
               onToggle={() => setParametersExpanded(!parametersExpanded)}
             >
-              <div className="px-4 pb-4 pt-1">
+              <div className="px-1.5 pb-1 pt-0.5">
                 <div className={isPreviewing ? "pointer-events-none opacity-60" : undefined}>
                   <ParameterPanel
                     parameters={shownParameters}
@@ -325,12 +305,12 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
                   />
                 </div>
                 {isPreviewing && (
-                  <p className="mt-2.5 type-callout text-white/60">
+                  <p className="mt-2.5 px-1 type-callout text-white/40">
                     Read-only while previewing v{pv?.version}
                   </p>
                 )}
                 {isParamUpdating && (
-                  <div className="mt-3">
+                  <div className="mt-3 px-1">
                     <ProgressiveFluxLoader
                       phases={PARAM_PHASES}
                       showLabel={false}
@@ -340,7 +320,7 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
                   </div>
                 )}
                 {paramError && (
-                  <div className="mt-2 flex items-start gap-2 rounded-[12px] border border-[#FF453A]/20 bg-[#FF453A]/[0.07] px-3 py-2 type-callout leading-snug text-[#FF453A]">
+                  <div className="mx-1 mt-2 flex items-start gap-2 rounded-[9px] border border-[#FF453A]/20 bg-[#FF453A]/[0.07] px-3 py-2 type-callout leading-snug text-[#FF453A]">
                     {paramError}
                   </div>
                 )}
@@ -353,7 +333,7 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
                       !chatSessionId ||
                       latestMessageOrder === null
                     }
-                    className="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-full bg-key px-4 type-body-emphasized text-white transition-colors duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-full bg-key px-4 type-body-emphasized text-white transition-opacity duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <Save className="h-3.5 w-3.5" />
                     {isStoringIteration ? (
@@ -365,27 +345,23 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
                 )}
                 {modelStorageStatus && !isPreviewing && (
                   <div
-                    className={`mt-2 flex items-center gap-1.5 rounded-[10px] px-3 py-2 type-callout ring-1 ${
-                      storageOk
-                        ? "bg-[#30D158]/[0.10] text-[#30D158] ring-[#30D158]/20"
-                        : "bg-white/[0.05] text-white/60 ring-white/10"
+                    className={`mx-1 mt-2 flex items-start gap-1.5 type-callout ${
+                      storageOk ? "text-white/55" : "text-white/35"
                     }`}
                   >
-                    {storageOk && <CheckCircle className="h-3.5 w-3.5 shrink-0" />}
+                    {storageOk && <CheckCircle className="mt-[1px] h-3.5 w-3.5 shrink-0 text-[#30D158]" />}
                     <span>{modelStorageStatus}</span>
                   </div>
                 )}
               </div>
-            </SettingsGroup>
+            </InspectSection>
           )}
 
           {/* Export */}
           {hasExport && (
-            <SettingsGroup
+            <InspectSection
               icon={Download}
-              color="#30D158"
               label="Export"
-              value="STL · STEP · GLB"
               expanded={exportExpanded}
               onToggle={() => setExportExpanded(!exportExpanded)}
             >
@@ -405,47 +381,32 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
                 currentCode={shownCode}
                 paramValues={shownParamValues}
               />
-            </SettingsGroup>
+            </InspectSection>
           )}
 
           {/* Generated Code */}
           {hasCode && (
-            <SettingsGroup
+            <InspectSection
               icon={Code2}
-              color="#5E5CE6"
               label="Generated Code"
-              value={shownCode ? `${shownCode.split("\n").length} lines` : undefined}
+              value={`${shownCode.split("\n").length}`}
               expanded={codeExpanded}
               onToggle={() => setCodeExpanded(!codeExpanded)}
             >
               <CodeSection code={shownCode} />
-            </SettingsGroup>
+            </InspectSection>
           )}
         </div>
 
         {/* Empty State */}
         {isEmpty && (
-          <div className="flex flex-1 items-center justify-center px-6 py-12">
-            <div className="max-w-[220px] text-center">
-              <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-[14px] bg-white/[0.05] p-3 ring-1 ring-white/10">
-                <svg
-                  className="h-full w-full text-key"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={1.5}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M9.75 3.104v5.714a2.25 2.25 0 0 1-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 0 1 4.5 0m0 0v5.714a2.25 2.25 0 0 0 .659 1.591L19 14.5M14.25 3.104c.251.023.501.05.75.082M19 14.5l-2.47 2.47a2.25 2.25 0 0 1-1.59.659H9.06a2.25 2.25 0 0 1-1.591-.659L5 14.5m14 0V17a2.25 2.25 0 0 1-2.25 2.25H7.25A2.25 2.25 0 0 1 5 17v-2.5"
-                  />
-                </svg>
-              </div>
-              <p className="type-callout leading-[18px] text-white/60">
-                Generate a model to see parameters and code
-              </p>
+          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+            <div className="mb-3 grid h-10 w-10 place-items-center rounded-full bg-white/[0.05] ring-1 ring-white/[0.06]">
+              <Box size={18} strokeWidth={1.8} className="text-white/40" />
             </div>
+            <p className="type-callout leading-[18px] text-white/40">
+              Generate a model to see parameters and code
+            </p>
           </div>
         )}
       </div>

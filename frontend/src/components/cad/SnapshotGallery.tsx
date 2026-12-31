@@ -21,20 +21,20 @@ export function SnapshotGallery({ snapshots }: SnapshotGalleryProps) {
   };
 
   return (
-    <div className="px-4 pb-4 pt-2">
+    <div className="px-2 pb-1 pt-0.5">
       <div className="grid grid-cols-3 gap-2">
         {entries.map(([view, svg]) => (
           <button
             key={view}
             onClick={() => setSelected(view)}
-            className="group relative flex flex-col overflow-hidden rounded-xl border border-white/10 bg-white/[0.05] text-left transition-colors duration-150 hover:border-key/40"
+            className="group relative flex flex-col overflow-hidden rounded-[8px] bg-white/[0.04] text-left ring-1 ring-white/[0.06] transition-colors duration-150 hover:ring-white/20"
           >
             <div
               className="flex h-20 w-full items-center justify-center"
               dangerouslySetInnerHTML={{ __html: svg }}
             />
             <div className="w-full border-t border-white/10 px-2 py-1.5">
-              <span className="block truncate heading-caption transition-colors duration-150 group-hover:text-key">
+              <span className="block truncate heading-caption transition-colors duration-150 group-hover:text-white/80">
                 {viewLabels[view] || view}
               </span>
             </div>

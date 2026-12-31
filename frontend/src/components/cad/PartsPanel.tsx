@@ -26,7 +26,7 @@ export function PartsPanel({
 }: PartsPanelProps) {
   if (!parts.length) return null;
   return (
-    <div className="space-y-1 px-4 pb-4 pt-2">
+    <div className="space-y-0.5 px-1 pb-1 pt-0.5">
       {parts.map((part) => {
         const color = normalizeHex(appearance[part.name] || part.color);
         const selected = selectedPart === part.name;
@@ -35,10 +35,10 @@ export function PartsPanel({
           <div
             key={part.name}
             onClick={() => onSelectPart(selected ? null : part.name)}
-            className={`flex cursor-pointer items-center gap-3 rounded-[10px] px-2.5 py-2 transition-colors duration-150 ${
+            className={`flex cursor-pointer items-center gap-2.5 rounded-[8px] px-2 py-1.5 transition-colors duration-150 ${
               selected
-                ? 'bg-key/[0.12] text-white ring-1 ring-key/30'
-                : 'text-white/90 hover:bg-white/[0.05] hover:text-white'
+                ? 'bg-white/[0.07] text-white'
+                : 'text-white/85 hover:bg-white/[0.04] hover:text-white'
             }`}
           >
             <input
@@ -48,13 +48,13 @@ export function PartsPanel({
               onClick={(e) => e.stopPropagation()}
               onChange={(e) => onColorChange(part.name, e.target.value)}
               title={`Colour for ${part.name}`}
-              className="h-6 w-6 shrink-0 cursor-pointer appearance-none rounded-full border-0 bg-transparent p-0 ring-1 ring-white/15 transition-transform duration-150 hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50 [&::-moz-color-swatch]:rounded-full [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-0"
+              className={`h-5 w-5 shrink-0 cursor-pointer appearance-none rounded-full border-0 bg-transparent p-0 ring-1 transition-transform duration-150 hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50 ${selected ? 'ring-white/40' : 'ring-white/15'} [&::-moz-color-swatch]:rounded-full [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-0`}
             />
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[13px] font-medium leading-[18px]">
+              <div className="truncate text-[14px] font-medium leading-5">
                 {part.name}
               </div>
-              <div className="mt-0.5 truncate font-mono text-[11px] leading-[15px] tabular-nums text-white/60">
+              <div className="mt-0.5 truncate font-mono text-[11px] leading-[14px] tabular-nums text-white/50">
                 {fmt(part.volume)} mm³
                 {size ? ` · ${fmt(size[0])}×${fmt(size[1])}×${fmt(size[2])} mm` : ''}
               </div>
