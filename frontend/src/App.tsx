@@ -155,24 +155,20 @@ export default function App() {
             {!hasModel ? (
               /* ── Landing page — BitChord / Apple Music page header + composer ── */
               <LampContainer className="flex-1 min-h-0">
-                <div className="flex w-full flex-1 flex-col overflow-y-auto">
-                  {/* Page header — report §1: 34/40 title at the 40px page gutter. */}
-                  <div className="shrink-0 px-6 pt-8 md:px-10">
-                    <span className="mb-3 inline-flex items-center gap-2 rounded-full bg-key/[0.12] px-3 py-1 type-subhead-emphasized uppercase tracking-[0.12em] text-key ring-1 ring-key/25">
-                      <span className="h-1.5 w-1.5 rounded-full bg-key" />
-                      AI-powered CAD
-                    </span>
-                    <h1 className="type-header-emphasized text-[color:var(--systemPrimary)]">
-                      New Design
-                    </h1>
-                    <p className="mt-1 max-w-[560px] type-body-reduced text-[color:var(--systemSecondary)]">
-                      Describe a part in plain language. Chamfer turns it into a parametric CAD model you can inspect, tune, and export.
-                    </p>
-                  </div>
+                <div className="flex w-full flex-1 flex-col overflow-y-auto px-6 py-10 md:px-10">
+                  {/* One cohesive column: header, composer, chips and cards all share
+                      the same left/right edges and rhythm, centred in the page. */}
+                  <div className="m-auto w-full max-w-[840px]">
+                    <header className="w-full">
+                      <h1 className="type-header-emphasized text-[color:var(--systemPrimary)]">
+                        New Design
+                      </h1>
+                      <p className="mt-1.5 max-w-[560px] type-body-reduced text-[color:var(--systemSecondary)]">
+                        Describe a part in plain language. Chamfer turns it into a parametric CAD model you can inspect, tune, and export.
+                      </p>
+                    </header>
 
-                  {/* Composer — centred in the page like BitChord's search field. */}
-                  <div className="flex flex-1 items-center justify-center px-6 pb-20 pt-8 md:px-10">
-                    <div className="w-full max-w-[720px]">
+                    <div className="mt-7 w-full">
                       <ChatInput
                         hero
                         prompt={store.prompt}
@@ -193,43 +189,43 @@ export default function App() {
                         providerSupportsVision={store.providerSupportsVision}
                         isConnected={store.auth.isConnected}
                       />
+                    </div>
 
-                      <div className="mx-auto mt-5 flex max-w-[600px] flex-wrap items-center justify-center gap-2">
-                        {SUGGESTIONS.map((s) => (
-                          <button
-                            key={s}
-                            type="button"
-                            onClick={() => store.setPrompt(s)}
-                            className="inline-flex h-[34px] items-center gap-2 rounded-full bg-white/[0.10] px-4 type-body-reduced font-medium text-[color:var(--systemPrimary)] transition-[background-color,transform] duration-150 hover:bg-key/15 active:scale-[0.98]"
-                          >
-                            <Sparkles className="h-3.5 w-3.5 text-key" strokeWidth={2} />
-                            {s}
-                          </button>
-                        ))}
-                      </div>
+                    <div className="mt-4 flex w-full flex-wrap items-center gap-2">
+                      {SUGGESTIONS.map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => store.setPrompt(s)}
+                          className="inline-flex h-[34px] items-center gap-2 rounded-full bg-white/[0.10] px-3.5 type-body-reduced font-medium text-[color:var(--systemPrimary)] transition-[background-color,transform] duration-150 hover:bg-key/15 active:scale-[0.98]"
+                        >
+                          <Sparkles className="h-3.5 w-3.5 text-key" strokeWidth={2} />
+                          {s}
+                        </button>
+                      ))}
+                    </div>
 
-                      {/* Three quiet cards, after BitChord's settings groups / shelf lockups */}
-                      <div className="mt-10 grid w-full gap-3 sm:grid-cols-3">
-                        {FEATURES.map(({ icon: Icon, color, title, detail }) => (
-                          <div
-                            key={title}
-                            className="rounded-[14px] bg-white/[0.05] p-4 text-left shadow-card ring-1 ring-white/10"
+                    {/* Three quiet cards, after BitChord's settings groups / shelf lockups */}
+                    <div className="mt-8 grid w-full gap-3 sm:grid-cols-3">
+                      {FEATURES.map(({ icon: Icon, color, title, detail }) => (
+                        <div
+                          key={title}
+                          className="rounded-[14px] bg-white/[0.05] p-4 text-left shadow-card ring-1 ring-white/10"
+                        >
+                          <span
+                            className="grid size-8 place-items-center rounded-[8px] text-white shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.22)]"
+                            style={{ backgroundColor: color }}
                           >
-                            <span
-                              className="grid size-8 place-items-center rounded-[8px] text-white shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.22)]"
-                              style={{ backgroundColor: color }}
-                            >
-                              <Icon size={17} strokeWidth={2.1} />
-                            </span>
-                            <p className="mt-3 text-[15px] font-medium leading-5 text-white">
-                              {title}
-                            </p>
-                            <p className="mt-1 type-callout leading-[17px] text-white/60">
-                              {detail}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
+                            <Icon size={17} strokeWidth={2.1} />
+                          </span>
+                          <p className="mt-3 text-[15px] font-medium leading-5 text-white">
+                            {title}
+                          </p>
+                          <p className="mt-1 type-callout leading-[17px] text-white/60">
+                            {detail}
+                          </p>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 </div>
