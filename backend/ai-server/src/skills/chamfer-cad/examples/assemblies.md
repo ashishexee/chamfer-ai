@@ -1,8 +1,10 @@
 # Multi-Body Examples
 
-The sandbox exports a single `result`. Build multi-part designs as ONE Workplane:
-fuse touching parts with `.union()`, or keep separate parts in a Compound with a
-clearance gap between them. Never return a `cq.Assembly`.
+For static parts that fuse together, build ONE Workplane with `.union()`. For
+separate parts that do not move, use a Compound with a clearance gap. For named,
+colored or **moving** assemblies (hinges, sliders, grippers), return a
+`cq.Assembly` of separate parts plus `JOINTS` / `STATES` / `MOTIONS` — see the
+moving assembly examples below.
 
 ## Stacked Parts Fused with Union
 
@@ -118,4 +120,107 @@ right = right.translate((separation, 0, 0))
 result = cq.Workplane("XY").newObject(
     [cq.Compound.makeCompound([left.val(), right.val()])]
 )
+```
+
+## Moving Assembly — Hinged Arm
+
+Parts are separate solids built in their as-built world coordinates, added to a
+`cq.Assembly` with names and colors. `JOINTS` describes the revolute hinge with a
+world-space axis; `STATES` and `MOTIONS` are optional.
+
+```python
+import cadquery as cq
+
+base_length = 60.0    # [30:5:200]
+base_width = 40.0     # [20:5:120]
+base_height = 10.0    # [4:1:40]
+arm_length = 90.0     # [40:5:250]
+arm_width = 16.0      # [8:2:60]
+arm_height = 8.0      # [4:1:30]
+pivot_angle = 15.0    # [-20:5:60]
+
+# base centred on the origin, z from 0..base_height
+base = cq.Workplane("XY").box(base_length, base_width, base_height).translate(
+    (0, 0, base_height / 2)
+)
+# arm lies in the XY plane, starts at the pivot (x=0, y=0, z=base_height + arm_height), extending +X
+pivot_x = 0.0
+pivot_y = 0.0
+pivot_z = base_height + arm_height / 2
+arm = (
+    cq.Workplane("XY")
+    .box(arm_length, arm_width, arm_height)
+    .translate((pivot_x + arm_length / 2, pivot_y, pivot_z))
+)
+
+result = cq.Assembly(name="hinged_arm")
+result.add(base, name="base", color=cq.Color("#4a5568"))
+result.add(arm, name="arm", color=cq.Color("#e07a3f"))
+
+JOINTS = [
+    {
+        "name": "pivot",
+        "type": "revolute",
+        "parent": "base",
+        "child": "arm",
+        "origin": [pivot_x, pivot_y, pivot_z],
+        "axis": [0, 0, 1],
+        "range": [-30, 120],
+        "value": pivot_angle,
+    }
+]
+
+STATES = {"down": {"pivot": 0}, "raised": {"pivot": 90}}
+
+MOTIONS = {
+    "sweep": {
+        "duration": 2.0,
+        "ease": "cubic",
+        "keys": [
+            {"t": 0.0, "state": "down"},
+            {"t": 1.0, "state": "raised"},
+            {"t": 2.0, "state": "down"},
+        ],
+    }
+}
+```
+
+## Moving Assembly — Parallel Jaw Slider
+
+A prismatic joint slides the jaw along +X; the as-built value sits halfway open.
+
+```python
+import cadquery as cq
+
+rail_length = 50.0   # [30:5:150]
+rail_height = 10.0   # [4:1:30]
+jaw_width = 14.0     # [6:1:40]
+jaw_height = 16.0    # [6:1:40]
+jaw_start = 8.0      # [0:1:20]
+
+rail = cq.Workplane("XY").box(rail_length, 24, rail_height)
+jaw = (
+    cq.Workplane("XY")
+    .box(jaw_width, 20, jaw_height)
+    .translate((jaw_start, 0, rail_height / 2 + jaw_height / 2))
+)
+
+result = cq.Assembly(name="jaw_slider")
+result.add(rail, name="rail", color=cq.Color("#5f6b76"))
+result.add(jaw, name="jaw", color=cq.Color("#c8553d"))
+
+JOINTS = [
+    {
+        "name": "slide",
+        "type": "prismatic",
+        "parent": "rail",
+        "child": "jaw",
+        "origin": [0, 0, rail_height / 2],
+        "axis": [1, 0, 0],
+        "range": [0, 20],
+        "value": jaw_start,
+    }
+]
+
+STATES = {"closed": {"slide": 0}, "open": {"slide": 20}}
 ```

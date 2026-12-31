@@ -27,8 +27,68 @@ export interface TxSeqData {
   dimViews?: number;
 }
 
+export interface PartInfo {
+  name: string;
+  color: string;
+  volume: number;
+  surface_area?: number;
+  bbox?: { min?: number[]; max?: number[]; size?: number[] };
+  center_of_mass?: number[] | null;
+  solids?: number;
+  valid?: boolean;
+}
+
+export interface KinematicsLink {
+  name: string;
+  instances: string[];
+  matrix: number[];
+}
+
+export interface KinematicsPair {
+  label: string;
+  type: 'revolute' | 'prismatic' | 'cylindrical' | 'spherical';
+  links: [number, number];
+  frames: [number[], number[]] | null;
+  limits: Array<[number | null, number | null]>;
+  units?: string[];
+}
+
+export interface KinematicsMotionKey {
+  t: number;
+  configuration?: string;
+  values?: Record<string, number | number[]>;
+}
+
+export interface KinematicsMotion {
+  duration: number;
+  ease: 'linear' | 'cubic';
+  keys: KinematicsMotionKey[];
+}
+
+export interface Kinematics {
+  schema?: number;
+  name?: string;
+  ground: number;
+  links: KinematicsLink[];
+  pairs: KinematicsPair[];
+  asBuilt: Record<string, number | number[]>;
+  configurations?: Record<string, Record<string, number | number[]>>;
+  motions?: Record<string, KinematicsMotion>;
+  loop?: string[];
+  warnings?: string[];
+}
+
+/** The runner's design document: parts manifest + optional mechanism + colour overrides. */
+export interface Design {
+  schema: number;
+  parts: PartInfo[];
+  kinematics: Kinematics | null;
+  appearance?: Record<string, string>;
+  validation_warnings?: string[];
+}
+
 export type StorageBackend = '0g' | 'b2';
-export type ArtifactKind = 'code' | 'stl' | 'step' | 'glb' | 'dimViews';
+export type ArtifactKind = 'code' | 'stl' | 'step' | 'glb' | 'dimViews' | 'design';
 
 /** A verifiable receipt for one stored artifact. */
 export interface ArtifactReceipt {
@@ -75,6 +135,7 @@ export interface IterationContents extends ModelIteration {
   stlBase64?: string;
   stepBase64?: string;
   glbBase64?: string;
+  design?: Design | null;
 }
 
 export interface Parameter {
@@ -137,6 +198,7 @@ export interface Message {
   dimViews?: Record<string, string>;
   visionVerified?: boolean;
   visionFeedback?: string;
+  design?: Design | null;
   timestamp?: number;
   storageBackend?: StorageBackend;
   artifacts?: ArtifactReceipts | null;

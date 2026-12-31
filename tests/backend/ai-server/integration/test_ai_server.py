@@ -60,3 +60,34 @@ class TestUpdateParams:
         data = r2.json()
         assert data["success"] is True
         assert data["validation"]["volume"] == 24000.0
+
+    def test_update_params_forwards_design_and_color_overrides(self, ai_server, auth_headers):
+        code = '''
+import cadquery as cq
+w = 40.0
+base = cq.Workplane("XY").box(w, 40, 5)
+arm = cq.Workplane("XY").box(30, 5, 5).translate((25, 0, 2.5))
+result = cq.Assembly(name="hinge")
+result.add(base, name="base", color=cq.Color("#3366cc"))
+result.add(arm, name="arm", color=cq.Color("#d95a33"))
+JOINTS = [{"name": "pivot", "type": "revolute", "parent": "base", "child": "arm",
+           "origin": [10, 0, 2.5], "axis": [0, 0, 1], "range": [-10, 90], "value": 0}]
+'''
+        r = httpx.post(
+            f"{ai_server}/api/update-params",
+            json={
+                "code": code,
+                "params": {"w": 50},
+                "color_overrides": {"arm": "#00ff00"},
+            },
+            headers=auth_headers,
+            timeout=120,
+        )
+        assert r.status_code == 200, r.text[:400]
+        data = r.json()
+        assert data["success"] is True, data.get("error")
+        design = data["design"]
+        assert design["kinematics"]["pairs"][0]["label"] == "pivot"
+        colors = {p["name"]: p["color"] for p in design["parts"]}
+        assert colors["arm"].lower() == "#00ff00"
+        assert design["appearance"] == {"arm": "#00ff00"}

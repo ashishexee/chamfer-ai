@@ -25,24 +25,24 @@ export function SessionHistory({ sessions, activeSessionId, onSelect, compact }:
   return (
     <div className="space-y-1">
       {!compact && (
-        <div className="px-3 py-2 text-[11px] font-bold text-adam-neutral-500 uppercase tracking-wider">
+        <div className="px-3 pb-1.5 pt-2 heading-section">
           Chat History
         </div>
       )}
-      <ul className="flex list-none flex-col gap-1 px-1">
+      <ul className="flex list-none flex-col gap-0.5 px-1.5">
         {sessions.slice(0, compact ? 5 : 20).map(s => (
           <li key={s.id}>
             <button
               onClick={() => onSelect(s.id)}
-              className={`w-full text-left px-3 py-2 rounded-md text-xs transition-colors duration-200 ease-in-out truncate block ${
+              className={`block w-full truncate rounded-xl px-2.5 py-2 text-left transition-colors duration-150 ease-out ${
                 activeSessionId === s.id
-                  ? 'bg-adam-neutral-950 text-adam-neutral-10 font-semibold'
-                  : 'text-adam-neutral-400 hover:bg-adam-neutral-950 hover:text-adam-neutral-10'
+                  ? 'bg-white/[0.14] text-white font-medium'
+                  : 'text-white/60 hover:bg-white/[0.06] hover:text-white'
               }`}
             >
-              <div className="truncate text-ellipsis">{s.title}</div>
-              <div className={`text-[9px] mt-0.5 ${
-                activeSessionId === s.id ? 'text-adam-neutral-400' : 'text-adam-neutral-500'
+              <div className="truncate text-ellipsis text-[13px] leading-[18px]">{s.title}</div>
+              <div className={`mt-0.5 text-[11px] leading-[14px] ${
+                activeSessionId === s.id ? 'text-white/60' : 'text-white/40'
               }`}>{timeAgo(s.updated_at || s.created_at)}</div>
             </button>
           </li>

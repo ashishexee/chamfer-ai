@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +19,8 @@ interface CollapsibleTextProps {
   className?: string;
   /** Gradient used for the collapse fade; callers can match their bubble. */
   fadeClassName?: string;
+  /** Inline background for the fade when a dynamic/var colour is needed. */
+  fadeStyle?: CSSProperties;
   /**
    * Controlled expansion. When provided, the inline text link is omitted —
    * the caller renders its own toggle (e.g. an icon in the bubble header).
@@ -35,7 +37,8 @@ interface CollapsibleTextProps {
 export function CollapsibleText({
   text,
   className,
-  fadeClassName = "from-adam-bg-secondary-dark via-adam-bg-secondary-dark/80 to-transparent",
+  fadeClassName = "from-[#1F1F1F] via-[#1F1F1F]/80 to-transparent",
+  fadeStyle,
   expanded: controlledExpanded,
   onToggle,
 }: CollapsibleTextProps) {
@@ -60,7 +63,14 @@ export function CollapsibleText({
       >
         {text}
         {!expanded && (
-          <div className={cn("pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t", fadeClassName)} />
+          <div
+            className={cn(
+              "pointer-events-none absolute inset-x-0 bottom-0 h-12",
+              !fadeStyle && "bg-gradient-to-t",
+              fadeClassName,
+            )}
+            style={fadeStyle}
+          />
         )}
       </div>
       {!isControlled && (
@@ -68,7 +78,7 @@ export function CollapsibleText({
           type="button"
           onClick={toggle}
           aria-expanded={expanded}
-          className="mt-1.5 inline-flex items-center gap-1 rounded-md py-0.5 text-[11px] font-medium text-adam-accent transition-colors hover:text-adam-accent/80"
+          className="mt-1.5 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[12px] font-medium text-white/60 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white"
         >
           {expanded ? (
             <>

@@ -23,6 +23,7 @@ export function useModelStorage(
     stlBase64,
     stepBase64,
     glbBase64,
+    design,
     dimViews,
     snapshots,
     parameters,
@@ -57,6 +58,7 @@ export function useModelStorage(
       stlBase64?: string;
       stepBase64?: string;
       glbBase64?: string;
+      design?: Record<string, unknown> | null;
       dimViews?: Record<string, string>;
       snapshots?: Record<string, string>;
       parameters?: Record<string, ParameterSchema>;
@@ -92,6 +94,7 @@ export function useModelStorage(
             stlBase64: model.stlBase64,
             stepBase64: model.stepBase64,
             glbBase64: model.glbBase64,
+            design: model.design ?? null,
             dimViews: model.dimViews,
             snapshots: model.snapshots,
             parameters: model.parameters,
@@ -241,6 +244,7 @@ export function useModelStorage(
         stlBase64,
         stepBase64,
         glbBase64,
+        design: design ? { ...design, appearance: { ...(design.appearance ?? {}), ...(store.appearanceOverrides ?? {}) } } : null,
         dimViews,
         snapshots,
         parameters,
@@ -268,6 +272,7 @@ export function useModelStorage(
     stlBase64,
     stepBase64,
     glbBase64,
+    design,
     dimViews,
     snapshots,
     parameters,

@@ -83,6 +83,10 @@ Rules for the object:
 - "default": the string from options that is the most common real-world value. It must appear in options verbatim.
 - Never add any other field. Never emit "standardized_prompt" or any field not shown above.
 
+MOVING ASSEMBLIES
+- If the request describes multiple parts that move relative to each other (hinge, lid, drawer, slider, gripper, crank, arm, mechanism, "assembly with moving parts"), ask only for the critical gaps: which parts exist and which part is fixed/ground, how each moving part is connected (revolute hinge about an axis, prismatic slide along an axis, cylindrical, fixed), the range of motion, and the as-built/default position if it matters. Each moving part needs one parent joint (no loops).
+- Do not ask about colours or material appearance — those are design defaults.
+
 WORKED EXAMPLES
 
 Example 1 — fully specified, text only.

@@ -22,17 +22,17 @@ export function EditInput({ originalPrompt, onSubmit, onCancel }: EditInputProps
       initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2 }}
-      className="mx-3.5 my-2 rounded-xl border border-adam-accent/20 bg-adam-accent/[0.04] p-3"
+      className="mx-1 my-2 rounded-[14px] bg-white/[0.05] p-4 shadow-card ring-1 ring-white/10"
     >
-      <div className="flex items-center gap-2 mb-2">
-        <Wand2 className="h-3.5 w-3.5 text-adam-accent" />
-        <span className="text-[11px] text-adam-accent font-medium">Edit previous design</span>
-        <span className="text-[10px] text-adam-text-tertiary/60 flex-1 truncate">
+      <div className="mb-3 flex min-w-0 items-center gap-2">
+        <Wand2 className="h-4 w-4 shrink-0 text-key" strokeWidth={2} />
+        <span className="type-title-3-emphasized shrink-0 text-white">Edit previous design</span>
+        <span className="min-w-0 flex-1 truncate type-footnote text-white/40">
           Original: {originalPrompt}
         </span>
       </div>
       <textarea
-        className="w-full bg-adam-bg-dark/60 rounded-lg px-3 py-2 text-sm text-adam-text-primary resize-none outline-none border border-adam-neutral-700/30 focus:border-adam-accent/40 placeholder:text-adam-text-tertiary/50"
+        className="field-inset w-full resize-none py-2 text-[13px] leading-[18px]"
         rows={2}
         placeholder="Describe what you want to change..."
         value={prompt}
@@ -40,24 +40,24 @@ export function EditInput({ originalPrompt, onSubmit, onCancel }: EditInputProps
         onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSubmit(); } }}
         autoFocus
       />
-      <div className="flex justify-end gap-2 mt-2">
+      <div className="mt-3 flex items-center justify-end gap-1.5">
         <button
           onClick={onCancel}
-          className="flex items-center gap-1 text-[11px] text-adam-text-tertiary hover:text-adam-text-secondary px-2 py-1 rounded-md hover:bg-white/[0.04] transition-colors"
+          className="btn-ghost h-8 rounded-full px-3"
         >
-          <X className="h-3 w-3" /> Cancel
+          <X className="h-3.5 w-3.5" /> Cancel
         </button>
         <button
           onClick={handleSubmit}
           disabled={!prompt.trim()}
           className={cn(
-            'flex items-center gap-1 text-[11px] px-3 py-1.5 rounded-md transition-all',
+            'inline-flex h-8 items-center gap-1.5 rounded-full px-4 type-body-emphasized transition-opacity duration-150',
             prompt.trim()
-              ? 'bg-adam-accent text-white hover:bg-adam-accent/90'
-              : 'bg-adam-neutral-800 text-adam-text-tertiary cursor-not-allowed'
+              ? 'bg-key text-white hover:opacity-90'
+              : 'cursor-not-allowed bg-white/[0.10] text-white/40'
           )}
         >
-          <ArrowUp className="h-3 w-3" /> Update
+          <ArrowUp className="h-3.5 w-3.5" strokeWidth={2.2} /> Update
         </button>
       </div>
     </motion.div>

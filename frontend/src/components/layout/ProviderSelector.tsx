@@ -45,25 +45,25 @@ function ProviderRow({
     <button
       onClick={onSelect}
       className={cn(
-        'relative z-10 flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left transition-colors duration-100 hover:bg-white/[0.04]',
-        selected && 'bg-white/[0.06]',
+        'relative z-10 flex h-9 w-full items-center gap-2 rounded-xl px-2.5 text-left transition-colors duration-100 hover:bg-white/[0.06]',
+        selected && 'bg-white/[0.10]',
       )}
     >
-      <span className={cn('min-w-0 flex-1 truncate text-[13px]', selected ? 'font-medium text-white' : 'text-adam-text-secondary')}>
+      <span className={cn('min-w-0 flex-1 truncate text-[13px]', selected ? 'font-medium text-white' : 'text-white/60')}>
         {name}
       </span>
       {maxContextTokens && (
-        <span className="shrink-0 text-[11px] tabular-nums text-adam-text-secondary">
+        <span className="shrink-0 text-[11px] tabular-nums text-white/40">
           {formatContext(maxContextTokens)}
         </span>
       )}
       {supportsVision && (
-        <span className="shrink-0 text-adam-text-tertiary" title="Supports vision input">
+        <span className="shrink-0 text-white/40" title="Supports vision input">
           <Eye className="h-3.5 w-3.5" />
         </span>
       )}
       {selected && (
-        <span className="shrink-0 text-adam-accent">
+        <span className="shrink-0 text-white">
           <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
         </span>
       )}
@@ -73,8 +73,8 @@ function ProviderRow({
 
 function GroupHeader({ label }: { label: string }) {
   return (
-    <div className="flex items-center gap-1.5 px-2 pb-1 pt-1.5">
-      <span className="text-[10px] font-medium uppercase tracking-[0.12em] text-adam-text-tertiary">
+    <div className="flex items-center gap-1.5 px-2.5 pb-1 pt-2">
+      <span className="heading-section">
         {label}
       </span>
     </div>
@@ -177,7 +177,7 @@ export function ProviderSelector({ selected, onSelect, requireVision = false }: 
 
   if (loading) {
     return (
-      <span className="text-[11px] text-adam-text-tertiary">Loading…</span>
+      <span className="text-[11px] text-white/40">Loading…</span>
     );
   }
 
@@ -185,22 +185,22 @@ export function ProviderSelector({ selected, onSelect, requireVision = false }: 
   const centralProviders = visibleProviders.filter(p => !p.isZeroG);
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="relative min-w-0">
       <button
         ref={buttonRef}
         onClick={() => (open ? close() : setOpen(true))}
         className={cn(
-          'h-7 flex items-center gap-1.5 bg-transparent text-[11.5px] font-medium transition-all shrink-0 outline-none',
+          'flex h-8 min-w-0 max-w-full shrink items-center gap-1 overflow-hidden rounded-full px-2 text-[12px] font-medium outline-none transition-colors duration-150',
           open
-            ? 'text-white'
-            : 'text-adam-text-secondary hover:text-white'
+            ? 'bg-key/[0.12] text-white'
+            : 'text-white/60 hover:bg-white/[0.06] hover:text-white'
         )}
       >
-        <span className="max-w-[150px] truncate whitespace-nowrap">
+        <span className="block min-w-0 max-w-[150px] truncate whitespace-nowrap">
           {selectedProvider?.name?.split(' (')[0] || 'Model'}
         </span>
         <ChevronDown className={cn(
-          "w-3.5 h-3.5 transition-transform duration-200 opacity-70",
+          "selector-chevron h-3.5 w-3.5 shrink-0 transition-transform duration-200 opacity-70",
           open && "rotate-180"
         )} />
       </button>
@@ -217,7 +217,7 @@ export function ProviderSelector({ selected, onSelect, requireVision = false }: 
         >
           <div
             className={cn(
-              'w-[260px] max-h-[320px] overflow-y-auto rounded-xl border border-white/[0.06] bg-[#202020] p-1 shadow-[0_12px_32px_rgba(0,0,0,0.55)] chat-scroll',
+              'surface-menu max-h-[320px] w-[260px] overflow-y-auto rounded-[16px] p-[6px] chat-scroll',
               closing ? 'animate-menu-out' : 'animate-menu-in',
             )}
             style={{ transformOrigin: 'bottom left' }}
@@ -243,7 +243,7 @@ export function ProviderSelector({ selected, onSelect, requireVision = false }: 
           )}
 
           {decentralizedProviders.length > 0 && centralProviders.length > 0 && (
-            <div className="mx-2 my-1 h-px bg-white/[0.05]" />
+            <div className="mx-2.5 my-1 h-px bg-white/[0.08]" />
           )}
 
           {centralProviders.length > 0 && (

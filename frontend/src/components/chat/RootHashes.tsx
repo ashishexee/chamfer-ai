@@ -52,7 +52,7 @@ interface RootHashesProps {
 const EXPLORER_BASE = 'https://storagescan-galileo.0g.ai/submission/';
 
 const FILE_META: {
-  key: ArtifactKind;
+  key: Exclude<ArtifactKind, 'design'>;
   label: string;
   ext: string;
   isBase64: boolean;
@@ -66,12 +66,12 @@ const FILE_META: {
 ];
 
 const ACTION =
-  'group/action flex h-7 items-center rounded-md px-1.5 text-adam-text-tertiary outline-none transition-colors duration-150 hover:bg-white/[0.06] hover:text-white focus-visible:ring-1 focus-visible:ring-adam-accent/60 disabled:cursor-not-allowed disabled:opacity-40';
+  'group/action flex h-7 items-center rounded-full px-1.5 text-white/60 outline-none transition-colors duration-150 hover:bg-white/[0.08] hover:text-white focus-visible:ring-1 focus-visible:ring-white/40 disabled:cursor-not-allowed disabled:opacity-40';
 
 // Per-button reveal. The label sits BEFORE the icon and grows to the left, so
 // the icon under the cursor never moves as the label opens.
 const ACTION_LABEL =
-  'max-w-0 overflow-hidden whitespace-nowrap text-right text-[10px] font-medium opacity-0 transition-[margin,max-width,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover/action:mr-1.5 group-hover/action:max-w-[64px] group-hover/action:opacity-100 group-focus/action:mr-1.5 group-focus/action:max-w-[64px] group-focus/action:opacity-100';
+  'max-w-0 overflow-hidden whitespace-nowrap text-right text-[11px] font-medium opacity-0 transition-[margin,max-width,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover/action:mr-1.5 group-hover/action:max-w-[64px] group-hover/action:opacity-100 group-focus/action:mr-1.5 group-focus/action:max-w-[64px] group-focus/action:opacity-100';
 
 function ActionIcon({
   active,
@@ -206,13 +206,13 @@ function ReceiptRow({
   };
 
   return (
-    <div className="flex h-[38px] items-center justify-between gap-3 px-3.5 transition-colors hover:bg-white/[0.025]">
+    <div className="flex h-10 items-center justify-between gap-3 px-3.5 transition-colors duration-150 hover:bg-key/[0.06]">
       <span className="flex min-w-0 items-center gap-2.5">
-        <Icon className="h-[15px] w-[15px] shrink-0 text-adam-text-tertiary/50" />
-        <span className="truncate text-[11.5px] font-semibold uppercase tracking-[0.06em] text-adam-text-secondary/80">
+        <Icon className="h-[15px] w-[15px] shrink-0 text-key" />
+        <span className="truncate heading-section">
           {label}
         </span>
-        <span className="hidden shrink-0 text-[10.5px] text-adam-text-tertiary/60 sm:block">
+        <span className="hidden shrink-0 text-[11px] tabular-nums text-white/40 sm:block">
           {formatBytes(receipt.size)}
         </span>
       </span>
@@ -225,7 +225,7 @@ function ReceiptRow({
         >
           <ActionIcon active={copied ? 'check' : 'copy'}>
             {copied
-              ? <Check className="h-[15px] w-[15px] text-emerald-400" />
+              ? <Check className="h-[15px] w-[15px] text-white" />
               : <Copy className="h-[15px] w-[15px]" />}
           </ActionIcon>
         </ActionButton>
@@ -302,10 +302,10 @@ function ArtifactRow({
   };
 
   return (
-    <div className="flex h-[38px] items-center justify-between gap-3 px-3.5 transition-colors hover:bg-white/[0.025]">
+    <div className="flex h-10 items-center justify-between gap-3 px-3.5 transition-colors duration-150 hover:bg-key/[0.06]">
       <span className="flex min-w-0 items-center gap-2.5">
-        <Icon className="h-[15px] w-[15px] shrink-0 text-adam-text-tertiary/50" />
-        <span className="truncate text-[11.5px] font-semibold uppercase tracking-[0.06em] text-adam-text-secondary/80">
+        <Icon className="h-[15px] w-[15px] shrink-0 text-key" />
+        <span className="truncate heading-section">
           {label}
         </span>
       </span>
@@ -314,7 +314,7 @@ function ArtifactRow({
         <ActionButton label={copied ? 'Copied' : 'Copy'} onClick={copy}>
           <ActionIcon active={copied ? 'check' : 'copy'}>
             {copied
-              ? <Check className="h-[15px] w-[15px] text-emerald-400" />
+              ? <Check className="h-[15px] w-[15px] text-white" />
               : <Copy className="h-[15px] w-[15px]" />}
           </ActionIcon>
         </ActionButton>
@@ -351,17 +351,17 @@ function StatusRow({
   status: string;
 }) {
   return (
-    <div className="flex h-[38px] items-center justify-between gap-3 px-3.5">
+    <div className="flex h-10 items-center justify-between gap-3 px-3.5">
       <span className="flex min-w-0 items-center gap-2.5">
-        <Icon className="h-[15px] w-[15px] shrink-0 text-adam-text-tertiary/50" />
-        <span className="truncate text-[11.5px] font-semibold uppercase tracking-[0.06em] text-adam-text-secondary/60">
+        <Icon className="h-[15px] w-[15px] shrink-0 text-key" />
+        <span className="truncate heading-section">
           {label}
         </span>
       </span>
       <span
         className={cn(
-          'flex items-center gap-1.5 text-[10.5px]',
-          status === 'uploading' ? 'text-adam-accent' : 'text-adam-text-tertiary/70',
+          'flex items-center gap-1.5 text-[11px]',
+          status === 'uploading' ? 'text-key' : 'text-white/40',
         )}
       >
         {status === 'uploading' && <Loader2 className="h-3 w-3 animate-spin" />}
@@ -404,21 +404,21 @@ export function RootHashes({
     return (
       <div
         className={cn(
-          'relative overflow-hidden divide-y divide-white/[0.045] rounded-2xl bg-[#202020] ring-1 ring-white/[0.05]',
+          'relative divide-y divide-white/10 overflow-hidden rounded-[14px] border border-white/10 bg-white/[0.05]',
           className ?? 'mt-3',
         )}
       >
         {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="flex h-9 items-center justify-between gap-3 px-3">
+          <div key={i} className="flex h-10 items-center justify-between gap-3 px-3.5">
             <div className="h-2.5 w-16 rounded-full bg-white/[0.06]" />
             <div className="flex items-center gap-1.5">
-              <div className="h-5 w-5 rounded-md bg-white/[0.04]" />
-              <div className="h-5 w-5 rounded-md bg-white/[0.04]" />
-              <div className="h-5 w-5 rounded-md bg-white/[0.04]" />
+              <div className="h-5 w-5 rounded-full bg-white/[0.05]" />
+              <div className="h-5 w-5 rounded-full bg-white/[0.05]" />
+              <div className="h-5 w-5 rounded-full bg-white/[0.05]" />
             </div>
           </div>
         ))}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
+        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[14px]">
           <div className="absolute inset-y-0 left-0 w-full animate-shimmer bg-gradient-to-r from-transparent via-white/[0.05] to-transparent" />
         </div>
       </div>
@@ -430,7 +430,7 @@ export function RootHashes({
   return (
     <div
       className={cn(
-        'divide-y divide-white/[0.045] overflow-hidden rounded-2xl bg-[#202020] ring-1 ring-white/[0.05]',
+        'divide-y divide-white/10 overflow-hidden rounded-[14px] border border-white/10 bg-white/[0.05]',
         className ?? 'mt-3',
       )}
     >

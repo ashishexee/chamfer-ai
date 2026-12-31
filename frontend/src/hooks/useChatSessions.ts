@@ -36,7 +36,8 @@ export function useChatSessions(store: AppStore) {
     setStlObjectUrl,
     setStlBase64,
     setStepBase64,
-    setGlbBase64,
+    replaceGlbBase64,
+    applyDesign,
     setRootHashes,
     setTxSeqs,
     setArtifacts,
@@ -55,7 +56,10 @@ export function useChatSessions(store: AppStore) {
     setPreviewLoadingId,
     setRewindTarget,
     setIterationError,
+    sessionLoading,
     setSessionLoading,
+    loadingSessionId,
+    setLoadingSessionId,
     isGenerating,
     stlObjectUrl,
   } = store;
@@ -78,12 +82,13 @@ export function useChatSessions(store: AppStore) {
 
   const handleLoadSession = useCallback(
     async (sessionId: string) => {
-      if (isGenerating) return;
+      if (isGenerating || sessionLoading) return;
       if (chatSessionId === sessionId) return;
       if (messages.length > 0 && chatSessionId && auth.isConnected) {
         saveCurrentSession();
       }
       setSessionLoading(true);
+      setLoadingSessionId(sessionId);
       try {
         const res = await fetch(`${API_URL}${CHAT_ENDPOINTS.HISTORY(sessionId)}`, {
           headers: authHeaders(),
@@ -111,7 +116,8 @@ export function useChatSessions(store: AppStore) {
         setStlObjectUrl(null);
         setStlBase64(undefined);
         setStepBase64(undefined);
-        setGlbBase64(undefined);
+        replaceGlbBase64(undefined);
+        applyDesign(null);
         setRootHashes(null);
         setTxSeqs(null);
         setArtifacts(null);
@@ -172,7 +178,8 @@ export function useChatSessions(store: AppStore) {
             setCurrentCode(model.code || "");
             setStlBase64(model.stlBase64);
             setStepBase64(model.stepBase64);
-            setGlbBase64(model.glbBase64);
+            replaceGlbBase64(model.glbBase64);
+            applyDesign(model.design ?? null);
             if (model.dimViews && Object.keys(model.dimViews).length > 0) {
               setDimViews(model.dimViews);
             }
@@ -235,6 +242,7 @@ export function useChatSessions(store: AppStore) {
         console.error("[LOAD] error:", err);
       } finally {
         setSessionLoading(false);
+        setLoadingSessionId(null);
       }
     },
     [
@@ -246,7 +254,9 @@ export function useChatSessions(store: AppStore) {
       saveCurrentSession,
       setParamValues,
       stlObjectUrl,
+      sessionLoading,
       setSessionLoading,
+      setLoadingSessionId,
     ],
   );
 

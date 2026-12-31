@@ -40,16 +40,16 @@ const DEFAULT_PHASES: ProgressiveFluxPhase[] = [
   { at: 100, label: "all done" },
 ];
 
-const FLUX_FROM = "var(--flux-from, #F9B584)";
-const FLUX_TO = "var(--flux-to, #74e1ff)";
+const FLUX_FROM = "var(--flux-from, #FFFFFF)";
+const FLUX_TO = "var(--flux-to, #98989D)";
 const FLUX_MID = `color-mix(in oklab, ${FLUX_FROM}, ${FLUX_TO})`;
 
 const DEFAULT_GRADIENT = `linear-gradient(90deg, ${FLUX_FROM} 0%, ${FLUX_MID} 35%, ${FLUX_TO} 55%, ${FLUX_MID} 78%, ${FLUX_FROM} 100%)`;
 
-const BAR_SHADOW = `0 0 18px color-mix(in oklab, ${FLUX_FROM} 55%, transparent), 0 0 32px color-mix(in oklab, ${FLUX_TO} 40%, transparent), inset 0 1.5px 0 rgba(255, 255, 255, 0.5), inset 0 -2px 3px rgba(0, 40, 120, 0.35)`;
+const BAR_SHADOW = "inset 0 1px 0 rgba(255, 255, 255, 0.2)";
 
 const SHEEN_GRADIENT =
-  "linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.55) 50%, transparent 100%)";
+  "linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.35) 50%, transparent 100%)";
 
 const Z_TRANSITION: Transition = { duration: 0.9, ease: [0.22, 1, 0.36, 1] };
 const LETTER_TRANSITION: Transition = {
@@ -77,7 +77,7 @@ interface FluxLabelProps {
 
 function FluxLabel({ label, reduced, className }: FluxLabelProps) {
   const base = cn(
-    "absolute inset-0 flex items-center justify-center text-center font-semibold tracking-tight text-adam-text-secondary text-lg",
+    "absolute inset-0 flex items-center justify-center text-center font-semibold tracking-tight text-white/60 text-lg",
     className,
   );
 
@@ -236,7 +236,7 @@ export function ProgressiveFluxLoader({
 
       <div
         className={cn(
-          "relative h-4 w-full overflow-hidden rounded-full bg-adam-neutral-800 shadow-[inset_0_2px_3px_rgba(0,0,0,0.45),inset_0_-1px_2px_rgba(255,255,255,0.05)]",
+          "relative h-4 w-full overflow-hidden rounded-full bg-white/[0.08]",
           barClassName,
         )}
         role="progressbar"

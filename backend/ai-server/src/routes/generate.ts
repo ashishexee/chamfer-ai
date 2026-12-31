@@ -148,6 +148,7 @@ interface CadResult {
   snapshots?: Record<string, string>;
   png_snapshots?: Record<string, string>;
   dim_views?: Record<string, string>;
+  design?: Record<string, any> | null;
 }
 
 interface CandidateSnapshot {
@@ -586,6 +587,12 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
       const validationFeedback = buildValidationRepairFeedback(validation, inspection);
       const hasGeometryFailure = hasValidationFailure(validation, inspection);
       if (!hasGeometryFailure) validationUnresolved = false;
+      const kinWarnings: string[] = Array.isArray(cadResult.design?.kinematics?.warnings)
+        ? cadResult.design!.kinematics!.warnings
+        : [];
+      const designFeedback = kinWarnings.length > 0
+        ? `Kinematics warnings:\n- ${kinWarnings.join('\n- ')}`
+        : '';
 
       currentRank = candidateRank(validation, inspection, inspection?.qa);
       if (currentRank >= 0) {
@@ -630,11 +637,11 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
       currentQa = (inspection?.qa as QaResult | undefined) ?? null;
 
       // Check hard validation failures (warnings/advisories never trigger repair)
-      if (hasGeometryFailure) {
+      if (hasGeometryFailure || designFeedback) {
         if (attempt < MAX_RETRIES - 1) {
           console.log(`[ROUTE] Validation issues — feeding back to LLM`);
           step('repair', 'wrench', 'Repairing model', `Fixing ${inspection?.errors?.length || validation?.errors?.length || 0} geometry issues and retrying`);
-          lastError = validationFeedback;
+          lastError = [validationFeedback, designFeedback].filter(Boolean).join('\n\n');
           lastErrorCategory = 'GEOMETRY_FEEDBACK';
           sendSSE(res, 'validation-warning', {
             warnings: validation?.warnings || [],
@@ -808,6 +815,7 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
         validationContract,
         snapshots: deliveredCad.snapshots || {},
         dimViews: deliveredCad.dim_views || {},
+        design: deliveredCad.design ?? null,
         // True only when the vision reviewer explicitly passed this model —
         // not merely when a vision-capable provider ran the check.
         visionVerified: delivered ? false : visionPassed === true,
@@ -878,6 +886,7 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
       validationContract,
       snapshots: bc.cadResult.snapshots || {},
       dimViews: bc.cadResult.dim_views || {},
+      design: bc.cadResult.design ?? null,
       visionVerified: false,
       ...(bc.reasoningEffort ? { reasoningEffort: bc.reasoningEffort } : {}),
       ...(bc.zeroG ? { zeroG: bc.zeroG } : {}),
@@ -907,6 +916,7 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
           inspection: finalResult.inspection,
           snapshots: finalResult.snapshots || {},
           dimViews: finalResult.dim_views || {},
+          design: finalResult.design ?? null,
         };
         if (finalResult.inspection) sendSSE(res, 'inspection', { inspection: finalResult.inspection });
         if (finalResult.snapshots) sendSSE(res, 'snapshots', { snapshots: finalResult.snapshots });
@@ -958,18 +968,20 @@ export async function handleGenerate(req: Request, res: Response): Promise<void>
 
 export async function handleUpdateParams(req: Request, res: Response): Promise<void> {
   try {
-    const { code, params, qaContract } = req.body as {
+    const { code, params, qaContract, color_overrides } = req.body as {
       code?: string;
       params?: Record<string, number>;
       qaContract?: ValidationContract | null;
+      color_overrides?: Record<string, string>;
     };
     if (!code) { res.status(400).json({ error: 'Code is required' }); return; }
-    if (!params) { res.status(400).json({ error: 'Params are required' }); return; }
+    if (!params && !color_overrides) { res.status(400).json({ error: 'Params are required' }); return; }
 
-    console.log(`[PARAMS] Updating with params: ${JSON.stringify(params)}`);
+    console.log(`[PARAMS] Updating with params: ${JSON.stringify(params ?? {})}${color_overrides ? ' (color overrides)' : ''}`);
     const cadResult = await callCadServer('/update-params', {
       code,
-      params,
+      params: params ?? {},
+      ...(color_overrides ? { color_overrides } : {}),
       render_snapshots: true,
       render_png: false,
       render_dim_views: true,
@@ -994,6 +1006,7 @@ export async function handleUpdateParams(req: Request, res: Response): Promise<v
       inspection: cadResult.inspection,
       snapshots: cadResult.snapshots || {},
       dimViews: cadResult.dim_views || {},
+      design: cadResult.design ?? null,
     });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);

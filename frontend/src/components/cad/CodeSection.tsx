@@ -17,7 +17,7 @@ export function CodeSection({ code }: CodeSectionProps) {
   };
 
   return (
-    <div className="px-4 pb-4">
+    <div className="px-2 pb-1 pt-0.5">
       <CodeBlock
         variant="Code"
         language="python"
@@ -28,7 +28,7 @@ export function CodeSection({ code }: CodeSectionProps) {
             type="button"
             aria-label="Download code"
             onClick={handleDownload}
-            className="flex h-6 items-center gap-1 rounded-md px-1.5 text-[11.5px] font-medium text-adam-text-tertiary transition-colors duration-100 hover:bg-white/[0.05] hover:text-adam-text-secondary"
+            className="flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium text-white/60 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white"
           >
             <Download className="h-3 w-3" />
             Download

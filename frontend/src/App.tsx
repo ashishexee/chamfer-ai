@@ -1,3 +1,4 @@
+import { Download, ShieldCheck, SlidersHorizontal, Sparkles } from "lucide-react";
 import { NutIcon } from "@/components/hardware/NutIcon";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { PreviewPanel } from "@/components/layout/PreviewPanel";
@@ -22,6 +23,8 @@ import { useGeneration } from "@/hooks/useGeneration";
 import { useIterations } from "@/hooks/useIterations";
 import { usePanelLayout } from "@/hooks/usePanelLayout";
 import { RewindConfirmDialog } from "@/components/chat/RewindConfirmDialog";
+import { SettingsDialog } from "@/components/layout/SettingsDialog";
+import { useState } from "react";
 
 // Landing-page example prompts — one click fills the composer
 const SUGGESTIONS = [
@@ -31,9 +34,31 @@ const SUGGESTIONS = [
   "Make an enclosure lid",
 ];
 
+const FEATURES = [
+  {
+    icon: SlidersHorizontal,
+    color: "var(--keyColor)",
+    title: "Parametric by default",
+    detail: "Tune any dimension and the model rebuilds instantly.",
+  },
+  {
+    icon: ShieldCheck,
+    color: "#30D158",
+    title: "Inspected as it builds",
+    detail: "Volume, topology, manifold checks and visual QA.",
+  },
+  {
+    icon: Download,
+    color: "#0A84FF",
+    title: "Exports that ship",
+    detail: "STL, STEP and GLB — ready for print or CAD.",
+  },
+];
+
 export default function App() {
   // ── Central state store ──
   const store = useAppStore();
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   // ── Sub-hooks ──
   // Iterations must exist before model storage so uploads can refresh history.
@@ -102,7 +127,7 @@ export default function App() {
 
   // ── Render ──
   return (
-    <div className="flex h-dvh overflow-hidden">
+    <div className="flex h-dvh overflow-hidden bg-page">
       <Sidebar
         isOpen={store.sidebarOpen}
         onNewTask={handleNewTask}
@@ -118,59 +143,91 @@ export default function App() {
         email={store.auth.email}
         onLinkWallet={() => linkWallet()}
         sessions={store.chatSessions}
-        activeSessionId={store.chatSessionId}
+        activeSessionId={store.loadingSessionId ?? store.chatSessionId}
+        loadingSessionId={store.loadingSessionId}
         onSelectSession={handleLoadSession}
         onRenameSession={renameSession}
         onExportData={handleExportData}
+        onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      <div className="relative flex-1 overflow-auto bg-adam-bg-dark">
-        <div
-          className={`h-full bg-adam-bg-dark transition-all duration-300 ease-in-out ${store.sidebarOpen ? "p-6" : "p-0"}`}
-        >
-          <div
-            className={`h-full bg-adam-bg-secondary-dark transition-all duration-300 ease-in-out overflow-hidden flex relative ${store.sidebarOpen ? "rounded-xl" : "rounded-none"}`}
-          >
+      <div className="relative flex-1 overflow-auto bg-page">
+        <div className="h-full bg-page overflow-hidden flex relative">
             {!hasModel ? (
-              /* ── Landing page ── */
+              /* ── Landing page — BitChord / Apple Music page header + composer ── */
               <LampContainer className="flex-1 min-h-0">
-                <div className="flex flex-col items-center justify-center flex-1 w-full min-h-0 px-4">
-                  <h1 className="mb-6 text-center text-2xl font-semibold text-adam-text-primary md:text-3xl px-4 select-none">
-                    What <span className="text-adam-accent">Chamfer AI</span> can do for you
-                  </h1>
-                  <div className="w-full max-w-3xl">
-                    <ChatInput
-                      hero
-                      prompt={store.prompt}
-                      setPrompt={store.setPrompt}
-                      onSubmit={() => handleGenerate()}
-                      onStop={handleStop}
-                      isGenerating={store.isGenerating}
-                      isFocused={store.isFocused}
-                      setIsFocused={store.setIsFocused}
-                      provider={store.provider}
-                      setProvider={store.setProvider}
-                      placeholder="Start building with Chamfer AI..."
-                      reasoningEffort={store.reasoningEffort}
-                      setReasoningEffort={store.setReasoningEffort}
-                      showAnimatedPlaceholder
-                      images={store.images}
-                      onImagesChange={store.setImages}
-                      providerSupportsVision={store.providerSupportsVision}
-                      isConnected={store.auth.isConnected}
-                    />
-                  </div>
-                  <div className="mt-5 flex flex-wrap items-center justify-center gap-2 px-4">
-                    {SUGGESTIONS.map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() => store.setPrompt(s)}
-                        className="rounded-full border border-white/[0.08] bg-white/[0.03] px-3.5 py-1.5 text-[12px] text-adam-text-secondary transition-colors duration-150 hover:border-adam-accent/30 hover:bg-adam-accent/[0.06] hover:text-white"
-                      >
-                        {s}
-                      </button>
-                    ))}
+                <div className="flex w-full flex-1 flex-col overflow-y-auto px-6 py-10 md:px-10">
+                  {/* One cohesive column: header, composer, chips and cards all share
+                      the same left/right edges and rhythm, centred in the page. */}
+                  <div className="animate-enter m-auto w-full max-w-[840px]">
+                    <header className="w-full">
+                      <h1 className="type-header-emphasized text-[color:var(--systemPrimary)]">
+                        New Design
+                      </h1>
+                      <p className="mt-1.5 max-w-[560px] type-body-reduced text-[color:var(--systemSecondary)]">
+                        Describe a part in plain language. Chamfer turns it into a parametric CAD model you can inspect, tune, and export.
+                      </p>
+                    </header>
+
+                    <div className="mt-7 w-full">
+                      <ChatInput
+                        hero
+                        prompt={store.prompt}
+                        setPrompt={store.setPrompt}
+                        onSubmit={() => handleGenerate()}
+                        onStop={handleStop}
+                        isGenerating={store.isGenerating}
+                        isFocused={store.isFocused}
+                        setIsFocused={store.setIsFocused}
+                        provider={store.provider}
+                        setProvider={store.setProvider}
+                        placeholder="Describe the part you want to build…"
+                        reasoningEffort={store.reasoningEffort}
+                        setReasoningEffort={store.setReasoningEffort}
+                        showAnimatedPlaceholder
+                        images={store.images}
+                        onImagesChange={store.setImages}
+                        providerSupportsVision={store.providerSupportsVision}
+                        isConnected={store.auth.isConnected}
+                      />
+                    </div>
+
+                    <div className="mt-4 flex w-full flex-wrap items-center gap-2">
+                      {SUGGESTIONS.map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => store.setPrompt(s)}
+                          className="inline-flex h-[34px] items-center gap-2 rounded-full bg-white/[0.10] px-3.5 type-body-reduced font-medium text-[color:var(--systemPrimary)] transition-[background-color,transform] duration-200 hover:bg-key/15 active:scale-[0.97]"
+                        >
+                          <Sparkles className="h-3.5 w-3.5 text-key" strokeWidth={2} />
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Three quiet cards, after BitChord's settings groups / shelf lockups */}
+                    <div className="mt-8 grid w-full gap-3 sm:grid-cols-3">
+                      {FEATURES.map(({ icon: Icon, color, title, detail }) => (
+                        <div
+                          key={title}
+                          className="rounded-[14px] bg-white/[0.05] p-4 text-left shadow-card ring-1 ring-white/10 transition-colors duration-200 hover:bg-white/[0.07]"
+                        >
+                          <span
+                            className="grid size-8 place-items-center rounded-[8px] text-white shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.22)]"
+                            style={{ backgroundColor: color }}
+                          >
+                            <Icon size={17} strokeWidth={2.1} />
+                          </span>
+                          <p className="mt-3 text-[15px] font-medium leading-5 text-white">
+                            {title}
+                          </p>
+                          <p className="mt-1 type-callout leading-[17px] text-white/60">
+                            {detail}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </LampContainer>
@@ -179,7 +236,7 @@ export default function App() {
               <ResizablePanelGroup
                 orientation="horizontal"
                 className={cn(
-                  "h-full w-full",
+                  "h-full w-full animate-enter",
                   panelAnimating && "panel-animated",
                 )}
               >
@@ -198,8 +255,7 @@ export default function App() {
                         c.chat ? c : { ...c, chat: true },
                       );
                   }}
-                  className="bg-adam-bg-secondary-dark"
-                >
+                  >
                   <ChatPanel
                     store={store}
                     onGenerate={() => handleGenerate()}
@@ -221,10 +277,10 @@ export default function App() {
                       togglePanel("chat", chatPanelRef);
                     }}
                     title={collapsed.chat ? "Show chat" : "Hide chat"}
-                    className="absolute top-1/2 left-full -translate-y-1/2 h-9 w-9 glass-hud rounded-lg flex items-center justify-center text-adam-text-secondary hover:text-adam-accent hover:bg-adam-accent/15 transition-colors pointer-events-auto cursor-pointer outline-none"
+                    className="glass-pill pointer-events-auto absolute top-1/2 left-full flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-white/60 outline-none transition-[color,transform] duration-150 hover:text-key active:scale-95"
                   >
                     <NutIcon
-                      className="h-5 w-5"
+                      className="h-[18px] w-[18px]"
                       spinning={rotatingKey === "chat"}
                     />
                   </button>
@@ -246,6 +302,7 @@ export default function App() {
                   }}
                 >
                   <PreviewPanel
+                    store={store}
                     stlUrl={store.stlUrl}
                     paramUpdateKey={store.paramUpdateKey}
                     isParamUpdating={store.isParamUpdating}
@@ -262,10 +319,10 @@ export default function App() {
                       togglePanel("right", rightPanelRef);
                     }}
                     title={collapsed.right ? "Show inspect" : "Hide inspect"}
-                    className="absolute top-1/2 left-0 -translate-x-full -translate-y-1/2 h-9 w-9 glass-hud rounded-lg flex items-center justify-center text-adam-text-secondary hover:text-adam-accent hover:bg-adam-accent/15 transition-colors pointer-events-auto cursor-pointer outline-none"
+                    className="glass-pill pointer-events-auto absolute top-1/2 left-0 flex h-8 w-8 -translate-x-full -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-white/60 outline-none transition-[color,transform] duration-150 hover:text-key active:scale-95"
                   >
                     <NutIcon
-                      className="h-5 w-5"
+                      className="h-[18px] w-[18px]"
                       spinning={rotatingKey === "right"}
                     />
                   </button>
@@ -286,7 +343,7 @@ export default function App() {
                         c.right ? c : { ...c, right: true },
                       );
                   }}
-                  className="bg-adam-bg-secondary-dark"
+                  className="glass-material"
                 >
                   <InspectPanel
                     store={store}
@@ -296,7 +353,6 @@ export default function App() {
               </ResizablePanelGroup>
             )}
           </div>
-        </div>
       </div>
 
       <RewindConfirmDialog
@@ -307,6 +363,23 @@ export default function App() {
         error={store.iterationError}
         onCancel={cancelRewind}
         onConfirm={confirmRewind}
+      />
+
+      <SettingsDialog
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        email={store.auth.email}
+        walletAddress={store.auth.address}
+        isConnected={store.auth.isConnected}
+        isAuthLoading={store.auth.isLoading}
+        onConnect={() => store.auth.connect()}
+        onDisconnect={() => store.auth.disconnect()}
+        onLinkWallet={() => linkWallet()}
+        onExportData={handleExportData}
+        provider={store.provider}
+        setProvider={store.setProvider}
+        reasoningEffort={store.reasoningEffort}
+        setReasoningEffort={store.setReasoningEffort}
       />
     </div>
   );

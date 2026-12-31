@@ -61,7 +61,7 @@ const iconVariants: Variants = {
     exit: { scale: 0.5, opacity: 0, rotate: 30, filter: 'blur(4px)' },
 }
 
-// the highlight sits mid gradient and the size leaves room either side, so each sweep starts off screen
+// monochrome shimmer: a white highlight sweeps across secondary-gray ink
 const SHIMMER = 'linear-gradient(90deg, var(--ai-status-ink) 40%, var(--ai-status-shine) 50%, var(--ai-status-ink) 60%)'
 
 const STROKE = {
@@ -73,7 +73,7 @@ const STROKE = {
 
 const LOOP = { repeat: Infinity, ease: 'easeInOut' } as const
 
-const isBuiltIn = (state: string): state is AiStatusState => Object.hasOwn(DEFAULT_STATES, state)
+const isBuiltIn = (state: string): state is AiStatusState => Object.prototype.hasOwnProperty.call(DEFAULT_STATES, state)
 
 const titleCase = (state: string) => state.charAt(0).toUpperCase() + state.slice(1)
 
@@ -144,7 +144,7 @@ function AiStatus({
             data-state={state}
             data-active={active || undefined}
             role="status"
-            className={cn('flex h-8 w-fit items-center gap-2 text-[14px] text-adam-text-primary', className)}
+            className={cn('flex h-8 w-fit items-center gap-2 text-[14px] text-white', className)}
             {...props}
         >
             <span data-slot="ai-status-icon" className="relative flex size-5 shrink-0 items-center justify-center">
@@ -182,7 +182,7 @@ function AiStatus({
                                 exit="exit"
                                 transition={swap}
                                 data-slot="ai-status-label"
-                                className={cn('font-semibold', !shimmering && 'text-adam-text-secondary')}
+                                className={cn('font-medium', !shimmering && 'text-white/60')}
                             >
                                 {shimmering ? <Shimmer reduced={reduced}>{text}</Shimmer> : text}
                             </motion.span>
@@ -198,7 +198,7 @@ function AiStatus({
                                 animate="center"
                                 exit="exit"
                                 transition={swap}
-                                className="flex min-w-0 items-center gap-1.5 font-medium text-adam-text-tertiary/70"
+                                className="flex min-w-0 items-center gap-1.5 font-medium text-white/40"
                             >
                                 {typeof favicon === 'string' ? (
                                     // eslint-disable-next-line @next/next/no-img-element
@@ -219,7 +219,7 @@ function AiStatus({
                         )}
                     </AnimatePresence>
                     {time && active && (
-                        <span data-slot="ai-status-timer" aria-hidden className="font-medium tabular-nums text-adam-text-tertiary/70">
+                        <span data-slot="ai-status-timer" aria-hidden className="font-medium tabular-nums text-white/40">
                             {time}
                         </span>
                     )}
@@ -240,7 +240,7 @@ function AiStatusIcon({ state }: AiStatusIconProps) {
     switch (state) {
         case 'thinking':
             return (
-                <svg viewBox="0 0 24 24" width={18} height={18} className="text-adam-accent">
+                <svg viewBox="0 0 24 24" width={18} height={18} className="text-white">
                     <motion.path
                         d={SPARKLE_PATH}
                         fill="currentColor"
@@ -257,7 +257,7 @@ function AiStatusIcon({ state }: AiStatusIconProps) {
             )
         case 'researching':
             return (
-                <svg viewBox="0 0 24 24" width={18} height={18} className="text-adam-accent">
+                <svg viewBox="0 0 24 24" width={18} height={18} className="text-white">
                     <motion.g
                         animate={reduced ? undefined : { x: [0, 2, 0, -2, 0], y: [-2, 0, 2, 0, -2] }}
                         transition={loop({ duration: 2, repeat: Infinity, ease: 'linear' })}
@@ -269,7 +269,7 @@ function AiStatusIcon({ state }: AiStatusIconProps) {
             )
         case 'analyzing':
             return (
-                <svg viewBox="0 0 24 24" width={18} height={18} className="text-adam-accent">
+                <svg viewBox="0 0 24 24" width={18} height={18} className="text-white">
                     {[6, 12, 18].map((x, i) => (
                         <motion.line
                             key={x}
@@ -287,7 +287,7 @@ function AiStatusIcon({ state }: AiStatusIconProps) {
             )
         case 'writing':
             return (
-                <svg viewBox="0 0 24 24" width={18} height={18} className="text-adam-accent">
+                <svg viewBox="0 0 24 24" width={18} height={18} className="text-white">
                     <g transform="translate(-1.2 -2)">
                         <motion.path
                             {...STROKE}
@@ -303,8 +303,8 @@ function AiStatusIcon({ state }: AiStatusIconProps) {
                             initial={false}
                             animate={
                                 reduced
-                                    ? { x: WAVE_X.at(-1), y: WAVE_Y.at(-1) }
-                                    : { x: [...WAVE_X, WAVE_X.at(-1)!, WAVE_X[0]], y: [...WAVE_Y, WAVE_Y.at(-1)!, WAVE_Y[0]] }
+                                    ? { x: WAVE_X[WAVE_X.length - 1], y: WAVE_Y[WAVE_Y.length - 1] }
+                                    : { x: [...WAVE_X, WAVE_X[WAVE_X.length - 1], WAVE_X[0]], y: [...WAVE_Y, WAVE_Y[WAVE_Y.length - 1], WAVE_Y[0]] }
                             }
                             transition={loop(SCRIBBLE)}
                         >
@@ -316,7 +316,7 @@ function AiStatusIcon({ state }: AiStatusIconProps) {
             )
         case 'done':
             return (
-                <svg viewBox="0 0 24 24" width={18} height={18} className="text-emerald-400/90">
+                <svg viewBox="0 0 24 24" width={18} height={18} className="text-white">
                     <motion.path
                         {...STROKE}
                         d="M5 12.5L10 17.5L19 7"
@@ -329,7 +329,7 @@ function AiStatusIcon({ state }: AiStatusIconProps) {
             )
         case 'error':
             return (
-                <svg viewBox="0 0 24 24" width={18} height={18} className="text-[#FF3B30]">
+                <svg viewBox="0 0 24 24" width={18} height={18} className="text-[#FF453A]">
                     <motion.path
                         {...STROKE}
                         d="M7 7L17 17M17 7L7 17"
@@ -342,7 +342,7 @@ function AiStatusIcon({ state }: AiStatusIconProps) {
         default:
             return (
                 <motion.span
-                    className="size-2.5 rounded-full bg-adam-text-tertiary"
+                    className="size-2.5 rounded-full bg-[#636366]"
                     animate={reduced ? undefined : { scale: [1, 0.7, 1], opacity: [1, 0.5, 1] }}
                     transition={loop({ duration: 1.2, ...LOOP })}
                 />
@@ -352,11 +352,11 @@ function AiStatusIcon({ state }: AiStatusIconProps) {
 
 function Shimmer({ reduced, children }: { reduced: boolean; children: React.ReactNode }) {
     if (reduced) {
-        return <span className="text-adam-accent">{children}</span>
+        return <span className="text-white">{children}</span>
     }
     return (
         <motion.span
-            className="bg-clip-text text-transparent [--ai-status-ink:#F9B584] [--ai-status-shine:#FFF6EE]"
+            className="bg-clip-text text-transparent [--ai-status-ink:#98989D] [--ai-status-shine:#FFFFFF]"
             style={{ backgroundImage: SHIMMER, backgroundSize: '250% 100%' }}
             initial={{ backgroundPosition: '100% 0' }}
             animate={{ backgroundPosition: '0% 0' }}

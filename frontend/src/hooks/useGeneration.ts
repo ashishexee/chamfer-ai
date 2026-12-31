@@ -51,7 +51,8 @@ export function useGeneration(
     setStlObjectUrl,
     setStlBase64,
     setStepBase64,
-    setGlbBase64,
+    replaceGlbBase64,
+    applyDesign,
     setSnapshots,
     setDimViews,
     setInspection,
@@ -597,7 +598,8 @@ export function useGeneration(
           }
           setStlBase64(finalData.stlBase64);
           setStepBase64(finalData.stepBase64);
-          setGlbBase64(finalData.glbBase64);
+          replaceGlbBase64(finalData.glbBase64);
+          applyDesign(finalData.design ?? null);
           setHasUnsavedParamIteration(false);
           if (finalData.stlBase64 && finalData.hasStl) {
             const bytes = Uint8Array.from(atob(finalData.stlBase64), (c) =>
@@ -695,6 +697,7 @@ export function useGeneration(
                     stlBase64: finalData.stlBase64,
                     stepBase64: finalData.stepBase64,
                     glbBase64: finalData.glbBase64,
+                    design: finalData.design ?? null,
                     dimViews:
                       Object.keys(liveDimViews).length > 0
                         ? liveDimViews
@@ -930,7 +933,8 @@ export function useGeneration(
     setStlUrl(null);
     setStlBase64(undefined);
     setStepBase64(undefined);
-    setGlbBase64(undefined);
+    replaceGlbBase64(undefined);
+    applyDesign(null);
     if (stlObjectUrl) URL.revokeObjectURL(stlObjectUrl);
     setStlObjectUrl(null);
     store.setIterations([]);

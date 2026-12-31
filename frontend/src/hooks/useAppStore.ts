@@ -20,7 +20,10 @@ import type {
   StorageBackend,
   TxSeqData,
 } from "@/types";
+import type { Design } from "@/types";
 import { API_URL, CHAT_ENDPOINTS, MODEL_ENDPOINTS } from "@/lib/constants";
+import { base64ToObjectUrl } from "@/lib/objectUrl";
+import { initialValues } from "@/lib/kinematics";
 import { useAuth } from "@/hooks/useAuth";
 import { useAutoScroll } from "@/hooks/useAutoScroll";
 import { useParamUpdate } from "@/hooks/useParamUpdate";
@@ -92,11 +95,31 @@ export function useAppStore() {
   const [stepBase64, setStepBase64] = useState<string | undefined>(undefined);
   const [stlBase64, setStlBase64] = useState<string | undefined>(undefined);
   const [glbBase64, setGlbBase64] = useState<string | undefined>(undefined);
+  const [glbObjectUrl, setGlbObjectUrl] = useState<string | null>(null);
+  const [design, setDesign] = useState<Design | null>(null);
+  const [appearanceOverrides, setAppearanceOverrides] = useState<Record<string, string>>({});
+  const [poseValues, setPoseValues] = useState<Record<string, number[]>>({});
+  const [selectedPart, setSelectedPart] = useState<string | null>(null);
   const [snapshots, setSnapshots] = useState<Record<string, string>>({});
   const [dimViews, setDimViews] = useState<Record<string, string>>({});
   const [inspection, setInspection] = useState<InspectionData | null>(null);
   const [validationContract, setValidationContract] = useState<ValidationContract | null>(null);
   const [exportFilename, setExportFilename] = useState("model");
+
+  const replaceGlbBase64 = useCallback((base64?: string) => {
+    setGlbBase64(base64);
+    setGlbObjectUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return base64 ? base64ToObjectUrl(base64, "model/gltf-binary") : null;
+    });
+  }, []);
+
+  const applyDesign = useCallback((next: Design | null | undefined) => {
+    setDesign(next ?? null);
+    setAppearanceOverrides(next?.appearance ? { ...next.appearance } : {});
+    setPoseValues(initialValues(next?.kinematics ?? null));
+    setSelectedPart(null);
+  }, []);
 
   // ── Artifact storage state ──
   const [hasUnsavedParamIteration, setHasUnsavedParamIteration] =
@@ -142,6 +165,7 @@ export function useAppStore() {
   /** Non-destructive preview loaded into the main viewport. */
   const [previewIteration, setPreviewIteration] = useState<IterationContents | null>(null);
   const [previewStlUrl, setPreviewStlUrl] = useState<string | null>(null);
+  const [previewGlbUrl, setPreviewGlbUrl] = useState<string | null>(null);
   const [previewLoadingId, setPreviewLoadingId] = useState<string | null>(null);
   /** Set when the user asks to go back; the confirm dialog reads it. */
   const [rewindTarget, setRewindTarget] = useState<ModelIteration | null>(null);
@@ -149,13 +173,18 @@ export function useAppStore() {
   const [iterationError, setIterationError] = useState<string | null>(null);
   /** True while a stored chat is being hydrated (history + artifacts). */
   const [sessionLoading, setSessionLoading] = useState(false);
+  /** The session currently being hydrated, so the sidebar can mark it. */
+  const [loadingSessionId, setLoadingSessionId] = useState<string | null>(null);
 
   // ── Panel UI state ──
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
+    typeof window === 'undefined' ? true : window.innerWidth >= 900,
+  );
   const sidebarManuallyToggled = useRef(false);
   const [inspectExpanded, setInspectExpanded] = useState(false);
   const [snapshotsExpanded, setSnapshotsExpanded] = useState(true);
   const [parametersExpanded, setParametersExpanded] = useState(true);
+  const [partsExpanded, setPartsExpanded] = useState(true);
   const [exportExpanded, setExportExpanded] = useState(true);
   const [codeExpanded, setCodeExpanded] = useState(true);
 
@@ -185,7 +214,7 @@ export function useAppStore() {
     onStlUpdate: setStlUrl,
     onStlObjectUrlUpdate: setStlObjectUrl,
     onStepUpdate: setStepBase64,
-    onGlbBase64Update: setGlbBase64,
+    onGlbBase64Update: replaceGlbBase64,
     onStlBase64Update: setStlBase64,
     onRevokeUrl: URL.revokeObjectURL,
     onCodeUpdate: setCurrentCode,
@@ -193,10 +222,12 @@ export function useAppStore() {
     onSnapshotsUpdate: setSnapshots,
     onDimViewsUpdate: setDimViews,
     onInspectionUpdate: setInspection,
+    onDesignUpdate: applyDesign,
     onUpdateComplete: (data) => {
       if (data.stlBase64) setStlBase64(data.stlBase64);
       if (data.stepBase64) setStepBase64(data.stepBase64);
-      if (data.glbBase64) setGlbBase64(data.glbBase64);
+      if (data.glbBase64) replaceGlbBase64(data.glbBase64);
+      if (data.design) applyDesign(data.design);
       setHasUnsavedParamIteration(true);
       setModelStorageStatus(null);
     },
@@ -262,6 +293,19 @@ export function useAppStore() {
     setStlBase64,
     glbBase64,
     setGlbBase64,
+    glbUrl: glbObjectUrl,
+    glbObjectUrl,
+    setGlbObjectUrl,
+    replaceGlbBase64,
+    design,
+    setDesign,
+    applyDesign,
+    appearanceOverrides,
+    setAppearanceOverrides,
+    poseValues,
+    setPoseValues,
+    selectedPart,
+    setSelectedPart,
     snapshots,
     setSnapshots,
     dimViews,
@@ -308,6 +352,8 @@ export function useAppStore() {
     setPreviewIteration,
     previewStlUrl,
     setPreviewStlUrl,
+    previewGlbUrl,
+    setPreviewGlbUrl,
     previewLoadingId,
     setPreviewLoadingId,
     rewindTarget,
@@ -318,6 +364,8 @@ export function useAppStore() {
     setIterationError,
     sessionLoading,
     setSessionLoading,
+    loadingSessionId,
+    setLoadingSessionId,
 
     // Panel UI
     sidebarOpen,
@@ -329,6 +377,8 @@ export function useAppStore() {
     setSnapshotsExpanded,
     parametersExpanded,
     setParametersExpanded,
+    partsExpanded,
+    setPartsExpanded,
     exportExpanded,
     setExportExpanded,
     codeExpanded,

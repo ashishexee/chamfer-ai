@@ -13,6 +13,8 @@ import {
   getLatestModelForSession,
   getChatSession,
   rewindToVersion,
+  ownerEq,
+  supabase,
   type ModelSource,
   type Owner,
 } from '../services/db';
@@ -38,6 +40,7 @@ const ARTIFACT_LABELS: Record<ArtifactKind, string> = {
   step: 'STEP',
   glb: 'GLB',
   dimViews: 'Dim Views',
+  design: 'Design',
 };
 
 /**
@@ -56,6 +59,7 @@ router.post('/upload-to-0g', authMiddleware, async (req, res) => {
       stepBase64,
       glbBase64,
       dimViews,
+      design,
       snapshots,
       parameters,
       inspection,
@@ -149,6 +153,7 @@ router.post('/upload-to-0g', authMiddleware, async (req, res) => {
         stepBase64,
         glbBase64,
         dimViews,
+        design,
       });
       const byKind = new Map(inputs.map((input) => [input.kind, input]));
 
@@ -386,6 +391,77 @@ router.get('/:id/contents', authMiddleware, async (req, res) => {
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
     res.status(502).json({ error: 'Could not load artifacts from storage', detail: msg });
+  }
+});
+
+/** Persist user part-colour overrides on a stored version's design artifact. */
+router.patch('/:id/appearance', authMiddleware, async (req, res) => {
+  try {
+    const owner = (req as any).identity as Owner;
+    const appearance = req.body?.appearance as unknown;
+    if (!appearance || typeof appearance !== 'object' || Array.isArray(appearance)) {
+      res.status(400).json({ error: 'appearance must be an object mapping part names to #rrggbb colours' });
+      return;
+    }
+    const clean: Record<string, string> = {};
+    for (const [part, color] of Object.entries(appearance as Record<string, unknown>)) {
+      if (typeof color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(color)) {
+        res.status(400).json({ error: `invalid colour for part ${part}` });
+        return;
+      }
+      clean[part] = color.toLowerCase();
+    }
+
+    const model = await getModelVersion(req.params.id, owner);
+    if (!model) {
+      res.status(404).json({ error: 'Model version not found' });
+      return;
+    }
+    const receipt = (model.artifacts ?? {}).design;
+    if (model.storage_backend !== 'b2' || !receipt) {
+      res.status(409).json({ error: 'This version has no stored design artifact' });
+      return;
+    }
+
+    const store = getArtifactStore();
+    let design: Record<string, any> = {};
+    try {
+      design = JSON.parse((await store.get(receipt.key)).toString('utf-8'));
+    } catch {
+      res.status(502).json({ error: 'Could not read stored design artifact' });
+      return;
+    }
+    design.appearance = clean;
+    if (Array.isArray(design.parts)) {
+      design.parts = design.parts.map((p: any) =>
+        p && typeof p.name === 'string' && clean[p.name] ? { ...p, color: clean[p.name] } : p,
+      );
+    }
+    const newReceipt = await store.put({
+      key: receipt.key,
+      body: Buffer.from(JSON.stringify(design), 'utf-8'),
+      contentType: ARTIFACT_FILES.design.contentType,
+      metadata: {
+        modelId: model.id,
+        sessionId: model.chat_session_id
+          ? String(model.chat_session_id)
+          : '',
+        version: String(model.version),
+      },
+    });
+    const artifacts = { ...(model.artifacts ?? {}), design: newReceipt };
+    const { error } = await ownerEq(
+      supabase.from('saved_models').update({ artifacts }).eq('id', model.id),
+      owner,
+    );
+    if (error) {
+      res.status(500).json({ error: `Failed to save appearance: ${error.message}` });
+      return;
+    }
+    res.json({ success: true, design, artifacts });
+  } catch (e: unknown) {
+    const msg = e instanceof Error ? e.message : String(e);
+    res.status(500).json({ error: msg });
   }
 });
 

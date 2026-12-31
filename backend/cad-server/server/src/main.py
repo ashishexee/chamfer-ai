@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from executor import execute_cadquery
 from params import extract_parameters
 
-app = FastAPI(title="Chamfer AI CAD Server", version="0.3.0")
+app = FastAPI(title="Chamfer AI CAD Server", version="0.4.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -23,6 +23,7 @@ class ExecuteRequest(BaseModel):
     render_png: bool = False
     render_dim_views: bool = False
     qa_contract: dict | None = None
+    color_overrides: dict[str, str] | None = None
 
 
 class UpdateRequest(BaseModel):
@@ -32,11 +33,12 @@ class UpdateRequest(BaseModel):
     render_png: bool = False
     render_dim_views: bool = False
     qa_contract: dict | None = None
+    color_overrides: dict[str, str] | None = None
 
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": "cad-server", "version": "0.3.0"}
+    return {"status": "ok", "service": "cad-server", "version": "0.4.0"}
 
 
 @app.post("/execute")
@@ -48,6 +50,7 @@ def execute(req: ExecuteRequest):
         render_png=req.render_png,
         render_dim_views=req.render_dim_views,
         qa_contract=req.qa_contract,
+        color_overrides=req.color_overrides,
     )
 
     if not result["success"]:
@@ -74,6 +77,7 @@ def execute(req: ExecuteRequest):
         "snapshots": snapshots,
         "png_snapshots": png_snapshots,
         "dim_views": dim_views,
+        "design": result.get("design"),
     }
 
 
@@ -86,6 +90,7 @@ def update_params(req: UpdateRequest):
         render_png=req.render_png,
         render_dim_views=req.render_dim_views,
         qa_contract=req.qa_contract,
+        color_overrides=req.color_overrides,
     )
 
     if not result["success"]:
@@ -114,6 +119,7 @@ def update_params(req: UpdateRequest):
         "snapshots": snapshots,
         "png_snapshots": png_snapshots,
         "dim_views": dim_views,
+        "design": result.get("design"),
     }
 
 
@@ -139,6 +145,7 @@ def inspect_code(req: ExecuteRequest):
         "snapshots": result.get("snapshots", {}),
         "png_snapshots": result.get("png_snapshots", {}),
         "dim_views": result.get("dim_views", {}),
+        "design": result.get("design"),
     }
 
 

@@ -42,68 +42,70 @@ export function RewindConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+      className="animate-modal-fade fixed inset-0 z-50 flex items-center justify-center bg-[#00000073] p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="rewind-title"
     >
-      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-white/[0.08] bg-adam-bg-secondary-dark shadow-2xl">
-        <div className="flex items-center gap-2.5 border-b border-white/[0.06] px-4 py-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-400/10 text-amber-300 ring-1 ring-amber-400/15">
-            <History className="h-4 w-4" />
+      <div className="animate-modal-zoom relative w-[min(420px,calc(100vw-32px))] overflow-hidden rounded-[14px] bg-page p-5 shadow-[0_12px_40px_var(--dialogShadowColor)]">
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={busy}
+          className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full text-white/60 transition-colors duration-150 hover:bg-white/[0.08] hover:text-white disabled:opacity-40"
+          aria-label="Cancel"
+        >
+          <X className="h-4 w-4" />
+        </button>
+
+        <div className="flex flex-col items-center px-6 pb-4 pt-6 text-center">
+          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[#FF453A]/[0.12] text-[#FF453A]">
+            <History className="h-5 w-5" />
           </div>
-          <div className="min-w-0 flex-1">
-            <h2 id="rewind-title" className="text-sm font-semibold text-adam-text-primary">
-              Go back to version {target.version}?
-            </h2>
-            <p className="text-[11px] text-adam-text-tertiary">
-              This rewrites the chat history and cannot be undone.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={busy}
-            className="rounded-md p-1 text-adam-text-tertiary transition-colors hover:bg-white/[0.05] hover:text-white disabled:opacity-40"
-            aria-label="Cancel"
+          <h2
+            id="rewind-title"
+            className="type-title-2-emphasized text-white"
           >
-            <X className="h-4 w-4" />
-          </button>
+            Go back to version {target.version}?
+          </h2>
+          <p className="mt-1 type-body text-white/60">
+            This rewrites the chat history and cannot be undone.
+          </p>
         </div>
 
-        <div className="space-y-2 px-4 py-3 text-[12px] text-adam-text-secondary">
-          <p>
+        <div className="space-y-3 px-5 pb-5 text-[13px] leading-[19px] text-white/60">
+          <p className="text-center">
             The model, code, parameters and files from{" "}
-            <span className="font-mono text-adam-text-primary">v{target.version}</span> will be
+            <span className="font-mono text-[12px] text-white">v{target.version}</span> will be
             restored as the working state.
           </p>
-          <ul className="space-y-1 rounded-lg bg-white/[0.025] px-3 py-2 text-[11.5px] ring-1 ring-white/[0.05]">
-            <li className="flex items-center justify-between gap-2">
-              <span>Newer versions deleted</span>
-              <span className="font-mono tabular-nums text-amber-300">{newerVersions}</span>
+          <ul className="divide-y divide-white/10 overflow-hidden rounded-[12px] bg-white/[0.05] px-3.5 type-body">
+            <li className="flex items-center justify-between gap-2 py-2.5">
+              <span className="text-white/60">Newer versions deleted</span>
+              <span className="font-mono tabular-nums text-[#FF453A]">{newerVersions}</span>
             </li>
-            <li className="flex items-center justify-between gap-2">
-              <span>Later messages removed</span>
-              <span className="font-mono tabular-nums text-amber-300">{laterMessages}</span>
+            <li className="flex items-center justify-between gap-2 py-2.5">
+              <span className="text-white/60">Later messages removed</span>
+              <span className="font-mono tabular-nums text-[#FF453A]">{laterMessages}</span>
             </li>
           </ul>
-          <p className="text-[11px] leading-relaxed text-adam-text-tertiary">
+          <p className="text-center text-[12px] leading-[17px] text-white/40">
             Stored artifacts stay in their bucket, but their pointers are removed from this chat.
           </p>
           {error && (
-            <div className="flex items-start gap-2 rounded-lg bg-red-500/[0.07] px-3 py-2 text-[11px] text-red-300 ring-1 ring-red-500/15">
+            <div className="flex items-start gap-2 rounded-xl bg-[#FF453A]/10 px-3 py-2.5 text-[12px] leading-[17px] text-[#FF453A] ring-1 ring-[#FF453A]/20">
               <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" />
               <span>{error}</span>
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-white/[0.06] px-4 py-3">
+        <div className="mt-1 flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="rounded-lg px-3 py-1.5 text-[12px] font-medium text-adam-text-secondary transition-colors hover:bg-white/[0.05] hover:text-white disabled:opacity-40"
+            className="rounded-[14px] bg-white/[0.05] px-3.5 py-1.5 type-callout-emphasized text-white transition-colors duration-150 hover:bg-white/[0.10] disabled:cursor-not-allowed disabled:opacity-45"
           >
             Cancel
           </button>
@@ -111,7 +113,7 @@ export function RewindConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400/15 px-3 py-1.5 text-[12px] font-semibold text-amber-300 ring-1 ring-amber-400/20 transition-colors hover:bg-amber-400/20 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1.5 rounded-[14px] bg-key px-3.5 py-1.5 type-callout-emphasized text-white transition-opacity duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
           >
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <History className="h-3.5 w-3.5" />}
             {busy ? "Rewinding…" : `Go back to v${target.version}`}

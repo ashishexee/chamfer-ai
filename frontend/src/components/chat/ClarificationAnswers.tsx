@@ -16,10 +16,10 @@ export function ClarificationAnswers({ specifications }: ClarificationAnswersPro
     <div className="space-y-3.5">
       {specifications.map((item, i) => (
         <div key={i} className="space-y-1">
-          <p className="text-[11.5px] leading-relaxed text-adam-text-tertiary/80">
+          <p className="type-callout text-white/60">
             {item.question}
           </p>
-          <p className="text-[12.5px] leading-relaxed text-adam-text-primary/95">
+          <p className="type-body-tall text-white/90">
             {item.answer}
           </p>
         </div>

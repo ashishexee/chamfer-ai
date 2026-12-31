@@ -112,7 +112,7 @@ export function ReasoningSelector({ provider, value, onChange }: ReasoningSelect
   const current = value && levels.includes(value) ? value : levels[levels.length - 1];
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="relative min-w-0">
       <button
         ref={buttonRef}
         onClick={() => (open ? close() : setOpen(true))}
@@ -120,13 +120,13 @@ export function ReasoningSelector({ provider, value, onChange }: ReasoningSelect
         aria-expanded={open}
         title={`Reasoning depth: ${LABELS[current]}`}
         className={cn(
-          'flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[11.5px] font-medium transition-colors duration-150',
-          open ? 'bg-white/[0.06] text-white' : 'text-adam-text-secondary hover:bg-white/[0.05] hover:text-white',
+          'flex h-8 min-w-0 shrink items-center gap-1 overflow-hidden rounded-full px-2 text-[12px] font-medium transition-colors duration-150',
+          open ? 'bg-key/[0.12] text-white' : 'text-white/60 hover:bg-white/[0.06] hover:text-white',
         )}
       >
-        <Brain className="h-3.5 w-3.5" />
-        {LABELS[current]}
-        <ChevronDown className={cn('h-3 w-3 opacity-70 transition-transform duration-200', open && 'rotate-180')} />
+        <Brain className={cn('h-3.5 w-3.5 shrink-0', open ? 'text-key' : '')} />
+        <span className="block min-w-0 truncate">{LABELS[current]}</span>
+        <ChevronDown className={cn('selector-chevron h-3 w-3 shrink-0 opacity-70 transition-transform duration-200', open && 'rotate-180')} />
       </button>
 
       {(open || closing) && createPortal(
@@ -142,7 +142,7 @@ export function ReasoningSelector({ provider, value, onChange }: ReasoningSelect
           <div
             role="listbox"
             className={cn(
-              'w-[220px] overflow-y-auto rounded-xl border border-white/[0.06] bg-[#202020] p-1 shadow-[0_12px_32px_rgba(0,0,0,0.55)]',
+              'surface-menu w-[220px] overflow-y-auto rounded-[16px] p-[6px]',
               closing ? 'animate-menu-out' : 'animate-menu-in',
             )}
             style={{ transformOrigin: 'bottom left' }}
@@ -160,20 +160,20 @@ export function ReasoningSelector({ provider, value, onChange }: ReasoningSelect
                     close();
                   }}
                   className={cn(
-                    'relative z-10 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors duration-100 hover:bg-white/[0.04]',
-                    selected && 'bg-white/[0.06]',
+                    'relative z-10 flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left transition-colors duration-100 hover:bg-white/[0.06]',
+                    selected && 'bg-white/[0.10]',
                   )}
                 >
                   <span className="min-w-0 flex-1">
-                    <span className={cn('block truncate text-[13px]', selected ? 'font-medium text-white' : 'text-adam-text-secondary')}>
+                    <span className={cn('block truncate text-[13px]', selected ? 'font-medium text-white' : 'text-white/60')}>
                       {LABELS[level]}
                     </span>
                     {BLURBS[level] && (
-                      <span className="block truncate text-[10.5px] text-adam-text-tertiary">{BLURBS[level]}</span>
+                      <span className="block truncate text-[11px] text-white/40">{BLURBS[level]}</span>
                     )}
                   </span>
                   {selected && (
-                    <span className="shrink-0 text-adam-accent">
+                    <span className="shrink-0 text-white">
                       <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
                     </span>
                   )}

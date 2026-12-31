@@ -34,6 +34,30 @@ describe('fetchModelContents', () => {
     expect(out.dimViews).toEqual({ front: '<svg/>' });
   });
 
+  it('reads and parses the design artifact when present', async () => {
+    const design = {
+      schema: 1,
+      parts: [{ name: 'base', color: '#3366cc', volume: 10 }],
+      kinematics: { schema: 1, pairs: [] },
+      appearance: { base: '#00ff00' },
+    };
+    const store = {
+      get: vi.fn(async (key: string) =>
+        key === 'k-design' ? Buffer.from(JSON.stringify(design)) : Buffer.from('print(1)'),
+      ),
+    } as any;
+    const row = {
+      ...base,
+      storage_backend: 'b2',
+      artifacts: {
+        code: { key: 'k-code', sha256: 's', size: 8, contentType: 'text/x-python' },
+        design: { key: 'k-design', sha256: 's2', size: 20, contentType: 'application/json' },
+      },
+    };
+    const out = await fetchModelContents(row, { store, fetch0G });
+    expect(out.design).toEqual(design);
+  });
+
   it('keeps the 0G path for legacy rows', async () => {
     fetch0G.mockResolvedValue('print(2)');
     const store = { get: vi.fn() } as any;

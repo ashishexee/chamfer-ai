@@ -27,8 +27,8 @@ interface PixelLoaderProps {
 }
 
 /**
- * Pixel-grid loader restyled to the adam palette (orange cells). With a
- * label it also shows the shimmering text and live elapsed timer.
+ * Pixel-grid loader in monochrome white cells. With a label it also shows
+ * the shimmering text and live elapsed timer.
  */
 export function PixelLoader({ label }: PixelLoaderProps) {
   const elapsed = useElapsed();
@@ -39,7 +39,7 @@ export function PixelLoader({ label }: PixelLoaderProps) {
         {DELAYS.map((d, i) => (
           <span
             key={i}
-            className="h-[4px] w-[4px] rounded-[1px] bg-adam-accent"
+            className="h-[4px] w-[4px] rounded-[1px] bg-white"
             style={{
               opacity: 0.15,
               animation: `pixel-on 1400ms ease-in-out ${d}ms infinite`,
@@ -53,14 +53,14 @@ export function PixelLoader({ label }: PixelLoaderProps) {
             className="bg-clip-text text-[13px] font-medium text-transparent"
             style={{
               backgroundImage:
-                'linear-gradient(90deg, #676767 35%, #E5E5E5 50%, #676767 65%)',
+                'linear-gradient(90deg, #636366 35%, #FFFFFF 50%, #636366 65%)',
               backgroundSize: '200% 100%',
               animation: 'shimmer-text 1.4s linear infinite',
             }}
           >
             {label}
           </span>
-          <span className="shrink-0 font-mono text-[11px] text-adam-text-tertiary tabular-nums">
+          <span className="shrink-0 font-mono text-[11px] text-white/40 tabular-nums">
             {elapsed}
           </span>
         </>
