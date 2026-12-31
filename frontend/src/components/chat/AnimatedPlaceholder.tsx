@@ -20,7 +20,7 @@ export function AnimatedPlaceholder({ visible, className }: { visible: boolean; 
       <AnimatePresence mode="wait">
         <motion.span
           key={index}
-          className="text-[13px] leading-[20px] tracking-[0.005em] text-white/40"
+          className="block text-white/40"
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -8 }}

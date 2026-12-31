@@ -177,10 +177,6 @@ export function ChatInput({
         <span className="h-1 w-8 rounded-full bg-white/15 transition-colors group-hover/handle:bg-white/40" />
       </div>
 
-      {showAnimatedPlaceholder && !prompt && !isFocused && (
-        <AnimatedPlaceholder visible />
-      )}
-
       {/* Reference image chips */}
       {images.length > 0 && (
         <div className={cn('flex flex-wrap gap-2', hero ? 'px-1 pt-1' : 'px-0.5 pt-0.5')}>
@@ -207,23 +203,36 @@ export function ChatInput({
         </div>
       )}
 
-      <textarea
-        ref={textareaRef}
-        rows={1}
-        className={cn(
-          'w-full resize-none bg-transparent outline-none placeholder:text-white/40 [overflow-wrap:anywhere]',
-          hero
-            ? 'px-2 py-2 text-[15px] leading-[20px] font-normal'
-            : 'px-1.5 py-1 text-[13px] leading-[18px] font-normal',
-          'text-[color:var(--systemPrimary)] caret-key',
+      <div className="relative w-full">
+        {showAnimatedPlaceholder && !prompt && !isFocused && (
+          <AnimatedPlaceholder
+            visible
+            className={cn(
+              'pointer-events-none absolute inset-x-0 top-0 select-none',
+              hero
+                ? 'px-2 py-2 text-[15px] leading-[20px] font-normal'
+                : 'px-1.5 py-1 text-[13px] leading-[18px] font-normal',
+            )}
+          />
         )}
-        placeholder={showAnimatedPlaceholder ? '' : placeholder}
-        value={prompt}
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
-        onChange={e => setPrompt(e.target.value)}
-        onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); onSubmit(); } }}
-      />
+        <textarea
+          ref={textareaRef}
+          rows={1}
+          className={cn(
+            'w-full resize-none bg-transparent outline-none placeholder:text-white/40 [overflow-wrap:anywhere]',
+            hero
+              ? 'px-2 py-2 text-[15px] leading-[20px] font-normal'
+              : 'px-1.5 py-1 text-[13px] leading-[18px] font-normal',
+            'text-[color:var(--systemPrimary)] caret-key',
+          )}
+          placeholder={showAnimatedPlaceholder ? '' : placeholder}
+          value={prompt}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
+          onChange={e => setPrompt(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); onSubmit(); } }}
+        />
+      </div>
 
       {imageError && (
         <div className="px-2 pb-0.5 text-[11px] leading-[14px] text-[#FF453A]">{imageError}</div>
