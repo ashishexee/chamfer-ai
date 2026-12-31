@@ -392,18 +392,20 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
         )}
 
         {/* Badges */}
-        <div className="flex flex-wrap gap-2 mt-2.5">
-          {message.visionVerified && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-key/15 px-2.5 py-1 type-callout-emphasized text-key ring-1 ring-key/25">
-              <Eye className="h-3 w-3" /> Vision-verified
-            </span>
-          )}
-          {message.bestEffort && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFD60A]/10 px-2.5 py-1 type-callout-emphasized text-[#FFD60A]">
-              Best effort
-            </span>
-          )}
-        </div>
+        {(message.visionVerified || message.bestEffort) && (
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            {message.visionVerified && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-key/15 px-2.5 py-1 type-callout-emphasized text-key ring-1 ring-key/25">
+                <Eye className="h-3 w-3" /> Vision-verified
+              </span>
+            )}
+            {message.bestEffort && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFD60A]/10 px-2.5 py-1 type-callout-emphasized text-[#FFD60A]">
+                Best effort
+              </span>
+            )}
+          </div>
+        )}
 
         {/* Provider-neutral generation usage */}
         {stats && <GenerationStatsPanel stats={stats} />}
