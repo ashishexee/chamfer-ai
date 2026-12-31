@@ -196,7 +196,7 @@ export function PreviewPanel({
   const hasKinematics = !!effDesign?.kinematics?.pairs?.length;
 
   return (
-    <div className="flex-1 flex h-full w-full items-center justify-center bg-[#171717] relative overflow-hidden">
+    <div className="relative flex h-full w-full flex-1 items-center justify-center overflow-hidden bg-page">
       {/* Content layer — hidden when collapsed */}
       <div className={cn("absolute inset-0", isCollapsed && "invisible")}>
         <Canvas
@@ -210,7 +210,7 @@ export function PreviewPanel({
           <CanvasSetup onReady={handleReady} />
           <ViewTracker onChange={setActiveView} />
 
-          <color attach="background" args={["#171717"]} />
+          <color attach="background" args={["#1F1F1F"]} />
 
           <ambientLight intensity={0.45} />
           <directionalLight
@@ -220,7 +220,7 @@ export function PreviewPanel({
           <directionalLight position={[-50, 30, -40]} intensity={0.5} />
           <directionalLight position={[0, -20, -30]} intensity={0.15} />
 
-          {axesVisible && (
+          {axesVisible && !isModelLoading && (
             <AxisLines
               extents={
                 boxSize ? [boxSize.x / 2, boxSize.y / 2, boxSize.z / 2] : undefined
@@ -275,13 +275,13 @@ export function PreviewPanel({
         {isModelLoading && (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
             <div className="relative h-48 w-48">
-              <div className="absolute inset-0 rounded-[32px] border border-white/[0.05] bg-white/[0.015]" />
-              <div className="absolute inset-8 rounded-[24px] border border-white/[0.04] bg-white/[0.01]" />
-              <div className="absolute inset-0 overflow-hidden rounded-[32px]">
-                <div className="absolute inset-y-0 left-0 w-full animate-shimmer bg-gradient-to-r from-transparent via-adam-accent/[0.12] to-transparent" />
+              <div className="absolute inset-0 rounded-[20px] bg-white/[0.06] ring-1 ring-white/10" />
+              <div className="absolute inset-7 rounded-[14px] bg-white/[0.05] ring-1 ring-white/[0.07]" />
+              <div className="absolute inset-0 overflow-hidden rounded-[20px]">
+                <div className="absolute inset-y-0 left-0 w-full animate-shimmer bg-gradient-to-r from-transparent via-key/25 to-transparent" />
               </div>
             </div>
-            <span className="mt-5 text-[11px] font-medium tracking-wide text-adam-text-tertiary">
+            <span className="mt-5 type-callout-medium text-white/60">
               Loading model…
             </span>
           </div>
@@ -289,9 +289,9 @@ export function PreviewPanel({
 
         {!effectiveModelUrl && !isModelLoading && (
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-            <div className="w-16 h-16 rounded-2xl glass-hud flex items-center justify-center mb-4">
+            <div className="glass-hud mb-4 flex h-16 w-16 items-center justify-center rounded-[16px]">
               <svg
-                className="w-8 h-8 text-adam-text-tertiary"
+                className="h-8 w-8 text-key"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -304,13 +304,13 @@ export function PreviewPanel({
                 />
               </svg>
             </div>
-            <span className="text-sm text-adam-text-secondary">
+            <span className="type-callout text-white/60">
               Send a message to start creating
             </span>
           </div>
         )}
 
-        {useGlb && hasKinematics && (
+        {!isModelLoading && useGlb && hasKinematics && (
           <PosePanel
             kin={effDesign?.kinematics ?? null}
             values={effPoseValues}
@@ -334,7 +334,7 @@ export function PreviewPanel({
           />
         )}
 
-        {useGlb && selectedPart && (
+        {!isModelLoading && useGlb && selectedPart && (
           <PartInfoCard
             part={selectedPart}
             overrideColor={effAppearance[selectedPart.name]}
@@ -344,7 +344,7 @@ export function PreviewPanel({
         )}
 
         {isParamUpdating && (
-          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 glass-hud rounded-xl px-6 py-3 w-80 pointer-events-none">
+          <div className="glass-pill pointer-events-none absolute bottom-6 left-1/2 w-80 -translate-x-1/2 rounded-full px-6 py-3.5">
             <ProgressiveFluxLoader
               phases={PARAM_PHASES}
               showLabel
@@ -355,6 +355,7 @@ export function PreviewPanel({
           </div>
         )}
 
+        {!isModelLoading && (
         <ViewportHUD
           activeView={activeView}
           onSelectView={animateTo}
@@ -364,6 +365,7 @@ export function PreviewPanel({
           onToggleAxes={() => setAxesVisible((v) => !v)}
           hasModel={!!effectiveModelUrl}
         />
+        )}
       </div>
     </div>
   );

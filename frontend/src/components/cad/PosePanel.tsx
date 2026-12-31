@@ -43,25 +43,25 @@ export function PosePanel({
 
   return (
     <div
-      className={`pointer-events-auto absolute bottom-4 left-4 z-20 w-[250px] max-h-[46%] overflow-y-auto rounded-xl border border-white/[0.07] bg-[#171717]/85 p-3 shadow-xl backdrop-blur-md ${
+      className={`pointer-events-auto absolute bottom-4 left-4 z-20 max-h-[46%] w-[264px] overflow-y-auto glass-pill rounded-[16px] p-4 ${
         disabled ? 'pointer-events-none opacity-60' : ''
       }`}
     >
-      <div className="mb-2 flex items-center justify-between">
-        <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-adam-text-tertiary">
+      <div className="mb-2.5 flex items-center justify-between">
+        <span className="heading-section">
           Joints
         </span>
         <button
           type="button"
           onClick={onReset}
-          className="rounded-md px-1.5 py-0.5 text-[10px] text-adam-text-tertiary transition-colors hover:bg-white/[0.06] hover:text-white"
+          className="flex h-7 items-center rounded-full px-2.5 text-[12px] font-medium text-white/60 transition-colors duration-150 hover:bg-key/[0.12] hover:text-key"
         >
           Reset
         </button>
       </div>
 
       {states.length > 0 && (
-        <div className="mb-2.5 flex flex-wrap gap-1.5">
+        <div className="mb-3 flex flex-wrap gap-1.5">
           {states.map((name) => (
             <button
               key={name}
@@ -70,7 +70,7 @@ export function PosePanel({
                 onActiveMotion(null);
                 onChange(poseValues(kin, name));
               }}
-              className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 text-[10px] text-adam-text-secondary transition-colors hover:bg-white/[0.08] hover:text-white"
+              className="h-7 rounded-full bg-white/[0.06] px-3 text-[12px] font-medium text-white/60 transition-colors duration-150 hover:bg-key/[0.12] hover:text-key"
             >
               {name}
             </button>
@@ -78,7 +78,7 @@ export function PosePanel({
         </div>
       )}
 
-      <div className="space-y-2.5">
+      <div className="space-y-3">
         {controls.map((c) => {
           const value = values[c.pair]?.[c.index] ?? asValues(kin.asBuilt?.[c.pair] ?? 0)[c.index] ?? 0;
           const step = c.unit === 'deg' ? 0.25 : 0.05;
@@ -86,11 +86,11 @@ export function PosePanel({
           const pct = Math.max(0, Math.min(100, ((Number(value) - c.min) / span) * 100));
           return (
             <div key={c.id} className="group">
-              <div className="mb-1 flex items-center justify-between text-[10.5px]">
-                <span className="text-adam-text-secondary transition-colors group-hover:text-adam-text-primary">
+              <div className="mb-1.5 flex items-center justify-between text-[12px]">
+                <span className="text-white/60 transition-colors duration-150 group-hover:text-white">
                   {c.label}
                 </span>
-                <span className="font-mono tabular-nums text-adam-text-tertiary transition-colors group-hover:text-adam-text-secondary">
+                <span className="font-mono text-[12px] tabular-nums text-white/40 transition-colors duration-150 group-hover:text-white/60">
                   {Number(value).toFixed(c.unit === 'deg' ? 1 : 2)}
                   {c.unit === 'deg' ? '°' : ` ${c.unit}`}
                 </span>
@@ -106,7 +106,7 @@ export function PosePanel({
                   setControl(c.pair, c.index, Number(e.target.value), c.min, c.max);
                 }}
                 style={{
-                  background: `linear-gradient(to right, rgba(249,181,132,0.9) 0%, rgba(249,181,132,0.9) ${pct}%, rgba(255,255,255,0.09) ${pct}%, rgba(255,255,255,0.09) 100%)`,
+                  background: `linear-gradient(to right, var(--keyColor) 0%, var(--keyColor) ${pct}%, rgba(255,255,255,0.12) ${pct}%, rgba(255,255,255,0.12) 100%)`,
                 }}
                 className="w-full cursor-pointer touch-none"
               />
@@ -116,7 +116,7 @@ export function PosePanel({
       </div>
 
       {motions.length > 0 && (
-        <div className="mt-3 border-t border-white/[0.06] pt-2">
+        <div className="mt-3.5 border-t border-white/10 pt-3">
           <div className="flex flex-wrap gap-1.5">
             {motions.map((name) => {
               const selected = activeMotion === name;
@@ -132,10 +132,10 @@ export function PosePanel({
                       onPlayingChange(true);
                     }
                   }}
-                  className={`rounded-md border px-2 py-0.5 text-[10px] transition-colors ${
+                  className={`h-7 rounded-full px-3 text-[12px] font-medium transition-colors duration-150 ${
                     selected
-                      ? 'border-adam-accent/40 bg-adam-accent/15 text-adam-accent'
-                      : 'border-white/[0.08] bg-white/[0.03] text-adam-text-secondary hover:bg-white/[0.08] hover:text-white'
+                      ? 'bg-key text-white'
+                      : 'bg-white/[0.06] text-white/60 hover:bg-key/[0.12] hover:text-key'
                   }`}
                 >
                   {selected && playing ? `⏸ ${name}` : `▶ ${name}`}
@@ -147,7 +147,7 @@ export function PosePanel({
       )}
 
       {kin.warnings && kin.warnings.length > 0 && (
-        <div className="mt-2 text-[10px] leading-snug text-yellow-400/80">
+        <div className="mt-2.5 text-[11px] leading-snug text-[#FFD60A]/90">
           {kin.warnings[0]}
         </div>
       )}

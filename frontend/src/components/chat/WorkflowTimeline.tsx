@@ -108,17 +108,17 @@ export function WorkflowTimeline({ steps, reasoning }: WorkflowTimelineProps) {
       : 'done';
 
   return (
-    <div className="overflow-hidden rounded-xl border border-white/[0.05] bg-white/[0.02]">
+    <div className="overflow-hidden rounded-[14px] border border-white/10 bg-white/[0.05]">
       {/* Animated status row — the same component used while streaming and after a reload */}
-      <div className="flex items-center justify-between gap-3 border-b border-white/[0.04] px-3 py-2">
+      <div className="flex items-center justify-between gap-3 border-b border-white/10 px-3.5 py-2.5">
         {/* Stage-level summary only. The specific step, its badge and its
             detail live in the list below, so nothing is repeated. */}
         <AiStatus
           state={statusState}
           elapsed={runningStep ? undefined : elapsedSeconds}
-          className="h-7 min-w-0 text-[12.5px]"
+          className="h-7 min-w-0 text-[13px]"
         />
-        <span className="shrink-0 font-mono text-[10px] tabular-nums text-adam-text-tertiary/60">
+        <span className="shrink-0 font-mono text-[11px] tabular-nums text-white/40">
           {doneCount}/{revealedCount}
         </span>
       </div>
@@ -126,7 +126,7 @@ export function WorkflowTimeline({ steps, reasoning }: WorkflowTimelineProps) {
       {/* Steps */}
       <div className="relative px-2.5 py-2">
         {/* Vertical guide line */}
-        <div className="absolute left-[1.125rem] top-4 bottom-4 w-px bg-gradient-to-b from-adam-neutral-700/30 via-adam-neutral-700/20 to-adam-neutral-700/10" />
+        <div className="absolute bottom-4 left-[1.125rem] top-4 w-px bg-gradient-to-b from-white/[0.14] via-white/[0.07] to-transparent" />
 
         <div className="space-y-0.5">
           {displaySteps.map((step) => {
@@ -155,7 +155,7 @@ export function WorkflowTimeline({ steps, reasoning }: WorkflowTimelineProps) {
               >
                 <button
                   onClick={() => setExpanded(prev => ({ ...prev, [step.id]: !prev[step.id] }))}
-                  className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-white/[0.025] transition-colors group/step"
+                  className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-xl hover:bg-white/[0.05] transition-colors duration-150 group/step"
                 >
                   {/* Icon badge — ring spinner while running, solid badge when settled */}
                   <div className="relative flex h-5 w-5 shrink-0 items-center justify-center">
@@ -165,24 +165,24 @@ export function WorkflowTimeline({ steps, reasoning }: WorkflowTimelineProps) {
                         className="absolute inset-0 h-full w-full"
                         style={{ animation: 'spin 1.1s linear infinite' }}
                       >
-                        <circle cx="10" cy="10" r="8.5" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="2" />
+                        <circle cx="10" cy="10" r="8.5" fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="2" />
                         <circle
                           cx="10" cy="10" r="8.5" fill="none"
-                          stroke="#F9B584" strokeWidth="2" strokeLinecap="round"
+                          stroke="var(--keyColor)" strokeWidth="2" strokeLinecap="round"
                           strokeDasharray="15 38.4"
                         />
                       </svg>
                     )}
                     {isDone ? (
                       <span
-                        className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-emerald-400/90 text-adam-neutral-950"
+                        className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-key text-white"
                         style={{ animation: 'pop-in 300ms cubic-bezier(0.23,1,0.32,1) both' }}
                       >
                         <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
                       </span>
                     ) : isError ? (
                       <span
-                        className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-red-400/90 text-adam-neutral-950"
+                        className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-[#FF453A] text-white"
                         style={{ animation: 'pop-in 300ms cubic-bezier(0.23,1,0.32,1) both' }}
                       >
                         <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round">
@@ -190,7 +190,7 @@ export function WorkflowTimeline({ steps, reasoning }: WorkflowTimelineProps) {
                         </svg>
                       </span>
                     ) : (
-                      <Icon className={cn('h-3 w-3', isRunning ? 'text-adam-accent' : 'text-adam-text-tertiary')} />
+                      <Icon className={cn('h-3 w-3', isRunning ? 'text-key' : 'text-white/40')} />
                     )}
                   </div>
 
@@ -198,10 +198,10 @@ export function WorkflowTimeline({ steps, reasoning }: WorkflowTimelineProps) {
                   <div className="flex-1 text-left min-w-0">
                     <span className={cn(
                       'text-[12px] transition-colors',
-                      isRunning ? 'text-adam-accent font-medium' :
-                      isDone ? 'text-adam-text-secondary' :
-                      isError ? 'text-red-400/90' :
-                      'text-adam-text-tertiary'
+                      isRunning ? 'text-key font-medium' :
+                      isDone ? 'text-white/80' :
+                      isError ? 'text-[#FF453A]' :
+                      'text-white/60'
                     )}>
                       {step.label}
                     </span>
@@ -210,18 +210,15 @@ export function WorkflowTimeline({ steps, reasoning }: WorkflowTimelineProps) {
                   {/* Status indicator */}
                   <div className="flex items-center gap-1.5 shrink-0">
                     {isRunning && (
-                      <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-adam-accent/10 text-adam-accent font-medium tabular-nums">
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-key/15 text-key font-medium tabular-nums">
                         Running
                       </span>
                     )}
-                    {isDone && (
-                      <Check className="h-3 w-3 text-emerald-400/50" strokeWidth={2.5} />
-                    )}
                     {isError && (
-                      <span className="text-[9px] text-red-400/80 font-medium">Error</span>
+                      <span className="text-[10px] text-[#FF453A] font-medium">Error</span>
                     )}
                     <ChevronDown className={cn(
-                      'h-3 w-3 text-adam-text-tertiary/50 transition-transform duration-200',
+                      'h-3 w-3 text-white/40 transition-transform duration-200',
                       isExpanded ? 'rotate-180' : ''
                     )} />
                   </div>
@@ -242,8 +239,8 @@ export function WorkflowTimeline({ steps, reasoning }: WorkflowTimelineProps) {
                           className={cn(
                             'text-[11px] leading-relaxed',
                             isError
-                              ? 'max-h-48 overflow-y-auto whitespace-pre-wrap break-words font-mono text-red-300/80'
-                              : 'truncate text-adam-text-tertiary/80',
+                              ? 'max-h-48 overflow-y-auto whitespace-pre-wrap break-words font-mono text-[#FF453A]/90'
+                              : 'truncate text-white/40',
                           )}
                           title={isError ? undefined : step.detail}
                         >
@@ -261,7 +258,7 @@ export function WorkflowTimeline({ steps, reasoning }: WorkflowTimelineProps) {
 
       {/* Reasoning section */}
       {(hasRealReasoning || syntheticReasoning) && (
-        <div className="border-t border-adam-neutral-700/20 px-3 py-2">
+        <div className="border-t border-white/10 px-3.5 py-2.5">
           <button
             onClick={() => {
               setReasoningOpen(prev => {
@@ -270,13 +267,13 @@ export function WorkflowTimeline({ steps, reasoning }: WorkflowTimelineProps) {
                 return next;
               });
             }}
-            className="w-full flex items-center gap-1.5 font-title font-bold text-adam-text-secondary hover:text-adam-text-primary transition-colors uppercase tracking-wider"
+            className="w-full flex items-center gap-1.5 heading-section hover:text-key transition-colors duration-150"
           >
             <Brain className="h-3 w-3" />
             <span
               className="flex-1 text-left"
               style={isWorking ? {
-                backgroundImage: 'linear-gradient(90deg, #676767 35%, #E5E5E5 50%, #676767 65%)',
+                backgroundImage: 'linear-gradient(90deg, #636366 35%, #FFFFFF 50%, #636366 65%)',
                 backgroundSize: '200% 100%',
                 WebkitBackgroundClip: 'text',
                 backgroundClip: 'text',
@@ -303,7 +300,7 @@ export function WorkflowTimeline({ steps, reasoning }: WorkflowTimelineProps) {
                 <div
                   ref={reasoningScrollRef}
                   onScroll={handleReasoningScroll}
-                  className="mt-1.5 text-[10px] text-adam-text-secondary/80 bg-adam-bg-dark/40 rounded-lg p-2.5 max-h-48 overflow-y-auto whitespace-pre-wrap font-mono leading-relaxed ring-1 ring-adam-neutral-700/15"
+                  className="mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap rounded-xl border border-white/10 bg-black/40 p-2.5 font-mono text-[11px] leading-relaxed text-white/60"
                 >
                   {hasRealReasoning ? reasoning : syntheticReasoning}
                 </div>

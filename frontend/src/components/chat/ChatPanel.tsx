@@ -7,6 +7,7 @@ import { ClarificationMessage } from "@/components/chat/ClarificationMessage";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { EditInput } from "@/components/chat/EditInput";
 import { IterationHistory } from "@/components/chat/IterationHistory";
+import { ChatSkeleton } from "@/components/chat/ChatSkeleton";
 import type { ModelIteration } from "@/types";
 
 interface ChatPanelProps {
@@ -84,12 +85,20 @@ export function ChatPanel({
   } = store;
 
   return (
-    <div className="relative flex h-full min-w-0 flex-col border-r border-white/[0.06] bg-adam-bg-secondary-dark">
+    <div className="glass-material relative flex h-full min-w-0 flex-col">
+      {/* Panel header — BitChord's side-panel title (Up Next header metrics). */}
+      <div className="flex shrink-0 items-center justify-between px-5 pb-3 pt-5">
+        <h2 className="type-title-2-emphasized text-[color:var(--systemPrimary)]">Conversation</h2>
+      </div>
+      {sessionLoading ? (
+        <ChatSkeleton />
+      ) : (
+      <>
       {/* Message list */}
       <div
         ref={chatContainerRef}
         onScroll={handleScroll}
-        className="chat-scroll flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 space-y-4"
+        className="chat-scroll animate-content-in flex-1 overflow-y-auto overflow-x-hidden px-4 pb-5 pt-1 space-y-4"
       >
         {messages.map((msg, i) =>
           msg.clarification ? (
@@ -168,14 +177,14 @@ export function ChatPanel({
             bubble is a streaming placeholder. Sticky at the viewport bottom so
             the feedback is visible even when scrolled up. */}
         {iterationError && (
-          <div className="sticky bottom-0 z-10 mx-1 flex items-start gap-1.5 rounded-lg border border-red-500/15 bg-[#241a1a]/95 px-3 py-2 text-[11px] leading-relaxed text-red-300 backdrop-blur-md">
-            <AlertTriangle className="mt-px h-3 w-3 shrink-0" />
+          <div className="sticky bottom-0 z-10 flex items-start gap-2 rounded-[12px] border border-[#FF453A]/25 bg-[#2A1417]/95 px-3.5 py-2.5 text-[12px] leading-[15px] text-[#FF7A87] backdrop-blur-xl">
+            <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" />
             <span className="flex-1">{iterationError}</span>
             <button
               type="button"
               onClick={() => setIterationError(null)}
               aria-label="Dismiss error"
-              className="rounded p-0.5 text-red-300/70 transition-colors hover:bg-white/[0.06] hover:text-red-200"
+              className="grid size-5 shrink-0 place-items-center rounded-full text-[#FF7A87]/80 transition-colors hover:bg-white/[0.08] hover:text-white"
             >
               <X className="h-3 w-3" />
             </button>
@@ -186,7 +195,7 @@ export function ChatPanel({
       </div>
 
       {/* Input dock */}
-      <div className="border-t border-adam-neutral-700/40 p-3 bg-gradient-to-t from-white/[0.01] to-transparent">
+      <div className="border-t border-white/10 p-3">
         <ChatInput
           prompt={prompt}
           setPrompt={setPrompt}
@@ -207,6 +216,8 @@ export function ChatPanel({
           showAnimatedPlaceholder={showAnimatedPlaceholder}
         />
       </div>
+      </>
+      )}
     </div>
   );
 }

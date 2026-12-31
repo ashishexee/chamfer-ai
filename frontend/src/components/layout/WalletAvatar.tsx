@@ -5,13 +5,13 @@ export function WalletAvatar({ address, size = 36 }: { address: string; size?: n
   const hash = address.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
 
   // Dynamic color selection based on address hash
-  const hairColors = ['#F5A96F', '#F97316', '#FB923C', '#F59E0B', '#F9B584', '#EA580C'];
+  const hairColors = ['#F5A96F', '#F97316', '#FB923C', '#F59E0B', '#FFFFFF', '#EA580C'];
   const hairColor = hairColors[hash % hairColors.length];
 
   const jacketColors = ['#1F1A17', '#171310', '#241C18', '#2A211B'];
   const jacketColor = jacketColors[(hash >> 1) % jacketColors.length];
 
-  const visorColors = ['#F9B584', '#F5A96F', '#FFB066', '#F59E0B', '#FB923C'];
+  const visorColors = ['#FFFFFF', '#F5A96F', '#FFB066', '#F59E0B', '#FB923C'];
   const visorColor = visorColors[(hash >> 2) % visorColors.length];
 
   // Decide decorations
@@ -23,7 +23,7 @@ export function WalletAvatar({ address, size = 36 }: { address: string; size?: n
       <defs>
         <linearGradient id={`bgGrad-${hash}`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#1A0F08" />
-          <stop offset="100%" stopColor="#171717" />
+          <stop offset="100%" stopColor="#0D0D0F" />
         </linearGradient>
         <linearGradient id={`hairGrad-${hash}`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={hairColor} />
@@ -88,8 +88,8 @@ export function WalletAvatar({ address, size = 36 }: { address: string; size?: n
           <path d="M19 19.5 Q32 10.5 45 19.5" stroke="#F3E7DD" strokeWidth="2.5" fill="none" opacity="0.9" />
           <rect x="15" y="25" width="5.5" height="12" rx="2.5" fill="#3A2A20" />
           <rect x="43.5" y="25" width="5.5" height="12" rx="2.5" fill="#3A2A20" />
-          <circle cx="17.75" cy="31" r="1.5" fill="#F9B584" />
-          <circle cx="46.25" cy="31" r="1.5" fill="#F9B584" />
+          <circle cx="17.75" cy="31" r="1.5" fill="#FFFFFF" />
+          <circle cx="46.25" cy="31" r="1.5" fill="#FFFFFF" />
         </g>
       )}
 

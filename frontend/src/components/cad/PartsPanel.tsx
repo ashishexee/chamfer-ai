@@ -26,7 +26,7 @@ export function PartsPanel({
 }: PartsPanelProps) {
   if (!parts.length) return null;
   return (
-    <div className="space-y-1.5 px-4 pb-4">
+    <div className="space-y-0.5 px-1 pb-1 pt-0.5">
       {parts.map((part) => {
         const color = normalizeHex(appearance[part.name] || part.color);
         const selected = selectedPart === part.name;
@@ -35,10 +35,10 @@ export function PartsPanel({
           <div
             key={part.name}
             onClick={() => onSelectPart(selected ? null : part.name)}
-            className={`flex cursor-pointer items-center gap-2.5 rounded-lg border px-2.5 py-2 transition-colors ${
+            className={`flex cursor-pointer items-center gap-2.5 rounded-[8px] px-2 py-1.5 transition-colors duration-150 ${
               selected
-                ? 'border-adam-accent/35 bg-adam-accent/[0.08]'
-                : 'border-white/[0.05] bg-white/[0.02] hover:border-white/[0.12]'
+                ? 'bg-white/[0.07] text-white'
+                : 'text-white/85 hover:bg-white/[0.04] hover:text-white'
             }`}
           >
             <input
@@ -48,13 +48,13 @@ export function PartsPanel({
               onClick={(e) => e.stopPropagation()}
               onChange={(e) => onColorChange(part.name, e.target.value)}
               title={`Colour for ${part.name}`}
-              className="h-5 w-5 shrink-0 cursor-pointer rounded border border-white/15 bg-transparent p-0"
+              className={`h-5 w-5 shrink-0 cursor-pointer appearance-none rounded-full border-0 bg-transparent p-0 ring-1 transition-transform duration-150 hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50 ${selected ? 'ring-white/40' : 'ring-white/15'} [&::-moz-color-swatch]:rounded-full [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-0`}
             />
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[12px] font-medium text-adam-text-primary">
+              <div className="truncate text-[14px] font-medium leading-5">
                 {part.name}
               </div>
-              <div className="mt-0.5 font-mono text-[10px] tabular-nums text-adam-text-tertiary">
+              <div className="mt-0.5 truncate font-mono text-[11px] leading-[14px] tabular-nums text-white/50">
                 {fmt(part.volume)} mm³
                 {size ? ` · ${fmt(size[0])}×${fmt(size[1])}×${fmt(size[2])} mm` : ''}
               </div>

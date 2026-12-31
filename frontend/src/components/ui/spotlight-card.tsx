@@ -10,12 +10,13 @@ interface GlowCardProps {
   customSize?: boolean;
 }
 
+// All glow tints resolve to a restrained white spotlight in the monochrome system.
 const glowColorMap = {
-  blue: { base: 199, spread: 0 },
-  purple: { base: 280, spread: 0 },
-  green: { base: 120, spread: 0 },
+  blue: { base: 0, spread: 0 },
+  purple: { base: 0, spread: 0 },
+  green: { base: 0, spread: 0 },
   red: { base: 0, spread: 0 },
-  orange: { base: 30, spread: 0 },
+  orange: { base: 0, spread: 0 },
 };
 
 const sizeMap = {
@@ -61,20 +62,19 @@ const GlowCard: React.FC<GlowCardProps> = ({
     const baseStyles: Record<string, string | number> = {
       '--base': base,
       '--spread': spread,
-      '--radius': '14',
-      '--border': '2',
-      '--backdrop': 'hsl(0 0% 60% / 0.06)',
-      '--backup-border': 'var(--backdrop)',
-      '--size': '200',
-      '--outer': '1',
-      '--border-size': 'calc(var(--border, 2) * 1px)',
-      '--spotlight-size': 'calc(var(--size, 150) * 1px)',
-      '--hue': 'calc(var(--base) + (var(--xp, 0) * var(--spread, 0)))',
+      '--radius': '16',
+      '--border': '1',
+      '--backdrop': 'rgba(28, 28, 30, 0.72)',
+      '--backup-border': 'rgba(255, 255, 255, 0.10)',
+      '--size': '220',
+      '--outer': '0',
+      '--border-size': 'calc(var(--border, 1) * 1px)',
+      '--spotlight-size': 'calc(var(--size, 220) * 1px)',
       backgroundImage: `radial-gradient(
         var(--spotlight-size) var(--spotlight-size) at
         calc(var(--x, 0) * 1px)
         calc(var(--y, 0) * 1px),
-        hsl(var(--hue, 210) calc(var(--saturation, 100) * 1%) calc(var(--lightness, 70) * 1%) / var(--bg-spot-opacity, 0.06)), transparent
+        hsl(0 0% 100% / var(--bg-spot-opacity, 0.07)), transparent
       )`,
       backgroundColor: 'var(--backdrop, transparent)',
       backgroundSize: 'calc(100% + (2 * var(--border-size))) calc(100% + (2 * var(--border-size)))',
@@ -117,23 +117,22 @@ const GlowCard: React.FC<GlowCardProps> = ({
         calc(var(--spotlight-size) * 0.75) calc(var(--spotlight-size) * 0.75) at
         calc(var(--x, 0) * 1px)
         calc(var(--y, 0) * 1px),
-        hsl(var(--hue, 210) calc(var(--saturation, 100) * 1%) calc(var(--lightness, 50) * 1%) / var(--border-spot-opacity, 0.4)), transparent 100%
+        hsl(0 0% 100% / var(--border-spot-opacity, 0.16)), transparent 100%
       );
-      filter: brightness(1.2);
     }
     [data-glow]::after {
       background-image: radial-gradient(
         calc(var(--spotlight-size) * 0.5) calc(var(--spotlight-size) * 0.5) at
         calc(var(--x, 0) * 1px)
         calc(var(--y, 0) * 1px),
-        hsl(0 100% 100% / var(--border-light-opacity, 0.3)), transparent 100%
+        hsl(0 0% 100% / var(--border-light-opacity, 0.10)), transparent 100%
       );
     }
     [data-glow] [data-glow] {
       position: absolute;
       inset: 0;
       will-change: filter;
-      opacity: var(--outer, 1);
+      opacity: var(--outer, 0);
       border-radius: calc(var(--radius) * 1px);
       border-width: calc(var(--border-size) * 20);
       filter: blur(calc(var(--border-size) * 10));
@@ -157,14 +156,14 @@ const GlowCard: React.FC<GlowCardProps> = ({
         className={`
           ${getSizeClasses()}
           ${!customSize ? 'aspect-[3/4]' : ''}
-          rounded-2xl
+          rounded-[14px]
           relative
           grid
           grid-rows-[1fr_auto]
-          shadow-[0_1rem_2rem_-1rem_black]
+          shadow-sheet
           p-4
           gap-4
-          backdrop-blur-[5px]
+          backdrop-blur-xl
           ${className}
         `}
       >

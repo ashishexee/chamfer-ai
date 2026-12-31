@@ -1,6 +1,5 @@
-import { ChevronRight, Save } from "lucide-react";
-import { CheckCircle, AlertTriangle, XCircle } from "lucide-react";
-import type { ReactNode } from "react";
+import { Box, CheckCircle, ChevronRight, Code2, Download, Images, Save, ShieldCheck, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { AppStore } from "@/hooks/useAppStore";
 import { PARAM_PHASES } from "@/lib/constants";
 import { normalizeParameters, parameterDefaults } from "@/lib/iterations";
@@ -11,46 +10,82 @@ import { CodeSection } from "@/components/cad/CodeSection";
 import { SnapshotGallery } from "@/components/cad/SnapshotGallery";
 import { InspectionPanel } from "@/components/cad/InspectionPanel";
 import { ProgressiveFluxLoader } from "@/components/ui/progressive-flux-loader";
+import { Shimmer } from "@/components/ui/shimmer";
 
 interface InspectPanelProps {
   store: AppStore;
   onStoreIteration: () => void;
 }
 
-function SectionHeader({
+/**
+ * A flat list section in the BitChord sidebar idiom: a quiet monochrome glyph,
+ * a 15/20 title, a muted trailing count and a disclosures chevron. The active
+ * section gets the sidebar's subtle row wash and key-coloured glyph.
+ */
+function InspectSection({
+  icon: Icon,
   label,
+  value,
   expanded,
   onToggle,
-  count,
-  right,
-  className = "",
+  children,
 }: {
-  label: ReactNode;
+  icon: LucideIcon;
+  label: string;
+  value?: string;
   expanded: boolean;
   onToggle: () => void;
-  count?: ReactNode;
-  right?: ReactNode;
-  className?: string;
+  children: React.ReactNode;
 }) {
+  const reduceMotion = useReducedMotion();
   return (
-    <div
-      onClick={onToggle}
-      className={`flex cursor-pointer select-none items-center justify-between px-4 py-2.5 transition-colors hover:bg-white/[0.02] ${className}`}
-    >
-      <div className="flex items-center gap-1.5">
-        <ChevronRight
-          className={`h-3.5 w-3.5 text-adam-text-tertiary/70 transition-transform duration-200 ${
-            expanded ? "rotate-90" : ""
+    <section className="border-b border-white/[0.06] last:border-b-0">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={expanded}
+        className={`group/row flex h-10 w-full items-center gap-3 rounded-[9px] px-2 text-left transition-colors duration-150 ${
+          expanded ? "bg-white/[0.06]" : "hover:bg-white/[0.04]"
+        }`}
+      >
+        <Icon
+          size={18}
+          strokeWidth={1.8}
+          className={`shrink-0 transition-colors duration-150 ${
+            expanded ? "text-key" : "text-white/50 group-hover/row:text-white/80"
           }`}
         />
-        <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-adam-text-tertiary">
+        <span className="min-w-0 flex-1 truncate text-[15px] font-medium leading-5 text-white">
           {label}
         </span>
-      </div>
-      {right ?? (count != null && (
-        <span className="font-mono text-[10px] tabular-nums text-adam-text-tertiary/60">{count}</span>
-      ))}
-    </div>
+        {value != null && (
+          <span className="shrink-0 text-[12px] leading-[15px] tabular-nums text-white/40">
+            {value}
+          </span>
+        )}
+        <ChevronRight
+          size={16}
+          strokeWidth={1.8}
+          className={`shrink-0 transition-[transform,color] duration-200 ${
+            expanded ? "rotate-90 text-white/50" : "text-white/25"
+          }`}
+        />
+      </button>
+      <AnimatePresence initial={false}>
+        {expanded && (
+          <motion.div
+            key="content"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.26, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="pb-3 pt-1">{children}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
   );
 }
 
@@ -71,8 +106,9 @@ function extractParamValues(code: string): Record<string, number> {
 }
 
 /**
- * The full right panel — inspect, snapshots, parameters, export, code, and empty state.
- * Extracted from the ~250-line right panel section of App.tsx render.
+ * The right rail — a quietly styled inspector list in the BitChord sidebar
+ * idiom: plain 17/22 title identical to Conversation, monochrome line icons,
+ * flat hairline-separated sections, and content-forward rows.
  */
 export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
   const {
@@ -96,6 +132,7 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
     chatSessionId,
     latestMessageOrder,
     modelStorageStatus,
+    sessionLoading,
     stlBase64,
     stepBase64,
     glbBase64,
@@ -118,8 +155,6 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
     setCodeExpanded,
   } = store;
 
-  // While a stored version is previewed, the whole panel mirrors it; otherwise
-  // it reflects the live working model.
   const pv = previewIteration;
   const isPreviewing = !!pv;
 
@@ -151,58 +186,84 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
   const isEmpty = !hasParameters && !hasCode;
 
   const storageOk = !!modelStorageStatus && /complete|stored|success/i.test(modelStorageStatus);
+  const issueCount = shownInspection
+    ? (shownInspection.errors?.length ?? 0) + (shownInspection.warnings?.length ?? 0)
+    : 0;
+  const validationLabel = hasInspection
+    ? shownInspection?.errors?.length
+      ? "Issues"
+      : issueCount > 0
+        ? "Warnings"
+        : undefined
+    : undefined;
+
+  if (sessionLoading) {
+    return (
+      <div className="relative flex h-full flex-col" role="status" aria-label="Loading inspection">
+        <div className="flex shrink-0 items-center justify-between px-5 pb-3 pt-5">
+          <h2 className="type-title-2-emphasized text-[color:var(--systemPrimary)]">Inspect</h2>
+        </div>
+        <div className="chat-scroll flex-1 overflow-y-auto px-3 pb-5">
+          <div className="space-y-1">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="rounded-[9px] px-2 py-2">
+                <div className="flex h-6 items-center gap-3">
+                  <Shimmer className="h-[18px] w-[18px] rounded-[5px]" />
+                  <Shimmer className="h-3.5 w-28" />
+                  <Shimmer className="ml-auto h-3 w-10" />
+                </div>
+                {i === 1 && (
+                  <div className="mt-2 space-y-2 px-1">
+                    {[0, 1, 2].map((j) => (
+                      <div key={j} className="flex items-center gap-2.5 py-1">
+                        <Shimmer className="h-5 w-5 rounded-full" />
+                        <div className="flex-1 space-y-1.5">
+                          <Shimmer className="h-3 w-[42%]" />
+                          <Shimmer className="h-2.5 w-[64%]" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex h-full flex-col relative">
-      {/* Inspect header */}
-      <div className="border-b border-adam-neutral-700/40 bg-gradient-to-b from-white/[0.02] to-transparent">
-        <SectionHeader
-          label="Inspect"
-          expanded={inspectExpanded}
-          onToggle={() => setInspectExpanded(!inspectExpanded)}
-          className="py-3"
-          right={
-            hasInspection && (shownInspection!.errors?.length || shownInspection!.warnings?.length) ? (
-              <span className="flex items-center gap-1.5">
-                {shownInspection!.errors && shownInspection!.errors.length > 0 ? (
-                  <>
-                    <XCircle className="h-3.5 w-3.5 text-red-400/90" />
-                    <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-red-400/90">
-                      Issues
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <AlertTriangle className="h-3.5 w-3.5 text-yellow-400/90" />
-                    <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-yellow-400/90">
-                      Warnings
-                    </span>
-                  </>
-                )}
-              </span>
-            ) : undefined
-          }
-        />
+    <div className="relative flex h-full flex-col">
+      {/* Plain panel title — identical metrics to Conversation. */}
+      <div className="flex shrink-0 items-center justify-between px-5 pb-3 pt-5">
+        <h2 className="type-title-2-emphasized text-[color:var(--systemPrimary)]">Inspect</h2>
       </div>
 
-      <div className="chat-scroll flex-1 overflow-y-auto">
-        {/* Inspection */}
-        {hasInspection && inspectExpanded && (
-          <div className="border-b border-adam-neutral-700/40">
-            <InspectionPanel inspection={shownInspection!} />
-          </div>
-        )}
+      <div className="chat-scroll flex-1 overflow-y-auto px-3 pb-5">
+        <div className="flex flex-col">
+          {/* Validation / overview */}
+          {hasInspection && (
+            <InspectSection
+              icon={ShieldCheck}
+              label="Validation"
+              value={validationLabel}
+              expanded={inspectExpanded}
+              onToggle={() => setInspectExpanded(!inspectExpanded)}
+            >
+              <InspectionPanel inspection={shownInspection!} />
+            </InspectSection>
+          )}
 
-        {/* Parts */}
-        {hasParts && (
-          <div className="border-b border-adam-neutral-700/40">
-            <SectionHeader
+          {/* Parts */}
+          {hasParts && (
+            <InspectSection
+              icon={Box}
               label="Parts"
+              value={`${shownParts.length}`}
               expanded={partsExpanded}
               onToggle={() => setPartsExpanded(!partsExpanded)}
-              count={`${shownParts.length} parts`}
-            />
-            {partsExpanded && (
+            >
               <PartsPanel
                 parts={shownParts}
                 appearance={shownAppearance}
@@ -220,38 +281,36 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
                 }}
                 readOnly={isPreviewing}
               />
-            )}
-          </div>
-        )}
+            </InspectSection>
+          )}
 
-        {/* Snapshots */}
-        {hasSnapshots && (
-          <div className="border-b border-adam-neutral-700/40">
-            <SectionHeader
+          {/* Snapshots */}
+          {hasSnapshots && (
+            <InspectSection
+              icon={Images}
               label="Snapshots"
-              expanded={snapshotsExpanded}
-              onToggle={() => setSnapshotsExpanded(!snapshotsExpanded)}
-              count={`${
+              value={`${
                 Object.keys(shownSnapshots).filter(
                   (k) => shownSnapshots[k] && !shownSnapshots[k].includes("error"),
                 ).length
-              } views`}
-            />
-            {snapshotsExpanded && <SnapshotGallery snapshots={shownSnapshots} />}
-          </div>
-        )}
+              }`}
+              expanded={snapshotsExpanded}
+              onToggle={() => setSnapshotsExpanded(!snapshotsExpanded)}
+            >
+              <SnapshotGallery snapshots={shownSnapshots} />
+            </InspectSection>
+          )}
 
-        {/* Parameters */}
-        {hasParameters && (
-          <div className="border-b border-adam-neutral-700/40">
-            <SectionHeader
+          {/* Parameters */}
+          {hasParameters && (
+            <InspectSection
+              icon={SlidersHorizontal}
               label="Parameters"
+              value={`${Object.keys(shownParameters).length}`}
               expanded={parametersExpanded}
               onToggle={() => setParametersExpanded(!parametersExpanded)}
-              count={`${Object.keys(shownParameters).length} params`}
-            />
-            {parametersExpanded && (
-              <div className="px-4 pb-4">
+            >
+              <div className="px-1.5 pb-1 pt-0.5">
                 <div className={isPreviewing ? "pointer-events-none opacity-60" : undefined}>
                   <ParameterPanel
                     parameters={shownParameters}
@@ -260,12 +319,12 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
                   />
                 </div>
                 {isPreviewing && (
-                  <p className="mt-2.5 text-[10.5px] text-adam-text-tertiary">
+                  <p className="mt-2.5 px-1 type-callout text-white/40">
                     Read-only while previewing v{pv?.version}
                   </p>
                 )}
                 {isParamUpdating && (
-                  <div className="mt-3">
+                  <div className="mt-3 px-1">
                     <ProgressiveFluxLoader
                       phases={PARAM_PHASES}
                       showLabel={false}
@@ -275,7 +334,7 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
                   </div>
                 )}
                 {paramError && (
-                  <div className="mt-2 flex items-start gap-2 text-[11px] text-red-400/90 bg-red-400/[0.06] rounded-lg px-3 py-2 ring-1 ring-red-400/10">
+                  <div className="mx-1 mt-2 flex items-start gap-2 rounded-[9px] border border-[#FF453A]/20 bg-[#FF453A]/[0.07] px-3 py-2 type-callout leading-snug text-[#FF453A]">
                     {paramError}
                   </div>
                 )}
@@ -288,7 +347,7 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
                       !chatSessionId ||
                       latestMessageOrder === null
                     }
-                    className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-adam-accent/25 bg-adam-accent/10 px-3 py-2 text-xs font-medium text-adam-accent transition-colors hover:bg-adam-accent/[0.15] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-full bg-key px-4 type-body-emphasized text-white transition-opacity duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <Save className="h-3.5 w-3.5" />
                     {isStoringIteration ? (
@@ -300,30 +359,26 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
                 )}
                 {modelStorageStatus && !isPreviewing && (
                   <div
-                    className={`mt-2 flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[10px] ring-1 ${
-                      storageOk
-                        ? "bg-emerald-400/[0.06] text-emerald-400/90 ring-emerald-400/10"
-                        : "bg-white/[0.02] text-adam-text-tertiary ring-white/[0.05]"
+                    className={`mx-1 mt-2 flex items-start gap-1.5 type-callout ${
+                      storageOk ? "text-white/55" : "text-white/35"
                     }`}
                   >
-                    {storageOk && <CheckCircle className="h-3 w-3 shrink-0" />}
+                    {storageOk && <CheckCircle className="mt-[1px] h-3.5 w-3.5 shrink-0 text-[#30D158]" />}
                     <span>{modelStorageStatus}</span>
                   </div>
                 )}
               </div>
-            )}
-          </div>
-        )}
+            </InspectSection>
+          )}
 
-        {/* Export */}
-        {hasExport && (
-          <div className="border-b border-adam-neutral-700/40">
-            <SectionHeader
+          {/* Export */}
+          {hasExport && (
+            <InspectSection
+              icon={Download}
               label="Export"
               expanded={exportExpanded}
               onToggle={() => setExportExpanded(!exportExpanded)}
-            />
-            {exportExpanded && (
+            >
               <ExportSection
                 stlBase64={shownStlBase64}
                 stepBase64={shownStepBase64}
@@ -340,46 +395,32 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
                 currentCode={shownCode}
                 paramValues={shownParamValues}
               />
-            )}
-          </div>
-        )}
+            </InspectSection>
+          )}
 
-        {/* Generated Code */}
-        {hasCode && (
-          <div className="border-b border-adam-neutral-700/40">
-            <SectionHeader
+          {/* Generated Code */}
+          {hasCode && (
+            <InspectSection
+              icon={Code2}
               label="Generated Code"
+              value={`${shownCode.split("\n").length}`}
               expanded={codeExpanded}
               onToggle={() => setCodeExpanded(!codeExpanded)}
-              count={shownCode ? `${shownCode.split("\n").length} lines` : undefined}
-            />
-            {codeExpanded && <CodeSection code={shownCode} />}
-          </div>
-        )}
+            >
+              <CodeSection code={shownCode} />
+            </InspectSection>
+          )}
+        </div>
 
         {/* Empty State */}
         {isEmpty && (
-          <div className="flex-1 flex items-center justify-center p-6">
-            <div className="text-center">
-              <div className="w-10 h-10 rounded-full bg-adam-neutral-800 flex items-center justify-center mx-auto mb-3">
-                <svg
-                  className="w-5 h-5 text-adam-text-tertiary"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={1.5}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M9.75 3.104v5.714a2.25 2.25 0 0 1-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 0 1 4.5 0m0 0v5.714a2.25 2.25 0 0 0 .659 1.591L19 14.5M14.25 3.104c.251.023.501.05.75.082M19 14.5l-2.47 2.47a2.25 2.25 0 0 1-1.59.659H9.06a2.25 2.25 0 0 1-1.591-.659L5 14.5m14 0V17a2.25 2.25 0 0 1-2.25 2.25H7.25A2.25 2.25 0 0 1 5 17v-2.5"
-                  />
-                </svg>
-              </div>
-              <p className="text-xs text-adam-text-tertiary">
-                Generate a model to see parameters and code
-              </p>
+          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+            <div className="mb-3 grid h-10 w-10 place-items-center rounded-full bg-white/[0.05] ring-1 ring-white/[0.06]">
+              <Box size={18} strokeWidth={1.8} className="text-white/40" />
             </div>
+            <p className="type-callout leading-[18px] text-white/40">
+              Generate a model to see parameters and code
+            </p>
           </div>
         )}
       </div>

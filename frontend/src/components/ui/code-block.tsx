@@ -1,7 +1,7 @@
 // Adapted from Beautiful UI (beautifului.dev, MIT) — a code panel with two
 // views: "Code" (line-numbered listing) and "Diff" (unified diff with
-// word-level add/del highlights). Changes for this codebase: colors mapped
-// to the adam palette, Python-aware syntax coloring (CadQuery code), and an
+// word-level add/del highlights). Changes for this codebase: monochrome
+// syntax palette, Python-aware syntax coloring (CadQuery code), and an
 // `actions` slot in the header. The Diff view is ready but unused until
 // iteration diffs are wired end-to-end.
 
@@ -21,23 +21,23 @@ export type DiffRow = {
 /* Prominent copy strings on the code block. */
 export type CodeBlockLabels = { copy: string; copied: string };
 
-/* ── adam-palette color map (replaces Beautiful UI token vars) ── */
+/* ── monochrome palette (replaces Beautiful UI token vars) ── */
 const C = {
-  ink: "#E5E5E5",
-  ink2: "#ADADAD",
-  ink3: "#676767",
-  line: "rgba(255,255,255,0.07)",
-  accentInk: "#4DBBFF",
-  orange: "#F68F3C",
-  green: "#34D399",
-  red: "#F87171",
-  greenTint: "rgba(52,211,153,0.10)",
-  redTint: "rgba(248,113,113,0.10)",
+  ink: "#E5E5EA",
+  ink2: "#A1A1AA",
+  ink3: "#48484A",
+  line: "rgba(255,255,255,0.06)",
+  keyword: "#A1A1AA",
+  literal: "#FFFFFF",
+  green: "#5ED1A1",
+  red: "#FF453A",
+  greenTint: "rgba(94,209,161,0.08)",
+  redTint: "rgba(255,69,58,0.08)",
 };
 
 const HATCH = `repeating-linear-gradient(45deg, ${C.red} 0, ${C.red} 1.5px, transparent 1.5px, transparent 3px)`;
 
-/* ── Python highlighting (CadQuery) — kw blue, strings/numbers orange, calls ink ── */
+/* ── Python highlighting (CadQuery) — kw gray, strings/numbers white, calls ink ── */
 const PY_KEYWORDS = new Set([
   "import", "from", "as", "def", "return", "if", "elif", "else", "for", "while",
   "in", "not", "and", "or", "None", "True", "False", "class", "with", "try",
@@ -65,12 +65,12 @@ function highlight(text: string, language: "python" | "javascript"): ReactNode[]
     let weight: number | undefined;
     if (language === "python") {
       // groups: 1 string, 2 number, 3 keyword, 4 function call
-      if (m[1] || m[2]) color = C.orange;
-      else if (m[3]) color = C.accentInk;
+      if (m[1] || m[2]) color = C.literal;
+      else if (m[3]) color = C.keyword;
       else { color = C.ink; weight = 500; }
     } else {
-      if (/^["'`]/.test(t) || /^\d/.test(t)) color = C.orange;
-      else if (JS_KEYWORDS.has(t)) color = C.accentInk;
+      if (/^["'`]/.test(t) || /^\d/.test(t)) color = C.literal;
+      else if (JS_KEYWORDS.has(t)) color = C.keyword;
       else { color = C.ink; weight = 500; }
     }
     nodes.push(<span key={k++} style={{ color, fontWeight: weight }}>{t}</span>);
@@ -110,7 +110,7 @@ function Pieces({ pieces, language }: { pieces: CodePiece[]; language: "python" 
 
 function FileIcon() {
   return (
-    <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-adam-text-tertiary">
+    <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-white/60">
       <path d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5" />
     </svg>
   );
@@ -167,18 +167,18 @@ export default function CodeBlock({
   const removed = diff.filter((r) => r.type === "del").length;
 
   return (
-    <div className="w-full overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.02]">
+    <div className="w-full overflow-hidden rounded-[10px] bg-[#171718] ring-1 ring-white/[0.07]">
       {/* header — file · (diff stat | actions · copy) */}
-      <div className="flex h-10 items-center gap-2 border-b border-white/[0.06] bg-white/[0.02] px-3 text-[12px]">
+      <div className="flex h-10 items-center gap-2 border-b border-white/10 px-3.5 text-[12px]">
         <span className="inline-flex min-w-0 items-center gap-[7px]">
           <FileIcon />
-          <span className="truncate font-mono leading-none text-adam-text-primary">{filename}</span>
+          <span className="truncate font-mono leading-none text-white/60">{filename}</span>
         </span>
 
         {isDiff ? (
-          <span className="ml-auto inline-flex items-center gap-2 font-mono text-[11.5px] leading-none tabular-nums">
-            <span className="text-emerald-400">+{added}</span>
-            <span className="text-red-400">-{removed}</span>
+          <span className="ml-auto inline-flex items-center gap-2 font-mono text-[12px] leading-none tabular-nums">
+            <span className="text-white">+{added}</span>
+            <span className="text-[#FF453A]">-{removed}</span>
           </span>
         ) : (
           <span className="-mr-1 ml-auto flex items-center gap-0.5">
@@ -187,9 +187,9 @@ export default function CodeBlock({
               type="button"
               aria-label="Copy code"
               onClick={copy}
-              className={`flex h-6 items-center gap-1 rounded-md px-1.5 text-[11.5px]
-                font-medium transition-colors duration-100 hover:bg-white/[0.05]
-                ${copied ? "text-emerald-400" : "text-adam-text-tertiary hover:text-adam-text-secondary"}`}
+              className={`flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium
+                transition-colors duration-150 hover:bg-white/[0.06] hover:text-white
+                ${copied ? "text-white" : "text-white/60"}`}
             >
               {copied ? (
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
@@ -203,7 +203,7 @@ export default function CodeBlock({
       </div>
 
       {/* body — equal inset on top / left / right; lines wrap */}
-      <div className="bg-black/20 py-2.5 font-mono text-[11px] leading-[1.7] text-adam-text-secondary">
+      <div className="bg-black/30 py-3 font-mono text-[11px] leading-[1.7] text-white/60">
         {isDiff ? (
           <div className="relative">
             <span className="pointer-events-none absolute inset-y-0 left-5 w-px" style={{ background: C.line }} />
@@ -222,7 +222,7 @@ export default function CodeBlock({
                     <span className="absolute inset-y-0 left-0 w-[3px]" style={{ background: add ? C.green : HATCH }} />
                   )}
                   <span
-                    className={`select-none text-center text-[10.5px]`}
+                    className={`select-none text-center text-[10px]`}
                     style={{ color: add ? C.green : del ? C.red : C.ink3 }}
                   >
                     {num ?? ""}
@@ -239,7 +239,7 @@ export default function CodeBlock({
             <span className="pointer-events-none absolute inset-y-0 left-5 w-px" style={{ background: C.line }} />
             {lines.map((line, i) => (
               <div key={i} className="grid grid-cols-[20px_minmax(0,1fr)] items-start">
-                <span className="select-none text-center text-[10.5px]" style={{ color: C.ink3 }}>
+                <span className="select-none text-center text-[10px]" style={{ color: C.ink3 }}>
                   {i + 1}
                 </span>
                 <code className="break-words whitespace-pre-wrap pr-3 pl-1">{highlight(line, language)}</code>

@@ -39,18 +39,20 @@ export function usePanelLayout(store: AppStore) {
       window.setTimeout(() => {
         setPanelAnimating(false);
         if (key !== "preview") setRotatingKey(null);
-      }, 700);
+      }, 360);
     },
     [],
   );
 
   const hasModel =
-    store.messages.length > 0 || store.isGenerating;
+    store.messages.length > 0 || store.isGenerating || store.sessionLoading;
 
   // Auto-adjust sidebar: open on landing, closed on working page (unless user manually toggled)
   useEffect(() => {
     if (sidebarManuallyToggled.current) return;
-    setSidebarOpen(!hasModel);
+    // Below 900px the sidebar stays collapsed so the page keeps its room
+    // (BitChord hides the sidebar into a drawer on narrow viewports).
+    setSidebarOpen(!hasModel && window.innerWidth >= 900);
   }, [hasModel]);
 
   return {

@@ -46,7 +46,7 @@ const SOURCE_META: Record<ModelSource, string> = {
 // icon stays under the cursor. No shared group hover, so the neighbouring
 // action never expands and steals the click.
 const VERSION_ACTION_LABEL =
-  "max-w-0 overflow-hidden whitespace-nowrap text-right text-[10px] font-medium opacity-0 transition-[margin,max-width,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover/version-action:mr-1.5 group-hover/version-action:max-w-[64px] group-hover/version-action:opacity-100 group-focus/version-action:mr-1.5 group-focus/version-action:max-w-[64px] group-focus/version-action:opacity-100";
+  "max-w-0 overflow-hidden whitespace-nowrap text-right text-[11px] font-medium opacity-0 transition-[margin,max-width,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover/version-action:mr-1.5 group-hover/version-action:max-w-[64px] group-hover/version-action:opacity-100 group-focus/version-action:mr-1.5 group-focus/version-action:max-w-[64px] group-focus/version-action:opacity-100";
 
 /** Relative for recent versions, a short date once it is a week old. */
 function versionTime(iso?: string): string {
@@ -179,13 +179,13 @@ export function IterationHistory({
 
   return (
     <div className="mr-auto w-full max-w-[92%]">
-      <div className="relative overflow-hidden rounded-xl bg-[#202020]/90 ring-1 ring-white/[0.05] backdrop-blur-md">
+      <div className="relative overflow-hidden rounded-[14px] border border-white/10 bg-white/[0.05]">
         {/* Version rail — one row per stored version. */}
         <div
           role="listbox"
           aria-label="Stored versions"
           onKeyDown={handleRailKeyDown}
-          className="max-h-[220px] divide-y divide-white/[0.04] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="max-h-[220px] divide-y divide-white/10 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {iterations.map((it, i) => {
             const isSelectedRow = it.id === selected.id;
@@ -239,29 +239,33 @@ export function IterationHistory({
                   ease: "easeOut",
                 }}
                 className={cn(
-                  "group/row relative flex min-h-10 w-full cursor-pointer items-center gap-2.5 pl-3 pr-2 text-left outline-none transition-colors duration-150 ease-out focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-adam-accent/60",
-                  isSelectedRow ? "bg-white/[0.035]" : "hover:bg-white/[0.03]",
+                  "group/row relative flex min-h-11 w-full cursor-pointer items-center gap-2.5 pl-3 pr-2 text-left outline-none transition-colors duration-150 ease-out focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-white/40",
+                  rowHighlighted
+                    ? "bg-key/15"
+                    : isSelectedRow
+                      ? "bg-key/10"
+                      : "hover:bg-white/[0.06]",
                 )}
               >
                   <span
                     aria-hidden
                     className="relative flex w-4 shrink-0 items-center justify-center self-stretch"
                   >
-                    <span className="absolute inset-y-0 w-px bg-white/[0.07]" />
+                    <span className="absolute inset-y-0 w-px bg-white/[0.08]" />
                     <span
                       className={cn(
                         "relative rounded-full transition-all duration-150",
                         rowHighlighted
-                          ? "h-2 w-2 bg-adam-accent ring-[3px] ring-adam-accent/15"
-                          : "h-1.5 w-1.5 border border-white/20 bg-[#202020]",
+                          ? "h-2 w-2 bg-key ring-[3px] ring-key/20"
+                          : "h-1.5 w-1.5 border border-white/25 bg-white/[0.05]",
                       )}
                     />
                   </span>
 
                   <span
                     className={cn(
-                      "w-7 shrink-0 font-mono text-[13px] font-medium tabular-nums",
-                      rowHighlighted ? "text-adam-accent" : "text-adam-text-tertiary",
+                      "w-7 shrink-0 font-mono text-[12px] font-medium tabular-nums",
+                      rowHighlighted ? "text-key" : "text-white/40",
                     )}
                   >
                     v{it.version}
@@ -269,23 +273,24 @@ export function IterationHistory({
 
                   <span
                     className={cn(
-                      "min-w-0 flex-1 truncate text-[12px] text-adam-text-secondary",
-                      failed && "text-red-300/80",
+                      "min-w-0 flex-1 truncate text-[13px] text-white/60",
+                      rowHighlighted && "text-white",
+                      failed && "text-[#FF453A]",
                     )}
                   >
                     {SOURCE_META[it.source] ?? "Generated"}
                   </span>
 
                   {rowUploading ? (
-                    <span className="flex shrink-0 items-center gap-1 text-[10px] text-adam-accent">
+                    <span className="flex shrink-0 items-center gap-1 text-[11px] text-white">
                       <Loader2 className="h-3 w-3 animate-spin" />
                       Storing…
                     </span>
                   ) : rowPreviewLoading ? (
-                    <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-adam-text-tertiary/70" />
+                    <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-white/40" />
                   ) : (
                     <span
-                      className="shrink-0 text-[10.5px] tabular-nums text-adam-text-tertiary/70"
+                      className={`shrink-0 text-[11px] tabular-nums ${rowPreviewing ? "text-key" : "text-white/40"}`}
                       title={fullTime(it.createdAt)}
                     >
                       {rowPreviewing ? "previewing" : versionTime(it.createdAt)}
@@ -312,7 +317,7 @@ export function IterationHistory({
                                 ? "Legacy version — cannot be rewound safely"
                                 : undefined
                       }
-                      className="group/version-action flex h-6 items-center rounded-md px-1.5 text-adam-text-tertiary transition-colors hover:bg-white/[0.05] hover:text-adam-text-primary disabled:cursor-not-allowed disabled:opacity-35"
+                      className="group/version-action flex h-7 items-center rounded-full px-1.5 text-white/60 transition-colors duration-150 hover:bg-white/[0.08] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
                     >
                       <span className={VERSION_ACTION_LABEL}>Rollback</span>
                       <History className="h-3.5 w-3.5" />
@@ -326,8 +331,8 @@ export function IterationHistory({
         {storageMessage && (
           <div
             className={cn(
-              "flex items-center gap-1.5 border-t border-white/[0.04] px-3 py-1.5 text-[10px]",
-              selected.uploadStatus === "failed" ? "text-red-300/75" : "text-adam-accent/70",
+              "flex items-center gap-1.5 border-t border-white/10 px-3.5 py-2 text-[11px]",
+              selected.uploadStatus === "failed" ? "text-[#FF453A]" : "text-white/60",
             )}
             title={selected.uploadError || undefined}
           >
@@ -337,7 +342,7 @@ export function IterationHistory({
         )}
 
         {showArtifacts && (
-          <div className="border-t border-white/[0.045]">
+          <div className="border-t border-white/10">
             <RootHashes
               hashes={selected.rootHashes}
               txSeqs={selected.txSeqs ?? undefined}
@@ -349,7 +354,7 @@ export function IterationHistory({
               authHeaders={authHeaders}
               loading={isUploading}
               progress={isUploading ? progress : undefined}
-              className="mt-0 bg-transparent ring-0"
+              className="mt-0 rounded-none border-0 bg-transparent"
             />
           </div>
         )}

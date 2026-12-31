@@ -30,24 +30,7 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
   const hasWarnings = warnings.length > 0;
   const qa = inspection.qa;
   const qaFailed = qa?.enabled === true && qa.passed === false;
-  const isClean =
-    inspection.is_valid !== false &&
-    inspection.brep_valid !== false &&
-    inspection.is_watertight !== false &&
-    inspection.mesh_manifold !== false &&
-    !hasErrors &&
-    !hasWarnings &&
-    !qaFailed &&
-    inspection.all_clear !== false;
-
   const invalid = inspection.is_valid === false;
-  const status = invalid
-    ? { text: 'Invalid geometry', dot: 'bg-red-400', cls: 'text-red-400' }
-    : isClean
-      ? { text: 'Valid solid', dot: 'bg-emerald-400', cls: 'text-adam-text-primary' }
-      : hasErrors
-        ? { text: 'Validation errors', dot: 'bg-red-400', cls: 'text-red-400' }
-        : { text: 'Needs review', dot: 'bg-yellow-400', cls: 'text-adam-text-primary' };
 
   const visionChecking = inspection.visionChecking;
   const visionVerified = inspection.visionVerified;
@@ -72,59 +55,49 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
   }
 
   return (
-    <div className="flex flex-col gap-3 px-4 pb-4 pt-3">
-      {/* Quiet status line */}
-      {size && (
-        <div className="flex items-center gap-2">
-          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${status.dot}`} />
-          <span className={`text-[11.5px] font-medium tracking-[-0.005em] ${status.cls}`}>
-            {status.text}
-          </span>
-        </div>
-      )}
-
+    <div className="flex flex-col gap-2.5 px-2 pb-1 pt-1">
       {/* Geometry summary card */}
       {size && (
-        <div className="overflow-hidden rounded-xl border border-white/[0.055] bg-white/[0.018]">
-          <div className="flex items-start justify-between gap-3 px-3.5 pb-2.5 pt-3">
+        <div className="overflow-hidden rounded-[10px] bg-white/[0.04] ring-1 ring-white/[0.06]">
+          <div className="flex items-start justify-between gap-3 px-3.5 pb-3 pt-3.5">
             <div>
-              <div className="text-[9px] font-medium uppercase tracking-[0.16em] text-adam-text-tertiary">
+              <div className="heading-section">
                 Dimensions
               </div>
-              <div className="mt-1 font-mono text-[17px] font-medium leading-none tracking-[-0.02em] tabular-nums text-adam-text-primary">
+              <div className="mt-2 font-display text-[20px] font-semibold leading-none tabular-nums text-white">
                 {size.map((s, i) => (
                   <span key={i}>
                     {i > 0 && (
-                      <span className="mx-1.5 text-[11px] font-normal text-adam-text-tertiary">×</span>
+                      <span className="mx-1.5 text-[12px] font-normal text-white/40">×</span>
                     )}
                     {formatDim(s)}
                   </span>
                 ))}
-                <span className="ml-1.5 text-[10px] font-normal tracking-normal text-adam-text-tertiary">
+                <span className="ml-1.5 text-[11px] font-normal tracking-normal text-white/60">
                   mm
                 </span>
               </div>
             </div>
             {inspection.shape_type && (
-              <span className="mt-0.5 rounded-md bg-white/[0.04] px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] text-adam-text-tertiary">
+              <span className="mt-0.5 rounded-[5px] bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase leading-none tracking-[0.1em] text-white/50">
                 {inspection.shape_type}
               </span>
             )}
           </div>
 
-          <div className="grid grid-cols-[1.35fr_1fr_1fr] border-t border-white/[0.05]">
+          <div className="grid grid-cols-[1.35fr_1fr_1fr] border-t border-white/10">
             {metrics.map((m, i) => (
               <div
                 key={m.label}
-                className={`min-w-0 px-3 py-2.5 ${i > 0 ? 'border-l border-white/[0.05]' : ''}`}
+                className={`min-w-0 px-3 py-2.5 ${i > 0 ? 'border-l border-white/10' : ''}`}
               >
-                <div className="text-[9px] font-medium uppercase tracking-[0.14em] text-adam-text-tertiary">
+                <div className="heading-caption">
                   {m.label}
                 </div>
-                <div className="mt-0.5 whitespace-nowrap font-mono text-[12.5px] tabular-nums text-adam-text-primary">
+                <div className="mt-1.5 whitespace-nowrap font-display text-[13px] font-semibold tabular-nums leading-none text-white">
                   {m.value}
                   {m.unit && (
-                    <span className="ml-1 text-[9.5px] font-normal text-adam-text-tertiary">
+                    <span className="ml-1 text-[10px] font-normal tracking-normal text-white/60">
                       {m.unit}
                     </span>
                   )}
@@ -135,11 +108,11 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
 
           {(inspection.solid_count !== undefined ||
             (inspection.is_closed !== undefined && inspection.is_closed !== null)) && (
-            <div className="flex items-center gap-4 border-t border-white/[0.05] bg-white/[0.01] px-3.5 py-1.5 text-[10px] text-adam-text-tertiary">
+            <div className="flex items-center gap-4 border-t border-white/10 px-3.5 py-2 text-[11px] text-white/60">
               {inspection.solid_count !== undefined && (
                 <span>
                   Solids{' '}
-                  <span className="font-mono tabular-nums text-adam-text-secondary">
+                  <span className="font-mono tabular-nums text-white/90">
                     {inspection.solid_count}
                   </span>
                 </span>
@@ -148,8 +121,8 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
                 <span>
                   Closed{' '}
                   <span
-                    className={`font-mono ${
-                      inspection.is_closed ? 'text-adam-text-secondary' : 'text-red-400'
+                    className={`font-mono tabular-nums ${
+                      inspection.is_closed ? 'text-white/90' : 'text-[#FF453A]'
                     }`}
                   >
                     {inspection.is_closed ? 'Yes' : 'No'}
@@ -163,18 +136,18 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
 
       {/* Verification + topology facts, one quiet row */}
       {(checks.length > 0 || betti) && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px]">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px]">
           {checks.map((c) => (
             <span
               key={c.label}
-              className={`inline-flex items-center gap-1 tracking-[-0.005em] ${
-                c.ok ? 'text-adam-text-secondary' : 'text-red-400'
+              className={`inline-flex items-center gap-1 ${
+                c.ok ? 'text-white/80' : 'text-[#FF453A]'
               }`}
             >
               {c.ok ? (
-                <Check className="h-2.5 w-2.5 text-emerald-400" strokeWidth={2.5} />
+                <Check className="h-3 w-3 text-white" strokeWidth={2.5} />
               ) : (
-                <XCircle className="h-2.5 w-2.5" />
+                <XCircle className="h-3 w-3" />
               )}
               {c.label}
             </span>
@@ -182,7 +155,7 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
           {betti && (
             <span
               title="Betti numbers: b₀ = connected components, b₁ = through-holes / loops, b₂ = enclosed cavities"
-              className="ml-auto font-mono text-[9.5px] tabular-nums text-adam-text-tertiary"
+              className="ml-auto font-mono text-[10px] tabular-nums text-white/40"
             >
               b₀ {betti.b0} · b₁ {betti.b1} · b₂ {betti.b2}
             </span>
@@ -193,15 +166,15 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
       {/* Reference-free topology QA (optional contract) */}
       {qa?.enabled && (
         <div
-          className={`rounded-lg border px-2.5 py-2 text-[10px] ${
+          className={`rounded-[10px] border px-3 py-2.5 text-[11px] ${
             qa.passed
-              ? 'border-white/[0.06] bg-white/[0.015] text-adam-text-secondary'
-              : 'border-yellow-400/15 bg-yellow-400/[0.04] text-yellow-400/95'
+              ? 'border-white/10 bg-white/[0.05] text-white/60'
+              : 'border-[#FFD60A]/20 bg-[#FFD60A]/[0.06] text-[#FFD60A]'
           }`}
         >
-          <div className="mb-1 flex items-center gap-1.5 font-medium">
+          <div className="mb-1.5 flex items-center gap-1.5 font-medium">
             {qa.passed ? (
-              <CheckCircle className="h-3 w-3 text-emerald-400" />
+              <CheckCircle className="h-3 w-3 text-white" />
             ) : (
               <AlertTriangle className="h-3 w-3" />
             )}
@@ -214,7 +187,7 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
                   : 'mismatch (valid solid; topology differs)'}
             </span>
           </div>
-          <div className="space-y-0.5 font-mono text-[9.5px]">
+          <div className="space-y-0.5 font-mono text-[10px]">
             {(qa.checks || []).map((check) => (
               <div key={check.axis} className={check.passed ? 'opacity-65' : 'font-semibold'}>
                 {check.axis}: expected {check.expected}, actual {check.actual}
@@ -227,14 +200,14 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
 
       {/* Errors */}
       {hasErrors && (
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           {errors.map((err, i) => (
             <div
               key={i}
-              className="flex items-start gap-1.5 rounded-lg border border-red-400/15 bg-red-400/[0.04] px-2.5 py-1.5 text-[10px] text-red-400/95"
+              className="flex items-start gap-2 rounded-[10px] border border-[#FF453A]/20 bg-[#FF453A]/[0.07] px-3 py-2 text-[11px] leading-snug text-[#FF453A]"
             >
               <XCircle className="mt-0.5 h-3 w-3 shrink-0" />
-              <span className="leading-snug">{err}</span>
+              <span>{err}</span>
             </div>
           ))}
         </div>
@@ -242,27 +215,27 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
 
       {/* Warnings */}
       {hasWarnings && (
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           {warnings.map((warn, i) => (
             <div
               key={i}
-              className="flex items-start gap-1.5 rounded-lg border border-yellow-400/15 bg-yellow-400/[0.04] px-2.5 py-1.5 text-[10px] text-yellow-400/95"
+              className="flex items-start gap-2 rounded-[10px] border border-[#FFD60A]/20 bg-[#FFD60A]/[0.06] px-3 py-2 text-[11px] leading-snug text-[#FFD60A]"
             >
               <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
-              <span className="leading-snug">{warn}</span>
+              <span>{warn}</span>
             </div>
           ))}
         </div>
       )}
 
       {invalid && !hasVision && size && !hasErrors && (
-        <div className="flex items-start gap-1.5 rounded-lg border border-red-400/15 bg-red-400/[0.04] px-2.5 py-1.5 text-[10px] text-red-400/95">
+        <div className="flex items-start gap-2 rounded-[10px] border border-[#FF453A]/20 bg-[#FF453A]/[0.07] px-3 py-2 text-[11px] leading-snug text-[#FF453A]">
           <XCircle className="mt-0.5 h-3 w-3 shrink-0" />
           <span>Invalid solid — review validation errors before fabrication.</span>
         </div>
       )}
       {inspection.is_valid !== false && (hasWarnings || qaFailed) && !hasVision && (
-        <div className="flex items-start gap-1.5 rounded-lg border border-yellow-400/15 bg-yellow-400/[0.04] px-2.5 py-1.5 text-[10px] text-yellow-400/95">
+        <div className="flex items-start gap-2 rounded-[10px] border border-[#FFD60A]/20 bg-[#FFD60A]/[0.06] px-3 py-2 text-[11px] leading-snug text-[#FFD60A]">
           <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
           <span>
             {qaFailed && !hasWarnings
@@ -276,21 +249,21 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
       {hasVision && (
         <div className="space-y-1.5">
           {visionChecking && (
-            <div className="flex items-center gap-1.5 rounded-lg border border-adam-accent/15 bg-adam-accent/[0.04] px-2.5 py-1.5 text-[10px] text-adam-accent">
-              <Eye className="h-3 w-3 animate-pulse" />
+            <div className="flex items-center gap-2 rounded-[10px] border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] text-white/85">
+              <Eye className="h-3 w-3 animate-pulse text-white" />
               <span>Visually inspecting rendered model...</span>
             </div>
           )}
           {visionVerified && !visionChecking && (
-            <div className="flex items-center gap-1.5 rounded-lg border border-white/[0.06] bg-white/[0.015] px-2.5 py-1.5 text-[10px] text-adam-text-secondary">
-              <Eye className="h-3 w-3 text-emerald-400" />
+            <div className="flex items-center gap-2 rounded-[10px] border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] text-white/85">
+              <Eye className="h-3 w-3 text-white" />
               <span>Vision-verified — model matches request</span>
             </div>
           )}
           {visionVerified === false && !visionChecking && (
-            <div className="flex items-start gap-1.5 rounded-lg border border-yellow-400/15 bg-yellow-400/[0.04] px-2.5 py-1.5 text-[10px] text-yellow-400/95">
+            <div className="flex items-start gap-2 rounded-[10px] border border-[#FFD60A]/20 bg-[#FFD60A]/[0.06] px-3 py-2 text-[11px] leading-snug text-[#FFD60A]">
               <EyeOff className="mt-0.5 h-3 w-3 shrink-0" />
-              <span className="leading-snug">
+              <span>
                 {visionFeedback || 'Vision check found issues — self-correcting...'}
               </span>
             </div>

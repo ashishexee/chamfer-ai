@@ -203,8 +203,8 @@ export function ClarificationMessage({ questions, onSubmit, isGenerating }: Clar
       className="flex w-full items-center gap-3 py-1"
       style={{ animation: 'pop-in 260ms cubic-bezier(0.23,1,0.32,1) both' }}
     >
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/10 py-1 pl-1 pr-2.5 text-[12.5px] font-medium text-emerald-400">
-        <span className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-emerald-400 text-adam-neutral-950">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-key/[0.12] py-1 pl-1 pr-2.5 text-[12px] font-medium text-key ring-1 ring-key/25">
+        <span className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-key text-white">
           <Check className="h-2.5 w-2.5" strokeWidth={3} />
         </span>
         Answers sent
@@ -213,19 +213,19 @@ export function ClarificationMessage({ questions, onSubmit, isGenerating }: Clar
   );
 
   return (
-    <div className="overflow-hidden rounded-xl border border-white/[0.06] bg-gradient-to-b from-white/[0.03] to-white/[0.015] backdrop-blur-md shadow-[0_8px_24px_-16px_rgba(0,0,0,0.6)]">
-      <div className="flex items-center gap-2.5 border-b border-white/[0.05] bg-white/[0.02] px-3.5 py-3">
-        <span className="font-title text-[11px] font-bold tracking-[0.14em] text-white">SPECIFICATIONS NEEDED</span>
-        <span className="ml-auto rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-semibold tabular-nums text-adam-text-secondary ring-1 ring-white/[0.06]">
+    <div className="overflow-hidden rounded-[14px] bg-white/[0.05] shadow-card ring-1 ring-white/10">
+      <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-3">
+        <span className="heading-section">Specifications needed</span>
+        <span className="ml-auto rounded-full bg-key/[0.12] px-2.5 py-0.5 text-[10px] font-medium tabular-nums text-key">
           {sent ? 'Sent' : `${answeredCount}/${questions.length} answered`}
         </span>
       </div>
 
       {sent ? (
-        <div className="px-3.5 py-3">{sentPill}</div>
+        <div className="px-4 py-3.5">{sentPill}</div>
       ) : (
         <>
-          <div className="px-3.5 py-3">
+          <div className="px-4 py-4">
             {/* sliding viewport — height animates to the active question */}
             <div
               className="overflow-hidden"
@@ -258,10 +258,10 @@ export function ClarificationMessage({ questions, onSubmit, isGenerating }: Clar
                       aria-hidden={active ? undefined : true}
                       style={questionStyle}
                     >
-                      <span className="block text-[13.5px] font-medium leading-snug text-adam-text-primary">
+                      <span className="block text-[14px] font-medium leading-snug text-white">
                         {question.question}
                       </span>
-                      <div className="mt-2 flex flex-col gap-0.5">
+                      <div className="mt-3 flex flex-col gap-1.5">
                         {question.options.map((opt, i) => {
                           const on = picked.includes(i);
                           return (
@@ -273,28 +273,28 @@ export function ClarificationMessage({ questions, onSubmit, isGenerating }: Clar
                               disabled={isGenerating}
                               onClick={() => { if (active) toggle(i); }}
                               className={cn(
-                                '-mx-1.5 flex items-center gap-2 rounded-lg px-1.5 py-1 text-left transition-colors duration-100 hover:bg-white/[0.04]',
+                                'flex w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors duration-150',
+                                on
+                                  ? 'border-key bg-key text-white shadow-[0_4px_16px_rgba(var(--key-rgb),0.25)]'
+                                  : 'border-white/10 bg-white/[0.05] text-white hover:border-key/30 hover:bg-key/10',
                                 !active && 'pointer-events-none',
                                 isGenerating && 'cursor-not-allowed opacity-50',
                               )}
                             >
                               <span
                                 className={cn(
-                                  'flex h-4 w-4 shrink-0 items-center justify-center rounded-full transition-all duration-200',
+                                  'flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full transition-colors duration-150',
                                   on
-                                    ? 'bg-adam-accent shadow-[0_0_8px_rgba(249,181,132,0.35)]'
-                                    : 'text-transparent shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.16)]',
+                                    ? 'bg-white text-key'
+                                    : 'border border-white/25 text-transparent',
                                 )}
                               >
-                                <span
-                                  className="h-1.5 w-1.5 rounded-full bg-white transition-transform duration-200"
-                                  style={{ transform: on ? 'scale(1)' : 'scale(0)' }}
-                                />
+                                <Check className="h-2.5 w-2.5" strokeWidth={3} />
                               </span>
                               <span
                                 className={cn(
-                                  'text-[13px] leading-none transition-colors duration-200',
-                                  on ? 'text-white' : 'text-adam-text-secondary',
+                                  'text-[13px] leading-[18px] transition-colors duration-150',
+                                  on ? 'font-medium text-white' : 'text-white/90',
                                 )}
                               >
                                 {opt}
@@ -305,7 +305,8 @@ export function ClarificationMessage({ questions, onSubmit, isGenerating }: Clar
                         {/* "Something else…" custom answer row */}
                         <label
                           className={cn(
-                            '-mx-1.5 flex items-center gap-2 rounded-lg px-1.5 py-1 transition-colors duration-100 hover:bg-white/[0.04] focus-within:bg-white/[0.04]',
+                            'flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2.5 transition-colors duration-150 focus-within:border-key/50 focus-within:bg-key/[0.06]',
+                            custom[qIdx]?.trim() && 'border-key/50',
                             !active && 'pointer-events-none',
                             isGenerating && 'opacity-50',
                           )}
@@ -313,16 +314,13 @@ export function ClarificationMessage({ questions, onSubmit, isGenerating }: Clar
                           <span
                             aria-hidden="true"
                             className={cn(
-                              'flex h-4 w-4 shrink-0 items-center justify-center rounded-full transition-all duration-200',
+                              'flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full transition-colors duration-150',
                               custom[qIdx]?.trim()
-                                ? 'bg-adam-accent shadow-[0_0_8px_rgba(249,181,132,0.35)]'
-                                : 'text-transparent shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.16)]',
+                                ? 'bg-key text-white'
+                                : 'border border-white/25 text-transparent',
                             )}
                           >
-                            <span
-                              className="h-1.5 w-1.5 rounded-full bg-white transition-transform duration-200"
-                              style={{ transform: custom[qIdx]?.trim() ? 'scale(1)' : 'scale(0)' }}
-                            />
+                            <Check className="h-2.5 w-2.5" strokeWidth={3} />
                           </span>
                           <input
                             value={custom[qIdx] ?? ''}
@@ -341,7 +339,7 @@ export function ClarificationMessage({ questions, onSubmit, isGenerating }: Clar
                             placeholder="Something else…"
                             aria-label="Custom answer"
                             disabled={isGenerating}
-                            className="min-w-0 flex-1 bg-transparent pl-1.5 text-[13px] text-white outline-none placeholder:text-adam-text-tertiary disabled:cursor-not-allowed"
+                            className="min-w-0 flex-1 bg-transparent text-[13px] leading-[18px] text-white outline-none placeholder:text-white/40 disabled:cursor-not-allowed"
                           />
                         </label>
                       </div>
@@ -353,19 +351,19 @@ export function ClarificationMessage({ questions, onSubmit, isGenerating }: Clar
           </div>
 
           {/* footer — odometer step counter + pill actions */}
-          <div className="flex items-center justify-between gap-3 border-t border-white/[0.05] bg-white/[0.015] px-3.5 py-2.5">
-            <div className="flex items-center gap-1 text-adam-text-tertiary">
+          <div className="flex items-center justify-between gap-3 border-t border-white/10 px-4 py-3">
+            <div className="flex items-center gap-1 text-white/60">
               <button
                 type="button"
                 aria-label="Previous question"
                 disabled={qi <= 0}
                 onClick={() => goTo(qi - 1)}
-                className="flex h-[18px] w-[18px] items-center justify-center rounded-[5px] transition-colors duration-100 enabled:hover:text-adam-text-primary disabled:opacity-30"
+                className="flex h-7 w-7 items-center justify-center rounded-full transition-colors duration-150 enabled:hover:bg-white/[0.06] enabled:hover:text-white disabled:opacity-30"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
               </button>
               <span
-                className="inline-flex items-center text-[12px] font-medium tabular-nums text-adam-text-tertiary"
+                className="inline-flex items-center px-0.5 text-[12px] font-medium tabular-nums text-white/60"
                 style={{ letterSpacing: '-0.1px', lineHeight: 1 }}
               >
                 <RollingDigits value={`${qi + 1} / ${questions.length}`} />
@@ -375,19 +373,19 @@ export function ClarificationMessage({ questions, onSubmit, isGenerating }: Clar
                 aria-label="Next question"
                 disabled={last}
                 onClick={() => goTo(qi + 1)}
-                className="flex h-[18px] w-[18px] items-center justify-center rounded-[5px] transition-colors duration-100 enabled:hover:text-adam-text-primary disabled:opacity-30"
+                className="flex h-7 w-7 items-center justify-center rounded-full transition-colors duration-150 enabled:hover:bg-white/[0.06] enabled:hover:text-white disabled:opacity-30"
               >
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               <button
                 type="button"
                 disabled={isGenerating}
                 onClick={last ? handleAllDecide : () => goTo(qi + 1)}
                 title={last ? 'Submit without answering — the model picks sensible defaults' : 'Skip this question'}
-                className="rounded-full px-2.5 py-1 text-[12px] font-medium text-adam-text-tertiary transition-colors duration-150 hover:text-adam-text-primary disabled:opacity-50"
+                className="h-8 rounded-full px-3 text-[12px] font-medium text-white/60 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white disabled:opacity-50"
               >
                 {last ? 'Let model decide' : 'Skip'}
               </button>
@@ -396,7 +394,7 @@ export function ClarificationMessage({ questions, onSubmit, isGenerating }: Clar
                 disabled={!hasAnswer || isGenerating}
                 onClick={advance}
                 className={cn(
-                  'rounded-full bg-adam-accent px-3 py-1 text-[12px] font-semibold text-white transition-colors duration-150 hover:bg-adam-accent/90',
+                  'h-8 rounded-full bg-key px-4 text-[12px] font-semibold text-white transition-colors duration-150 hover:opacity-90',
                   'disabled:cursor-not-allowed disabled:opacity-40',
                 )}
               >
