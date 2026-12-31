@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Plus, LogOut, Wallet, Copy, Check, Search, X, ChevronsUpDown, PanelLeftClose, PanelLeftOpen, Pencil, Download, MessageSquare, Settings, Loader2 } from 'lucide-react';
+import { Plus, LogOut, Wallet, Copy, Check, Search, X, ChevronsUpDown, PanelLeftClose, PanelLeftOpen, Pencil, Download, Settings, Loader2 } from 'lucide-react';
 import { WalletAvatar } from '@/components/layout/WalletAvatar';
 import { NutIcon } from '@/components/hardware/NutIcon';
 import { GlideMenu } from '@/components/ui/glide-menu';
@@ -267,19 +267,12 @@ export function Sidebar({
                             data-row
                             data-row-key={s.id}
                             title={s.title}
-                            className={`group/row relative z-10 flex h-9 w-full items-center gap-2.5 rounded-[11px] px-2.5 text-left transition-colors duration-150 ${
+                            className={`group/row relative z-10 flex h-9 w-full items-center gap-2 rounded-[11px] px-3 text-left transition-colors duration-150 ${
                               active
                                 ? 'text-white'
                                 : 'text-[color:var(--systemPrimary)] hover:text-white'
                             }`}
                           >
-                            <span className={`${navIcon} ${active ? navIconActive : navIconIdle}`}>
-                              {loading ? (
-                                <Loader2 className="h-[15px] w-[15px] animate-spin" />
-                              ) : (
-                                <MessageSquare className="h-[16px] w-[16px]" strokeWidth={1.9} />
-                              )}
-                            </span>
                             {renamingId === s.id ? (
                               <>
                                 <input
@@ -335,6 +328,9 @@ export function Sidebar({
                                 >
                                   {s.title}
                                 </button>
+                                {loading && (
+                                  <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-key" />
+                                )}
                                 <button
                                   type="button"
                                   onClick={() => startRename(s)}
