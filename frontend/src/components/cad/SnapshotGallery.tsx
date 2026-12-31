@@ -27,14 +27,14 @@ export function SnapshotGallery({ snapshots }: SnapshotGalleryProps) {
           <button
             key={view}
             onClick={() => setSelected(view)}
-            className="group relative flex flex-col overflow-hidden rounded-xl border border-white/10 bg-white/[0.05] text-left transition-colors duration-150 hover:border-white/20"
+            className="group relative flex flex-col overflow-hidden rounded-xl border border-white/10 bg-white/[0.05] text-left transition-colors duration-150 hover:border-[#FA586A]/40"
           >
             <div
               className="flex h-20 w-full items-center justify-center"
               dangerouslySetInnerHTML={{ __html: svg }}
             />
             <div className="w-full border-t border-white/10 px-2 py-1.5">
-              <span className="block truncate text-[10px] font-medium uppercase leading-none tracking-[0.06em] text-white/60 transition-colors duration-150 group-hover:text-white">
+              <span className="block truncate text-[10px] font-medium uppercase leading-none tracking-[0.06em] text-white/60 transition-colors duration-150 group-hover:text-[#FA586A]">
                 {viewLabels[view] || view}
               </span>
             </div>
@@ -50,7 +50,7 @@ export function SnapshotGallery({ snapshots }: SnapshotGalleryProps) {
           <div className="relative max-h-full max-w-4xl rounded-[14px] bg-page p-4 shadow-[0_12px_40px_var(--dialogShadowColor)]">
             <div className="mb-3 flex items-center justify-between gap-4">
               <span className="flex items-center gap-2 font-display text-[13px] font-semibold text-white">
-                <Eye className="h-4 w-4 text-white/60" /> {viewLabels[selected] || selected} View
+                <Eye className="h-4 w-4 text-[#FA586A]" /> {viewLabels[selected] || selected} View
               </span>
               <button
                 onClick={() => setSelected(null)}

@@ -185,22 +185,22 @@ export function ProviderSelector({ selected, onSelect, requireVision = false }: 
   const centralProviders = visibleProviders.filter(p => !p.isZeroG);
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="relative min-w-0">
       <button
         ref={buttonRef}
         onClick={() => (open ? close() : setOpen(true))}
         className={cn(
-          'flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium outline-none transition-colors duration-150',
+          'flex h-8 min-w-0 max-w-full shrink items-center gap-1 overflow-hidden rounded-full px-2 text-[12px] font-medium outline-none transition-colors duration-150',
           open
-            ? 'bg-white/[0.08] text-white'
+            ? 'bg-[#FA586A]/[0.12] text-white'
             : 'text-white/60 hover:bg-white/[0.06] hover:text-white'
         )}
       >
-        <span className="max-w-[150px] truncate whitespace-nowrap">
+        <span className="block min-w-0 max-w-[150px] truncate whitespace-nowrap">
           {selectedProvider?.name?.split(' (')[0] || 'Model'}
         </span>
         <ChevronDown className={cn(
-          "w-3.5 h-3.5 transition-transform duration-200 opacity-70",
+          "selector-chevron h-3.5 w-3.5 shrink-0 transition-transform duration-200 opacity-70",
           open && "rotate-180"
         )} />
       </button>

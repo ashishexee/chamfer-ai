@@ -278,7 +278,7 @@ export function PreviewPanel({
               <div className="absolute inset-0 rounded-[20px] bg-white/[0.06] ring-1 ring-white/10" />
               <div className="absolute inset-7 rounded-[14px] bg-white/[0.05] ring-1 ring-white/[0.07]" />
               <div className="absolute inset-0 overflow-hidden rounded-[20px]">
-                <div className="absolute inset-y-0 left-0 w-full animate-shimmer bg-gradient-to-r from-transparent via-white/[0.10] to-transparent" />
+                <div className="absolute inset-y-0 left-0 w-full animate-shimmer bg-gradient-to-r from-transparent via-[#FA586A]/25 to-transparent" />
               </div>
             </div>
             <span className="mt-5 type-callout-medium text-white/60">
@@ -291,7 +291,7 @@ export function PreviewPanel({
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
             <div className="glass-hud mb-4 flex h-16 w-16 items-center justify-center rounded-[16px]">
               <svg
-                className="h-8 w-8 text-white/60"
+                className="h-8 w-8 text-[#FA586A]"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"

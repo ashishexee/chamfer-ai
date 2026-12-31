@@ -152,8 +152,8 @@ export function ChatInput({
         'relative flex flex-col overflow-hidden border bg-page transition-[border-color,background-color] duration-150',
         hero ? 'gap-1.5 rounded-[24px] p-3' : 'gap-1 rounded-[22px] p-2.5',
         isFocused
-          ? 'border-white/30'
-          : 'border-white/[0.15] hover:border-white/[0.22]',
+          ? 'border-[#FA586A]/70 shadow-[0_0_0_3px_rgba(250,88,106,0.12)]'
+          : 'border-white/[0.15] hover:border-white/[0.25]',
       )}
     >
       {/* Drag-to-resize grip */}
@@ -221,22 +221,23 @@ export function ChatInput({
       )}
 
       {/* Controls row */}
-      <div className={cn('flex items-center gap-1', hero ? 'px-1 pb-0.5' : 'px-0.5')}>
+      <div className={cn('composer-controls flex items-center gap-1', hero ? 'px-1 pb-0.5' : 'px-0.5')}>
         {providerSupportsVision && (
           <>
             <button
               onClick={() => fileInputRef.current?.click()}
               aria-label="Upload reference images"
               className={cn(
-                'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium leading-[15px] transition-colors duration-150',
+                'inline-flex h-8 shrink-0 items-center justify-center rounded-full text-[12px] font-medium leading-[15px] transition-colors duration-150',
+                hero ? 'gap-1.5 px-2.5' : 'w-8 px-0',
                 images.length > 0
-                  ? 'bg-white/[0.12] text-white'
+                  ? 'bg-[#FA586A]/15 text-[#FF8A98]'
                   : 'text-white/60 hover:bg-white/[0.05] hover:text-white'
               )}
               title="Upload reference images"
             >
-              <ImagePlus className="h-4 w-4" strokeWidth={2} />
-              Image
+              <ImagePlus className="h-4 w-4 shrink-0" strokeWidth={2} />
+              {hero && 'Image'}
             </button>
             <input
               ref={fileInputRef}
@@ -249,7 +250,7 @@ export function ChatInput({
           </>
         )}
 
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex min-w-0 shrink items-center gap-1">
           <ProviderSelector selected={provider} onSelect={setProvider} requireVision={images.length > 0} />
           <ReasoningSelector provider={provider} value={reasoningEffort} onChange={setReasoningEffort} />
           <button
@@ -259,9 +260,9 @@ export function ChatInput({
             className={cn(
               'ml-1 grid size-8 shrink-0 place-items-center rounded-full transition-[background-color,opacity,transform] duration-150 enabled:active:scale-[0.95]',
               isGenerating
-                ? 'bg-white text-black hover:opacity-90'
+                ? 'bg-[#FA233B] text-white hover:opacity-90'
                 : canSend && isConnected
-                  ? 'bg-white text-black hover:opacity-90'
+                  ? 'bg-[#FA586A] text-white hover:bg-[#FF5F7A]'
                   : 'cursor-not-allowed bg-white/[0.10] text-white/40'
             )}
             title={!isConnected ? 'Please connect your wallet first' : isGenerating ? 'Stop generation' : ''}

@@ -1,3 +1,4 @@
+import { Sparkles } from "lucide-react";
 import { NutIcon } from "@/components/hardware/NutIcon";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { PreviewPanel } from "@/components/layout/PreviewPanel";
@@ -132,8 +133,12 @@ export default function App() {
                 <div className="flex w-full flex-1 flex-col overflow-y-auto">
                   {/* Page header — report §1: 34/40 title at the 40px page gutter. */}
                   <div className="shrink-0 px-6 pt-8 md:px-10">
+                    <span className="mb-3 inline-flex items-center gap-2 rounded-full bg-[#FA586A]/[0.12] px-3 py-1 type-subhead-emphasized uppercase tracking-[0.12em] text-[#FF8A98] ring-1 ring-[#FA586A]/25">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#FA586A]" />
+                      AI-powered CAD
+                    </span>
                     <h1 className="type-header-emphasized text-[color:var(--systemPrimary)]">
-                      New Design
+                      New <span className="text-[#FA586A]">Design</span>
                     </h1>
                     <p className="mt-1 max-w-[560px] type-body-reduced text-[color:var(--systemSecondary)]">
                       Describe a part in plain language. Chamfer turns it into a parametric CAD model you can inspect, tune, and export.
@@ -170,8 +175,9 @@ export default function App() {
                             key={s}
                             type="button"
                             onClick={() => store.setPrompt(s)}
-                            className="inline-flex h-[34px] items-center rounded-full bg-white/[0.10] px-4 type-body-reduced font-medium text-[color:var(--systemPrimary)] transition-[background-color,transform] duration-150 hover:bg-white/[0.14] active:scale-[0.98]"
+                            className="inline-flex h-[34px] items-center gap-2 rounded-full bg-white/[0.10] px-4 type-body-reduced font-medium text-[color:var(--systemPrimary)] transition-[background-color,transform] duration-150 hover:bg-[#FA586A]/15 active:scale-[0.98]"
                           >
+                            <Sparkles className="h-3.5 w-3.5 text-[#FA586A]" strokeWidth={2} />
                             {s}
                           </button>
                         ))}
@@ -226,7 +232,7 @@ export default function App() {
                       togglePanel("chat", chatPanelRef);
                     }}
                     title={collapsed.chat ? "Show chat" : "Hide chat"}
-                    className="glass-pill pointer-events-auto absolute top-1/2 left-full flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-white/60 outline-none transition-[color,transform] duration-150 hover:text-white active:scale-95"
+                    className="glass-pill pointer-events-auto absolute top-1/2 left-full flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-white/60 outline-none transition-[color,transform] duration-150 hover:text-[#FA586A] active:scale-95"
                   >
                     <NutIcon
                       className="h-[18px] w-[18px]"
@@ -268,7 +274,7 @@ export default function App() {
                       togglePanel("right", rightPanelRef);
                     }}
                     title={collapsed.right ? "Show inspect" : "Hide inspect"}
-                    className="glass-pill pointer-events-auto absolute top-1/2 left-0 flex h-8 w-8 -translate-x-full -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-white/60 outline-none transition-[color,transform] duration-150 hover:text-white active:scale-95"
+                    className="glass-pill pointer-events-auto absolute top-1/2 left-0 flex h-8 w-8 -translate-x-full -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-white/60 outline-none transition-[color,transform] duration-150 hover:text-[#FA586A] active:scale-95"
                   >
                     <NutIcon
                       className="h-[18px] w-[18px]"

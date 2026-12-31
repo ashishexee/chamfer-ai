@@ -27,7 +27,7 @@ export function PartInfoCard({ part, overrideColor, onColorChange, onClose }: Pa
         <button
           type="button"
           onClick={onClose}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white/60 transition-colors duration-150 hover:bg-white/[0.08] hover:text-white"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white/60 transition-colors duration-150 hover:bg-[#FA586A]/[0.12] hover:text-[#FA586A]"
           title="Close"
         >
           <X className="h-3.5 w-3.5" />
@@ -41,7 +41,7 @@ export function PartInfoCard({ part, overrideColor, onColorChange, onClose }: Pa
               <button
                 type="button"
                 onClick={() => onColorChange(part.color)}
-                className="text-[11px] text-white/60 underline-offset-2 transition-colors duration-150 hover:text-white hover:underline"
+                className="text-[11px] text-white/60 underline-offset-2 transition-colors duration-150 hover:text-[#FA586A] hover:underline"
               >
                 reset
               </button>
@@ -50,7 +50,7 @@ export function PartInfoCard({ part, overrideColor, onColorChange, onClose }: Pa
               type="color"
               value={color}
               onChange={(e) => onColorChange(e.target.value)}
-              className="h-5 w-7 cursor-pointer rounded-md border border-white/15 bg-transparent p-0"
+              className="h-5 w-7 cursor-pointer rounded-md border border-white/15 bg-transparent p-0 ring-1 ring-[#FA586A]/25"
             />
           </div>
         </div>

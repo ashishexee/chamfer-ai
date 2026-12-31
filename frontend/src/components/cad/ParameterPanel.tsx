@@ -212,7 +212,7 @@ function SliderParam({
         <div className="absolute inset-0 flex items-center">
           <div className="h-1 w-full rounded-full bg-white/[0.10]">
             <div
-              className="h-full rounded-full bg-white transition-all duration-75"
+              className="h-full rounded-full bg-[#FA586A] transition-all duration-75"
               style={{ width: `${pct}%` }}
             />
           </div>
@@ -227,7 +227,7 @@ function SliderParam({
           className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
         />
         <div
-          className="pointer-events-none absolute h-3 w-3 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.5)] transition-transform duration-150 group-hover/param:scale-110"
+          className="pointer-events-none absolute h-3 w-3 rounded-full bg-[#FA586A] shadow-[0_1px_3px_rgba(0,0,0,0.5)] transition-transform duration-150 group-hover/param:scale-110"
           style={{ left: `calc(${pct}% - 6px)` }}
         />
       </div>

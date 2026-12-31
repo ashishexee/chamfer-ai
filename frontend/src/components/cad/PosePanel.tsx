@@ -54,7 +54,7 @@ export function PosePanel({
         <button
           type="button"
           onClick={onReset}
-          className="flex h-7 items-center rounded-full px-2.5 text-[12px] font-medium text-white/60 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white"
+          className="flex h-7 items-center rounded-full px-2.5 text-[12px] font-medium text-white/60 transition-colors duration-150 hover:bg-[#FA586A]/[0.12] hover:text-[#FA586A]"
         >
           Reset
         </button>
@@ -70,7 +70,7 @@ export function PosePanel({
                 onActiveMotion(null);
                 onChange(poseValues(kin, name));
               }}
-              className="h-7 rounded-full bg-white/[0.06] px-3 text-[12px] font-medium text-white/60 transition-colors duration-150 hover:bg-white/[0.10] hover:text-white"
+              className="h-7 rounded-full bg-white/[0.06] px-3 text-[12px] font-medium text-white/60 transition-colors duration-150 hover:bg-[#FA586A]/[0.12] hover:text-[#FA586A]"
             >
               {name}
             </button>
@@ -106,7 +106,7 @@ export function PosePanel({
                   setControl(c.pair, c.index, Number(e.target.value), c.min, c.max);
                 }}
                 style={{
-                  background: `linear-gradient(to right, #FFFFFF 0%, #FFFFFF ${pct}%, rgba(255,255,255,0.12) ${pct}%, rgba(255,255,255,0.12) 100%)`,
+                  background: `linear-gradient(to right, #FA586A 0%, #FA586A ${pct}%, rgba(255,255,255,0.12) ${pct}%, rgba(255,255,255,0.12) 100%)`,
                 }}
                 className="w-full cursor-pointer touch-none"
               />
@@ -134,8 +134,8 @@ export function PosePanel({
                   }}
                   className={`h-7 rounded-full px-3 text-[12px] font-medium transition-colors duration-150 ${
                     selected
-                      ? 'bg-white text-black'
-                      : 'bg-white/[0.06] text-white/60 hover:bg-white/[0.10] hover:text-white'
+                      ? 'bg-[#FA586A] text-white'
+                      : 'bg-white/[0.06] text-white/60 hover:bg-[#FA586A]/[0.12] hover:text-[#FA586A]'
                   }`}
                 >
                   {selected && playing ? `⏸ ${name}` : `▶ ${name}`}

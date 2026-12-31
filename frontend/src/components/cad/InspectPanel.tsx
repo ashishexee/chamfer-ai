@@ -39,8 +39,8 @@ function SectionHeader({
     >
       <div className="flex items-center gap-2">
         <ChevronRight
-          className={`h-3.5 w-3.5 text-white/40 transition-[transform,color] duration-200 group-hover:text-white/60 ${
-            expanded ? "rotate-90" : ""
+          className={`h-3.5 w-3.5 transition-[transform,color] duration-200 group-hover:text-[#FA586A] ${
+            expanded ? "rotate-90 text-[#FA586A]" : "text-white/40"
           }`}
         />
         {label === "Inspect" ? (
@@ -291,7 +291,7 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
                       !chatSessionId ||
                       latestMessageOrder === null
                     }
-                    className="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-full bg-white px-4 text-[13px] font-medium text-black transition-colors duration-150 hover:bg-[#E5E5EA] disabled:cursor-not-allowed disabled:opacity-40"
+                    className="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-full bg-[#FA586A] px-4 type-body-emphasized text-white transition-colors duration-150 hover:bg-[#FF5F7A] disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <Save className="h-3.5 w-3.5" />
                     {isStoringIteration ? (

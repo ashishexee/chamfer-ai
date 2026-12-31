@@ -53,7 +53,7 @@ export function EditInput({ originalPrompt, onSubmit, onCancel }: EditInputProps
           className={cn(
             'inline-flex h-8 items-center gap-1.5 rounded-full px-4 type-body-emphasized transition-opacity duration-150',
             prompt.trim()
-              ? 'bg-white text-black hover:opacity-90'
+              ? 'bg-[#FA586A] text-white hover:bg-[#FF5F7A]'
               : 'cursor-not-allowed bg-white/[0.10] text-white/40'
           )}
         >

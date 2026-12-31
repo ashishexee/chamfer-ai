@@ -479,3 +479,14 @@
   scrollbar-gutter: stable;
   scrollbar-width: none;
 }
+
+/* Composer controls: when the composer is narrow, drop selector chevrons so
+   provider, reasoning and send always fit without clipping. */
+.composer-controls {
+  container-type: inline-size;
+}
+@container (max-width: 252px) {
+  .composer-controls .selector-chevron {
+    display: none;
+  }
+}

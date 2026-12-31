@@ -28,7 +28,7 @@ export function CodeSection({ code }: CodeSectionProps) {
             type="button"
             aria-label="Download code"
             onClick={handleDownload}
-            className="flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium text-white/60 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white"
+            className="flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium text-white/60 transition-colors duration-150 hover:bg-[#FA586A]/[0.12] hover:text-[#FA586A]"
           >
             <Download className="h-3 w-3" />
             Download

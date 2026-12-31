@@ -168,14 +168,14 @@ export function WorkflowTimeline({ steps, reasoning }: WorkflowTimelineProps) {
                         <circle cx="10" cy="10" r="8.5" fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="2" />
                         <circle
                           cx="10" cy="10" r="8.5" fill="none"
-                          stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round"
+                          stroke="#FA586A" strokeWidth="2" strokeLinecap="round"
                           strokeDasharray="15 38.4"
                         />
                       </svg>
                     )}
                     {isDone ? (
                       <span
-                        className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-white text-black"
+                        className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-[#FA586A] text-white"
                         style={{ animation: 'pop-in 300ms cubic-bezier(0.23,1,0.32,1) both' }}
                       >
                         <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
@@ -190,7 +190,7 @@ export function WorkflowTimeline({ steps, reasoning }: WorkflowTimelineProps) {
                         </svg>
                       </span>
                     ) : (
-                      <Icon className={cn('h-3 w-3', isRunning ? 'text-white' : 'text-white/40')} />
+                      <Icon className={cn('h-3 w-3', isRunning ? 'text-[#FA586A]' : 'text-white/40')} />
                     )}
                   </div>
 
@@ -198,7 +198,7 @@ export function WorkflowTimeline({ steps, reasoning }: WorkflowTimelineProps) {
                   <div className="flex-1 text-left min-w-0">
                     <span className={cn(
                       'text-[12px] transition-colors',
-                      isRunning ? 'text-white font-medium' :
+                      isRunning ? 'text-[#FA586A] font-medium' :
                       isDone ? 'text-white/80' :
                       isError ? 'text-[#FF453A]' :
                       'text-white/60'
@@ -210,7 +210,7 @@ export function WorkflowTimeline({ steps, reasoning }: WorkflowTimelineProps) {
                   {/* Status indicator */}
                   <div className="flex items-center gap-1.5 shrink-0">
                     {isRunning && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/[0.08] text-white font-medium tabular-nums">
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#FA586A]/15 text-[#FA586A] font-medium tabular-nums">
                         Running
                       </span>
                     )}
@@ -270,7 +270,7 @@ export function WorkflowTimeline({ steps, reasoning }: WorkflowTimelineProps) {
                 return next;
               });
             }}
-            className="w-full flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-white/60 hover:text-white transition-colors duration-150"
+            className="w-full flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-white/60 hover:text-[#FA586A] transition-colors duration-150"
           >
             <Brain className="h-3 w-3" />
             <span

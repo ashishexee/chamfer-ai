@@ -59,7 +59,7 @@ export function RewindConfirmDialog({
         </button>
 
         <div className="flex flex-col items-center px-6 pb-4 pt-6 text-center">
-          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[#FF453A]/12 text-[#FF453A]">
+          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[#FF453A]/[0.12] text-[#FF453A]">
             <History className="h-5 w-5" />
           </div>
           <h2

@@ -165,12 +165,12 @@ export function ExportSection({
             key={ext}
             onClick={() => void handleDownload(ext)}
             disabled={downloading === ext}
-            className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full bg-white/[0.10] px-3 type-body-emphasized text-white transition-colors duration-150 hover:bg-white/[0.16] disabled:opacity-40"
+            className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full bg-white/[0.10] px-3 type-body-emphasized text-white transition-colors duration-150 hover:bg-[#FA586A]/15 hover:text-[#FF8A98] disabled:opacity-40"
           >
             {downloading === ext ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin text-white/60" />
             ) : (
-              <Download className="h-3.5 w-3.5 text-white/60" />
+              <Download className="h-3.5 w-3.5 text-[#FA586A]" />
             )}
             {ext}
           </button>

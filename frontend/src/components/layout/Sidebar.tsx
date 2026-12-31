@@ -191,7 +191,7 @@ export function Sidebar({
               <button
                 type="button"
                 onClick={onNewTask}
-                className={`${navItem} ${!activeSessionId ? 'bg-white/[0.08]' : ''}`}
+                className={`${navItem} ${!activeSessionId ? 'bg-[#FA586A]/[0.12]' : ''}`}
               >
                 <span className={`${navIcon} ${!activeSessionId ? navIconActive : navIconIdle}`}>
                   <Plus className="h-[18px] w-[18px]" strokeWidth={2.2} />
@@ -209,7 +209,7 @@ export function Sidebar({
                 <TooltipTrigger asChild>
                   <button
                     onClick={onNewTask}
-                    className={`grid size-9 place-items-center rounded-[11px] transition-colors ${!activeSessionId ? 'bg-white/[0.08] text-[#FA586A]' : 'text-white/60 hover:bg-white/[0.05] hover:text-white'}`}
+                    className={`grid size-9 place-items-center rounded-[11px] transition-colors ${!activeSessionId ? 'bg-[#FA586A]/[0.12] text-[#FA586A]' : 'text-white/60 hover:bg-white/[0.05] hover:text-white'}`}
                   >
                     <Plus className="h-[18px] w-[18px]" strokeWidth={2.2} />
                   </button>
@@ -234,7 +234,7 @@ export function Sidebar({
                       onChange={(event) => setQuery(event.target.value)}
                       placeholder="Search chats"
                       aria-label="Search chat history"
-                      className="h-[34px] w-full rounded-full border border-white/[0.15] bg-page pl-8 pr-8 text-[12px] leading-[15px] text-white outline-none transition-colors placeholder:text-white/40 focus:border-white/30"
+                      className="h-[34px] w-full rounded-full border border-white/[0.15] bg-page pl-8 pr-8 text-[12px] leading-[15px] text-white outline-none transition-colors placeholder:text-white/40 focus:border-[#FA586A]/60"
                     />
                     {query && (
                       <button
@@ -265,7 +265,7 @@ export function Sidebar({
                             title={s.title}
                             className={`group/row relative z-10 flex h-9 w-full items-center gap-2.5 rounded-[11px] px-2.5 text-left transition-colors duration-150 ${
                               active
-                                ? 'bg-white/[0.08] text-white group-hover/glide:bg-white/[0.08]'
+                                ? 'bg-[#FA586A]/[0.12] text-white group-hover/glide:bg-[#FA586A]/[0.12]'
                                 : 'text-[color:var(--systemPrimary)] hover:bg-white/[0.05]'
                             }`}
                           >
@@ -297,7 +297,7 @@ export function Sidebar({
                                     finishRename(s.id);
                                   }}
                                   aria-label="Chat title"
-                                  className="min-w-0 flex-1 rounded-[8px] bg-white/[0.10] px-2 py-0.5 text-[13px] text-white outline-none ring-1 ring-[#FA586A]/60"
+                                  className="min-w-0 flex-1 rounded-[8px] bg-[#FA586A]/[0.12] px-2 py-0.5 text-[13px] text-white outline-none ring-1 ring-[#FA586A]/60"
                                 />
                                 <button
                                   type="button"

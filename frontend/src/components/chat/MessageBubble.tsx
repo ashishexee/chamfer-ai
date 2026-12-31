@@ -311,7 +311,7 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
           className={cn(
             'relative min-w-0 overflow-hidden',
             isUser
-              ? 'rounded-[18px] rounded-br-[6px] bg-white/[0.10] px-4 py-2.5 text-[color:var(--systemPrimary)]'
+              ? 'rounded-[18px] rounded-br-[6px] bg-[#FA233B] px-4 py-2.5 text-white shadow-[0_4px_18px_rgba(250,35,59,0.22)]'
               : isError
                 ? 'rounded-[14px] border border-[#FF453A]/25 bg-[#FF453A]/[0.08] px-4 py-3'
                 : 'px-0.5 py-0.5',
@@ -345,7 +345,7 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
             <CollapsibleText
               text={message.content}
               className="type-body-tall text-[color:var(--systemPrimary)]"
-              fadeClassName="from-white/[0.10] via-white/[0.10]/85 to-transparent"
+              fadeClassName="from-[#FA233B] via-[#FA233B]/85 to-transparent"
               expanded={canTogglePrompt ? promptExpanded : undefined}
               onToggle={canTogglePrompt ? () => setPromptExpanded((v) => !v) : undefined}
             />
@@ -390,7 +390,7 @@ export function MessageBubble({ message, index, onEdit, onRetry }: MessageBubble
         {/* Badges */}
         <div className="flex flex-wrap gap-2 mt-2.5">
           {message.visionVerified && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.10] px-2.5 py-1 type-callout-emphasized text-white">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FA586A]/15 px-2.5 py-1 type-callout-emphasized text-[#FF8A98] ring-1 ring-[#FA586A]/25">
               <Eye className="h-3 w-3" /> Vision-verified
             </span>
           )}
