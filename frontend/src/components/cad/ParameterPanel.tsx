@@ -17,7 +17,7 @@ export function ParameterPanel({ parameters, values, onChange }: ParameterPanelP
   if (paramEntries.length === 0) return null;
 
   return (
-    <div className="overflow-hidden rounded-[14px] bg-white/[0.05] shadow-card ring-1 ring-white/10">
+    <div className="overflow-hidden">
       <div className="divide-y divide-white/10">
         {paramEntries.map(([name, schema]) => {
           const val = values[name] ?? schema.default;
@@ -30,7 +30,7 @@ export function ParameterPanel({ parameters, values, onChange }: ParameterPanelP
                 <button
                   onClick={() => onChange(name, !val)}
                   className={`relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors duration-200 outline-none ${
-                    val ? 'bg-[#32D74B]' : 'bg-white/[0.10]'
+                    val ? 'bg-[#30D158]' : 'bg-white/[0.10]'
                   }`}
                 >
                   <div
@@ -212,7 +212,7 @@ function SliderParam({
         <div className="absolute inset-0 flex items-center">
           <div className="h-1 w-full rounded-full bg-white/[0.10]">
             <div
-              className="h-full rounded-full bg-[#FA586A] transition-all duration-75"
+              className="h-full rounded-full bg-key transition-all duration-75"
               style={{ width: `${pct}%` }}
             />
           </div>
@@ -227,7 +227,7 @@ function SliderParam({
           className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
         />
         <div
-          className="pointer-events-none absolute h-3 w-3 rounded-full bg-[#FA586A] shadow-[0_1px_3px_rgba(0,0,0,0.5)] transition-transform duration-150 group-hover/param:scale-110"
+          className="pointer-events-none absolute h-3 w-3 rounded-full bg-key shadow-[0_1px_3px_rgba(0,0,0,0.5)] transition-transform duration-150 group-hover/param:scale-110"
           style={{ left: `calc(${pct}% - 6px)` }}
         />
       </div>

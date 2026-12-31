@@ -22,7 +22,7 @@ export function ViewportHUD({
   hasModel,
 }: ViewportHUDProps) {
   const faceHover =
-    'transition-colors duration-150 group-hover/face:fill-[#FA586A]/20 group-hover/face:stroke-[#FA586A]/50';
+    'transition-colors duration-150 group-hover/face:fill-white/[0.15] group-hover/face:stroke-white/30';
   const facePathClass = (active: boolean) =>
     cn('transition-colors duration-150', !active && faceHover);
   const faceTextClass = (active: boolean) =>
@@ -34,7 +34,7 @@ export function ViewportHUD({
     cn(
       'h-6 rounded-lg text-center text-[10px] font-medium leading-none transition-colors duration-150',
       active
-        ? 'bg-[#FA586A] text-white'
+        ? 'bg-key text-white'
         : 'bg-white/[0.05] text-white/60 hover:bg-white/[0.08] hover:text-white',
     );
 
@@ -49,8 +49,8 @@ export function ViewportHUD({
             <g onClick={() => onSelectView('top')} className="cursor-pointer group/face">
               <path
                 d="M 48,14 L 78,29 L 48,44 L 18,29 Z"
-                fill={activeView === 'top' ? '#FA586A' : 'rgba(255,255,255,0.04)'}
-                stroke={activeView === 'top' ? '#FA586A' : 'rgba(255,255,255,0.15)'}
+                fill={activeView === 'top' ? 'var(--keyColor)' : 'rgba(255,255,255,0.04)'}
+                stroke={activeView === 'top' ? 'var(--keyColor)' : 'rgba(255,255,255,0.15)'}
                 strokeWidth="1.2"
                 className={facePathClass(activeView === 'top')}
               />
@@ -68,8 +68,8 @@ export function ViewportHUD({
             <g onClick={() => onSelectView('front')} className="cursor-pointer group/face">
               <path
                 d="M 18,29 L 48,44 L 48,74 L 18,59 Z"
-                fill={activeView === 'front' ? '#FA586A' : 'rgba(255,255,255,0.04)'}
-                stroke={activeView === 'front' ? '#FA586A' : 'rgba(255,255,255,0.15)'}
+                fill={activeView === 'front' ? 'var(--keyColor)' : 'rgba(255,255,255,0.04)'}
+                stroke={activeView === 'front' ? 'var(--keyColor)' : 'rgba(255,255,255,0.15)'}
                 strokeWidth="1.2"
                 className={facePathClass(activeView === 'front')}
               />
@@ -87,8 +87,8 @@ export function ViewportHUD({
             <g onClick={() => onSelectView('right')} className="cursor-pointer group/face">
               <path
                 d="M 48,44 L 78,29 L 78,59 L 48,74 Z"
-                fill={activeView === 'right' ? '#FA586A' : 'rgba(255,255,255,0.04)'}
-                stroke={activeView === 'right' ? '#FA586A' : 'rgba(255,255,255,0.15)'}
+                fill={activeView === 'right' ? 'var(--keyColor)' : 'rgba(255,255,255,0.04)'}
+                stroke={activeView === 'right' ? 'var(--keyColor)' : 'rgba(255,255,255,0.15)'}
                 strokeWidth="1.2"
                 className={facePathClass(activeView === 'right')}
               />
@@ -195,8 +195,8 @@ function ToolbarButton({
       title={title}
       className={cn(
         'glass-hud pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full',
-        'text-white/60 transition-colors duration-150 hover:text-[#FA586A]',
-        active && 'bg-[#FA586A]/15 text-[#FA586A]',
+        'text-white/60 transition-colors duration-150 hover:text-key',
+        active && 'bg-key/15 text-key',
         disabled && 'cursor-not-allowed opacity-40 hover:text-white/60',
       )}
     >

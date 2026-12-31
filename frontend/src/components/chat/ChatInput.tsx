@@ -1,5 +1,5 @@
 import { ArrowUp, ImagePlus, Square, X } from 'lucide-react';
-import { useState, useRef, useCallback, useLayoutEffect } from 'react';
+import { useState, useRef, useCallback, useLayoutEffect, useEffect } from 'react';
 import { AnimatedPlaceholder } from './AnimatedPlaceholder';
 import { ProviderSelector } from '@/components/layout/ProviderSelector';
 import { ReasoningSelector } from './ReasoningSelector';
@@ -67,6 +67,15 @@ export function ChatInput({
   const [manualHeight, setManualHeight] = useState<number | null>(() => readStoredHeight(heightKey));
 
   const minHeight = hero ? MIN_HERO_HEIGHT : MIN_CHAT_HEIGHT;
+
+  useEffect(() => {
+    const reset = () => {
+      setManualHeight(null);
+      persistHeight(heightKey, null);
+    };
+    window.addEventListener('chamfer:reset-composer', reset);
+    return () => window.removeEventListener('chamfer:reset-composer', reset);
+  }, [heightKey]);
 
   useLayoutEffect(() => {
     const el = textareaRef.current;
@@ -152,7 +161,7 @@ export function ChatInput({
         'relative flex flex-col overflow-hidden border bg-page transition-[border-color,background-color] duration-150',
         hero ? 'gap-1.5 rounded-[24px] p-3' : 'gap-1 rounded-[22px] p-2.5',
         isFocused
-          ? 'border-[#FA586A]/70 shadow-[0_0_0_3px_rgba(250,88,106,0.12)]'
+          ? 'border-key/70 shadow-[0_0_0_3px_rgba(var(--key-rgb),0.12)]'
           : 'border-white/[0.15] hover:border-white/[0.25]',
       )}
     >
@@ -206,7 +215,7 @@ export function ChatInput({
           hero
             ? 'px-2 py-2 text-[15px] leading-[20px] font-normal'
             : 'px-1.5 py-1 text-[13px] leading-[18px] font-normal',
-          'text-[color:var(--systemPrimary)] caret-[#FA586A]',
+          'text-[color:var(--systemPrimary)] caret-key',
         )}
         placeholder={showAnimatedPlaceholder ? '' : placeholder}
         value={prompt}
@@ -231,7 +240,7 @@ export function ChatInput({
                 'inline-flex h-8 shrink-0 items-center justify-center rounded-full text-[12px] font-medium leading-[15px] transition-colors duration-150',
                 hero ? 'gap-1.5 px-2.5' : 'w-8 px-0',
                 images.length > 0
-                  ? 'bg-[#FA586A]/15 text-[#FF8A98]'
+                  ? 'bg-key/15 text-key'
                   : 'text-white/60 hover:bg-white/[0.05] hover:text-white'
               )}
               title="Upload reference images"
@@ -260,9 +269,9 @@ export function ChatInput({
             className={cn(
               'ml-1 grid size-8 shrink-0 place-items-center rounded-full transition-[background-color,opacity,transform] duration-150 enabled:active:scale-[0.95]',
               isGenerating
-                ? 'bg-[#FA233B] text-white hover:opacity-90'
+                ? 'bg-key-bg text-white hover:opacity-90'
                 : canSend && isConnected
-                  ? 'bg-[#FA586A] text-white hover:bg-[#FF5F7A]'
+                  ? 'bg-key text-white hover:opacity-90'
                   : 'cursor-not-allowed bg-white/[0.10] text-white/40'
             )}
             title={!isConnected ? 'Please connect your wallet first' : isGenerating ? 'Stop generation' : ''}

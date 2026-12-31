@@ -25,7 +25,7 @@ export function EditInput({ originalPrompt, onSubmit, onCancel }: EditInputProps
       className="mx-1 my-2 rounded-[14px] bg-white/[0.05] p-4 shadow-card ring-1 ring-white/10"
     >
       <div className="mb-3 flex min-w-0 items-center gap-2">
-        <Wand2 className="h-4 w-4 shrink-0 text-[#FA586A]" strokeWidth={2} />
+        <Wand2 className="h-4 w-4 shrink-0 text-key" strokeWidth={2} />
         <span className="type-title-3-emphasized shrink-0 text-white">Edit previous design</span>
         <span className="min-w-0 flex-1 truncate type-footnote text-white/40">
           Original: {originalPrompt}
@@ -53,7 +53,7 @@ export function EditInput({ originalPrompt, onSubmit, onCancel }: EditInputProps
           className={cn(
             'inline-flex h-8 items-center gap-1.5 rounded-full px-4 type-body-emphasized transition-opacity duration-150',
             prompt.trim()
-              ? 'bg-[#FA586A] text-white hover:bg-[#FF5F7A]'
+              ? 'bg-key text-white hover:opacity-90'
               : 'cursor-not-allowed bg-white/[0.10] text-white/40'
           )}
         >

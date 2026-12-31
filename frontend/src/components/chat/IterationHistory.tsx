@@ -241,9 +241,9 @@ export function IterationHistory({
                 className={cn(
                   "group/row relative flex min-h-11 w-full cursor-pointer items-center gap-2.5 pl-3 pr-2 text-left outline-none transition-colors duration-150 ease-out focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-white/40",
                   rowHighlighted
-                    ? "bg-[#FA586A]/15"
+                    ? "bg-key/15"
                     : isSelectedRow
-                      ? "bg-[#FA586A]/10"
+                      ? "bg-key/10"
                       : "hover:bg-white/[0.06]",
                 )}
               >
@@ -256,7 +256,7 @@ export function IterationHistory({
                       className={cn(
                         "relative rounded-full transition-all duration-150",
                         rowHighlighted
-                          ? "h-2 w-2 bg-[#FA586A] ring-[3px] ring-[#FA586A]/20"
+                          ? "h-2 w-2 bg-key ring-[3px] ring-key/20"
                           : "h-1.5 w-1.5 border border-white/25 bg-white/[0.05]",
                       )}
                     />
@@ -265,7 +265,7 @@ export function IterationHistory({
                   <span
                     className={cn(
                       "w-7 shrink-0 font-mono text-[12px] font-medium tabular-nums",
-                      rowHighlighted ? "text-[#FA586A]" : "text-white/40",
+                      rowHighlighted ? "text-key" : "text-white/40",
                     )}
                   >
                     v{it.version}
@@ -290,7 +290,7 @@ export function IterationHistory({
                     <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-white/40" />
                   ) : (
                     <span
-                      className={`shrink-0 text-[11px] tabular-nums ${rowPreviewing ? "text-[#FA586A]" : "text-white/40"}`}
+                      className={`shrink-0 text-[11px] tabular-nums ${rowPreviewing ? "text-key" : "text-white/40"}`}
                       title={fullTime(it.createdAt)}
                     >
                       {rowPreviewing ? "previewing" : versionTime(it.createdAt)}

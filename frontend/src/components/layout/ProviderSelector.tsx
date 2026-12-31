@@ -192,7 +192,7 @@ export function ProviderSelector({ selected, onSelect, requireVision = false }: 
         className={cn(
           'flex h-8 min-w-0 max-w-full shrink items-center gap-1 overflow-hidden rounded-full px-2 text-[12px] font-medium outline-none transition-colors duration-150',
           open
-            ? 'bg-[#FA586A]/[0.12] text-white'
+            ? 'bg-key/[0.12] text-white'
             : 'text-white/60 hover:bg-white/[0.06] hover:text-white'
         )}
       >

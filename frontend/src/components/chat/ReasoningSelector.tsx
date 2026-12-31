@@ -121,10 +121,10 @@ export function ReasoningSelector({ provider, value, onChange }: ReasoningSelect
         title={`Reasoning depth: ${LABELS[current]}`}
         className={cn(
           'flex h-8 min-w-0 shrink items-center gap-1 overflow-hidden rounded-full px-2 text-[12px] font-medium transition-colors duration-150',
-          open ? 'bg-[#FA586A]/[0.12] text-white' : 'text-white/60 hover:bg-white/[0.06] hover:text-white',
+          open ? 'bg-key/[0.12] text-white' : 'text-white/60 hover:bg-white/[0.06] hover:text-white',
         )}
       >
-        <Brain className={cn('h-3.5 w-3.5 shrink-0', open ? 'text-[#FA586A]' : '')} />
+        <Brain className={cn('h-3.5 w-3.5 shrink-0', open ? 'text-key' : '')} />
         <span className="block min-w-0 truncate">{LABELS[current]}</span>
         <ChevronDown className={cn('selector-chevron h-3 w-3 shrink-0 opacity-70 transition-transform duration-200', open && 'rotate-180')} />
       </button>

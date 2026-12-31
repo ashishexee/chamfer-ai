@@ -55,8 +55,8 @@ export default {
         'label-2': 'rgba(255,255,255,0.64)',
         'label-3': 'rgba(255,255,255,0.40)',
         'separator': 'rgba(255,255,255,0.10)',
-        'key': '#FA586A',
-        'key-bg': '#FA233B',
+        'key': 'rgb(var(--key-rgb) / <alpha-value>)',
+        'key-bg': 'rgb(var(--key-bg-rgb) / <alpha-value>)',
         'system-red': '#FF453A',
         'system-green': '#32D74B',
         'system-blue': '#0A84FF',
@@ -69,7 +69,7 @@ export default {
         'glass': 'rgba(38,38,40,0.60)',
         'glass-thin': 'rgba(40,40,40,0.50)',
         'glass-thick': 'rgba(40,40,43,0.72)',
-        'accent-red': '#FA586A',
+        'accent-red': 'rgb(var(--key-rgb) / <alpha-value>)',
 
         // Legacy aliases remapped to the new palette.
         'adam-bg-dark': '#1F1F1F',

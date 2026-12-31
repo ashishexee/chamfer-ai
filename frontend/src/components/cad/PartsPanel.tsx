@@ -26,7 +26,7 @@ export function PartsPanel({
 }: PartsPanelProps) {
   if (!parts.length) return null;
   return (
-    <div className="space-y-1 px-3 pb-4">
+    <div className="space-y-1 px-4 pb-4 pt-2">
       {parts.map((part) => {
         const color = normalizeHex(appearance[part.name] || part.color);
         const selected = selectedPart === part.name;
@@ -35,9 +35,9 @@ export function PartsPanel({
           <div
             key={part.name}
             onClick={() => onSelectPart(selected ? null : part.name)}
-            className={`flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 transition-colors duration-150 ${
+            className={`flex cursor-pointer items-center gap-3 rounded-[10px] px-2.5 py-2 transition-colors duration-150 ${
               selected
-                ? 'bg-white/[0.14] text-white'
+                ? 'bg-key/[0.12] text-white ring-1 ring-key/30'
                 : 'text-white/90 hover:bg-white/[0.05] hover:text-white'
             }`}
           >

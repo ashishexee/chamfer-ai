@@ -147,7 +147,7 @@ export function ExportSection({
   ].filter(Boolean) as ExportFormat[];
 
   return (
-    <div className="px-4 pb-4">
+    <div className="px-4 pb-4 pt-2">
       <label className="mb-1.5 block type-subhead-emphasized uppercase leading-none tracking-[0.12em] text-white/60 opacity-80">
         Filename
       </label>
@@ -165,12 +165,12 @@ export function ExportSection({
             key={ext}
             onClick={() => void handleDownload(ext)}
             disabled={downloading === ext}
-            className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full bg-white/[0.10] px-3 type-body-emphasized text-white transition-colors duration-150 hover:bg-[#FA586A]/15 hover:text-[#FF8A98] disabled:opacity-40"
+            className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full bg-white/[0.10] px-3 type-body-emphasized text-white transition-colors duration-150 hover:bg-key/15 hover:text-key disabled:opacity-40"
           >
             {downloading === ext ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin text-white/60" />
             ) : (
-              <Download className="h-3.5 w-3.5 text-[#FA586A]" />
+              <Download className="h-3.5 w-3.5 text-key" />
             )}
             {ext}
           </button>

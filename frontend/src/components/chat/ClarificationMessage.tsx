@@ -203,8 +203,8 @@ export function ClarificationMessage({ questions, onSubmit, isGenerating }: Clar
       className="flex w-full items-center gap-3 py-1"
       style={{ animation: 'pop-in 260ms cubic-bezier(0.23,1,0.32,1) both' }}
     >
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FA586A]/[0.12] py-1 pl-1 pr-2.5 text-[12px] font-medium text-[#FF8A98] ring-1 ring-[#FA586A]/25">
-        <span className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-[#FA586A] text-white">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-key/[0.12] py-1 pl-1 pr-2.5 text-[12px] font-medium text-key ring-1 ring-key/25">
+        <span className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-key text-white">
           <Check className="h-2.5 w-2.5" strokeWidth={3} />
         </span>
         Answers sent
@@ -216,7 +216,7 @@ export function ClarificationMessage({ questions, onSubmit, isGenerating }: Clar
     <div className="overflow-hidden rounded-[14px] bg-white/[0.05] shadow-card ring-1 ring-white/10">
       <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-3">
         <span className="type-subhead-emphasized uppercase tracking-[0.12em] text-white/60 opacity-80">Specifications needed</span>
-        <span className="ml-auto rounded-full bg-[#FA586A]/[0.12] px-2.5 py-0.5 text-[10px] font-medium tabular-nums text-[#FF8A98]">
+        <span className="ml-auto rounded-full bg-key/[0.12] px-2.5 py-0.5 text-[10px] font-medium tabular-nums text-key">
           {sent ? 'Sent' : `${answeredCount}/${questions.length} answered`}
         </span>
       </div>
@@ -275,8 +275,8 @@ export function ClarificationMessage({ questions, onSubmit, isGenerating }: Clar
                               className={cn(
                                 'flex w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors duration-150',
                                 on
-                                  ? 'border-[#FA586A] bg-[#FA586A] text-white shadow-[0_4px_16px_rgba(250,88,106,0.25)]'
-                                  : 'border-white/10 bg-white/[0.05] text-white hover:border-[#FA586A]/30 hover:bg-[#FA586A]/10',
+                                  ? 'border-key bg-key text-white shadow-[0_4px_16px_rgba(var(--key-rgb),0.25)]'
+                                  : 'border-white/10 bg-white/[0.05] text-white hover:border-key/30 hover:bg-key/10',
                                 !active && 'pointer-events-none',
                                 isGenerating && 'cursor-not-allowed opacity-50',
                               )}
@@ -285,7 +285,7 @@ export function ClarificationMessage({ questions, onSubmit, isGenerating }: Clar
                                 className={cn(
                                   'flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full transition-colors duration-150',
                                   on
-                                    ? 'bg-white text-[#FA586A]'
+                                    ? 'bg-white text-key'
                                     : 'border border-white/25 text-transparent',
                                 )}
                               >
@@ -305,8 +305,8 @@ export function ClarificationMessage({ questions, onSubmit, isGenerating }: Clar
                         {/* "Something else…" custom answer row */}
                         <label
                           className={cn(
-                            'flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2.5 transition-colors duration-150 focus-within:border-[#FA586A]/50 focus-within:bg-[#FA586A]/[0.06]',
-                            custom[qIdx]?.trim() && 'border-[#FA586A]/50',
+                            'flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2.5 transition-colors duration-150 focus-within:border-key/50 focus-within:bg-key/[0.06]',
+                            custom[qIdx]?.trim() && 'border-key/50',
                             !active && 'pointer-events-none',
                             isGenerating && 'opacity-50',
                           )}
@@ -316,7 +316,7 @@ export function ClarificationMessage({ questions, onSubmit, isGenerating }: Clar
                             className={cn(
                               'flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full transition-colors duration-150',
                               custom[qIdx]?.trim()
-                                ? 'bg-[#FA586A] text-white'
+                                ? 'bg-key text-white'
                                 : 'border border-white/25 text-transparent',
                             )}
                           >
@@ -394,7 +394,7 @@ export function ClarificationMessage({ questions, onSubmit, isGenerating }: Clar
                 disabled={!hasAnswer || isGenerating}
                 onClick={advance}
                 className={cn(
-                  'h-8 rounded-full bg-[#FA586A] px-4 text-[12px] font-semibold text-white transition-colors duration-150 hover:bg-[#FF5F7A]',
+                  'h-8 rounded-full bg-key px-4 text-[12px] font-semibold text-white transition-colors duration-150 hover:opacity-90',
                   'disabled:cursor-not-allowed disabled:opacity-40',
                 )}
               >

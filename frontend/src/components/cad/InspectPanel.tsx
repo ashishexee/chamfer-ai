@@ -1,6 +1,5 @@
-import { ChevronRight, Save } from "lucide-react";
-import { CheckCircle, AlertTriangle, XCircle } from "lucide-react";
-import type { ReactNode } from "react";
+import { AlertTriangle, Box, CheckCircle, ChevronRight, Code2, Download, Images, Save, SlidersHorizontal, XCircle } from "lucide-react";
+import type { ElementType } from "react";
 import type { AppStore } from "@/hooks/useAppStore";
 import { PARAM_PHASES } from "@/lib/constants";
 import { normalizeParameters, parameterDefaults } from "@/lib/iterations";
@@ -17,44 +16,63 @@ interface InspectPanelProps {
   onStoreIteration: () => void;
 }
 
-function SectionHeader({
+/**
+ * A BitChord-settings-style group: a 52px row with a coloured 24px icon tile,
+ * a 15/20 title, a trailing value and a chevron, then the expanded content
+ * under a 0.5px hairline inset to the text column (52px).
+ */
+function SettingsGroup({
+  icon: Icon,
+  color,
   label,
+  value,
   expanded,
   onToggle,
-  count,
-  right,
-  className = "",
+  children,
 }: {
-  label: ReactNode;
+  icon: ElementType;
+  color: string;
+  label: string;
+  value?: string;
   expanded: boolean;
   onToggle: () => void;
-  count?: ReactNode;
-  right?: ReactNode;
-  className?: string;
+  children: React.ReactNode;
 }) {
   return (
-    <div
-      onClick={onToggle}
-      className={`group flex cursor-pointer select-none items-center justify-between px-5 py-3 transition-colors duration-150 hover:bg-white/[0.05] ${className}`}
-    >
-      <div className="flex items-center gap-2">
-        <ChevronRight
-          className={`h-3.5 w-3.5 transition-[transform,color] duration-200 group-hover:text-[#FA586A] ${
-            expanded ? "rotate-90 text-[#FA586A]" : "text-white/40"
-          }`}
-        />
-        {label === "Inspect" ? (
-          <span className="type-title-2-emphasized text-[color:var(--systemPrimary)]">{label}</span>
-        ) : (
-          <span className="type-subhead-emphasized uppercase leading-none tracking-[0.12em] text-white/60 opacity-80">
-            {label}
+    <section className="overflow-hidden rounded-[14px] bg-white/[0.05] shadow-card ring-1 ring-white/10">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={expanded}
+        className="group/row flex min-h-[52px] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-150 hover:bg-white/[0.04]"
+      >
+        <span
+          className="grid size-6 shrink-0 place-items-center rounded-[6px] text-white shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.22)]"
+          style={{ backgroundColor: color }}
+        >
+          <Icon size={15} strokeWidth={2.1} />
+        </span>
+        <span className="min-w-0 flex-1 truncate text-[15px] font-medium leading-5 text-white">
+          {label}
+        </span>
+        {value != null && (
+          <span className="shrink-0 text-[14px] leading-5 text-[color:var(--systemSecondary)]">
+            {value}
           </span>
         )}
-      </div>
-      {right ?? (count != null && (
-        <span className="text-[11px] font-normal tabular-nums text-white/40">{count}</span>
-      ))}
-    </div>
+        <ChevronRight
+          className={`h-4 w-4 shrink-0 transition-[transform,color] duration-200 group-hover/row:text-key ${
+            expanded ? "rotate-90 text-key" : "text-white/40"
+          }`}
+        />
+      </button>
+      {expanded && (
+        <>
+          <div className="ml-[52px] h-px bg-white/10" />
+          {children}
+        </>
+      )}
+    </section>
   );
 }
 
@@ -75,8 +93,9 @@ function extractParamValues(code: string): Record<string, number> {
 }
 
 /**
- * The full right panel — inspect, snapshots, parameters, export, code, and empty state.
- * Extracted from the ~250-line right panel section of App.tsx render.
+ * The full right panel — page title, grouped settings-style sections, and the
+ * empty state. Mirrors BitChord's settings sheet: coloured icon tiles,
+ * grouped 14px cards, trailing values and inset hairlines.
  */
 export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
   const {
@@ -122,8 +141,6 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
     setCodeExpanded,
   } = store;
 
-  // While a stored version is previewed, the whole panel mirrors it; otherwise
-  // it reflects the live working model.
   const pv = previewIteration;
   const isPreviewing = !!pv;
 
@@ -156,56 +173,70 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
 
   const storageOk = !!modelStorageStatus && /complete|stored|success/i.test(modelStorageStatus);
 
+  const issueCount = shownInspection
+    ? (shownInspection.errors?.length ?? 0) + (shownInspection.warnings?.length ?? 0)
+    : 0;
+  const hasErrors = !!shownInspection?.errors?.length;
+
   return (
-    <div className="relative flex h-full flex-col bg-surface">
-      {/* Inspect header */}
-      <div className="border-b border-white/10">
-        <SectionHeader
-          label="Inspect"
-          expanded={inspectExpanded}
-          onToggle={() => setInspectExpanded(!inspectExpanded)}
-          right={
-            hasInspection && (shownInspection!.errors?.length || shownInspection!.warnings?.length) ? (
-              <span className="flex items-center gap-1.5">
-                {shownInspection!.errors && shownInspection!.errors.length > 0 ? (
-                  <>
-                    <XCircle className="h-3.5 w-3.5 text-[#FF453A]" />
-                    <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#FF453A]">
-                      Issues
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <AlertTriangle className="h-3.5 w-3.5 text-[#E6C15A]" />
-                    <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#E6C15A]">
-                      Warnings
-                    </span>
-                  </>
-                )}
-              </span>
-            ) : undefined
-          }
-        />
+    <div className="relative flex h-full flex-col">
+      {/* Page title — BitChord settings' 17/22 emphasized header */}
+      <div className="flex shrink-0 items-start justify-between gap-3 px-5 pb-2 pt-5">
+        <button
+          type="button"
+          onClick={() => setInspectExpanded(!inspectExpanded)}
+          aria-expanded={inspectExpanded}
+          className="group/title flex min-w-0 items-center gap-1.5 text-left"
+        >
+          <h2 className="type-title-2-emphasized text-[color:var(--systemPrimary)]">Inspect</h2>
+          <ChevronRight
+            className={`h-4 w-4 shrink-0 transition-[transform,color] duration-200 group-hover/title:text-key ${
+              inspectExpanded ? "rotate-90 text-key" : "text-white/40"
+            }`}
+          />
+        </button>
+
+        {hasInspection && issueCount > 0 ? (
+          <span className="flex shrink-0 items-center gap-1.5 pt-0.5">
+            {hasErrors ? (
+              <>
+                <XCircle className="h-3.5 w-3.5 text-[#FF453A]" />
+                <span className="type-callout-emphasized text-[#FF453A]">Issues</span>
+              </>
+            ) : (
+              <>
+                <AlertTriangle className="h-3.5 w-3.5 text-[#FFD60A]" />
+                <span className="type-callout-emphasized text-[#FFD60A]">Warnings</span>
+              </>
+            )}
+          </span>
+        ) : hasInspection ? (
+          <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#30D158]/[0.12] px-2.5 py-1 ring-1 ring-[#30D158]/20">
+            <CheckCircle className="h-3.5 w-3.5 text-[#30D158]" />
+            <span className="type-callout-emphasized text-[#30D158]">Valid</span>
+          </span>
+        ) : null}
       </div>
 
-      <div className="chat-scroll flex-1 overflow-y-auto">
-        {/* Inspection */}
-        {hasInspection && inspectExpanded && (
-          <div className="border-b border-white/10">
-            <InspectionPanel inspection={shownInspection!} />
-          </div>
-        )}
+      <div className="chat-scroll flex-1 overflow-y-auto px-4 pb-5 pt-1">
+        <div className="space-y-3">
+          {/* Inspection */}
+          {hasInspection && inspectExpanded && (
+            <section className="overflow-hidden rounded-[14px] bg-white/[0.05] shadow-card ring-1 ring-white/10">
+              <InspectionPanel inspection={shownInspection!} />
+            </section>
+          )}
 
-        {/* Parts */}
-        {hasParts && (
-          <div className="border-b border-white/10">
-            <SectionHeader
+          {/* Parts */}
+          {hasParts && (
+            <SettingsGroup
+              icon={Box}
+              color="#0A84FF"
               label="Parts"
+              value={`${shownParts.length} ${shownParts.length === 1 ? "part" : "parts"}`}
               expanded={partsExpanded}
               onToggle={() => setPartsExpanded(!partsExpanded)}
-              count={`${shownParts.length} parts`}
-            />
-            {partsExpanded && (
+            >
               <PartsPanel
                 parts={shownParts}
                 appearance={shownAppearance}
@@ -223,38 +254,38 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
                 }}
                 readOnly={isPreviewing}
               />
-            )}
-          </div>
-        )}
+            </SettingsGroup>
+          )}
 
-        {/* Snapshots */}
-        {hasSnapshots && (
-          <div className="border-b border-white/10">
-            <SectionHeader
+          {/* Snapshots */}
+          {hasSnapshots && (
+            <SettingsGroup
+              icon={Images}
+              color="#BF5AF2"
               label="Snapshots"
-              expanded={snapshotsExpanded}
-              onToggle={() => setSnapshotsExpanded(!snapshotsExpanded)}
-              count={`${
+              value={`${
                 Object.keys(shownSnapshots).filter(
                   (k) => shownSnapshots[k] && !shownSnapshots[k].includes("error"),
                 ).length
               } views`}
-            />
-            {snapshotsExpanded && <SnapshotGallery snapshots={shownSnapshots} />}
-          </div>
-        )}
+              expanded={snapshotsExpanded}
+              onToggle={() => setSnapshotsExpanded(!snapshotsExpanded)}
+            >
+              <SnapshotGallery snapshots={shownSnapshots} />
+            </SettingsGroup>
+          )}
 
-        {/* Parameters */}
-        {hasParameters && (
-          <div className="border-b border-white/10">
-            <SectionHeader
+          {/* Parameters */}
+          {hasParameters && (
+            <SettingsGroup
+              icon={SlidersHorizontal}
+              color="#FF9F0A"
               label="Parameters"
+              value={`${Object.keys(shownParameters).length} params`}
               expanded={parametersExpanded}
               onToggle={() => setParametersExpanded(!parametersExpanded)}
-              count={`${Object.keys(shownParameters).length} params`}
-            />
-            {parametersExpanded && (
-              <div className="px-4 pb-4">
+            >
+              <div className="px-4 pb-4 pt-1">
                 <div className={isPreviewing ? "pointer-events-none opacity-60" : undefined}>
                   <ParameterPanel
                     parameters={shownParameters}
@@ -263,7 +294,7 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
                   />
                 </div>
                 {isPreviewing && (
-                  <p className="mt-2.5 text-[11px] text-white/60">
+                  <p className="mt-2.5 type-callout text-white/60">
                     Read-only while previewing v{pv?.version}
                   </p>
                 )}
@@ -278,7 +309,7 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
                   </div>
                 )}
                 {paramError && (
-                  <div className="mt-2 flex items-start gap-2 rounded-xl border border-[#FF453A]/20 bg-[#FF453A]/[0.07] px-3 py-2 text-[11px] leading-snug text-[#FF453A]">
+                  <div className="mt-2 flex items-start gap-2 rounded-[12px] border border-[#FF453A]/20 bg-[#FF453A]/[0.07] px-3 py-2 type-callout leading-snug text-[#FF453A]">
                     {paramError}
                   </div>
                 )}
@@ -291,7 +322,7 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
                       !chatSessionId ||
                       latestMessageOrder === null
                     }
-                    className="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-full bg-[#FA586A] px-4 type-body-emphasized text-white transition-colors duration-150 hover:bg-[#FF5F7A] disabled:cursor-not-allowed disabled:opacity-40"
+                    className="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-full bg-key px-4 type-body-emphasized text-white transition-colors duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <Save className="h-3.5 w-3.5" />
                     {isStoringIteration ? (
@@ -303,30 +334,30 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
                 )}
                 {modelStorageStatus && !isPreviewing && (
                   <div
-                    className={`mt-2 flex items-center gap-1.5 rounded-lg px-3 py-2 text-[11px] ring-1 ${
+                    className={`mt-2 flex items-center gap-1.5 rounded-[10px] px-3 py-2 type-callout ring-1 ${
                       storageOk
-                        ? "bg-white/[0.06] text-white/90 ring-white/[0.08]"
-                        : "bg-white/[0.05] text-white/60 ring-white/[0.06]"
+                        ? "bg-[#30D158]/[0.10] text-[#30D158] ring-[#30D158]/20"
+                        : "bg-white/[0.05] text-white/60 ring-white/10"
                     }`}
                   >
-                    {storageOk && <CheckCircle className="h-3 w-3 shrink-0" />}
+                    {storageOk && <CheckCircle className="h-3.5 w-3.5 shrink-0" />}
                     <span>{modelStorageStatus}</span>
                   </div>
                 )}
               </div>
-            )}
-          </div>
-        )}
+            </SettingsGroup>
+          )}
 
-        {/* Export */}
-        {hasExport && (
-          <div className="border-b border-white/10">
-            <SectionHeader
+          {/* Export */}
+          {hasExport && (
+            <SettingsGroup
+              icon={Download}
+              color="#30D158"
               label="Export"
+              value="STL · STEP · GLB"
               expanded={exportExpanded}
               onToggle={() => setExportExpanded(!exportExpanded)}
-            />
-            {exportExpanded && (
+            >
               <ExportSection
                 stlBase64={shownStlBase64}
                 stepBase64={shownStepBase64}
@@ -343,30 +374,31 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
                 currentCode={shownCode}
                 paramValues={shownParamValues}
               />
-            )}
-          </div>
-        )}
+            </SettingsGroup>
+          )}
 
-        {/* Generated Code */}
-        {hasCode && (
-          <div className="border-b border-white/10">
-            <SectionHeader
+          {/* Generated Code */}
+          {hasCode && (
+            <SettingsGroup
+              icon={Code2}
+              color="#5E5CE6"
               label="Generated Code"
+              value={shownCode ? `${shownCode.split("\n").length} lines` : undefined}
               expanded={codeExpanded}
               onToggle={() => setCodeExpanded(!codeExpanded)}
-              count={shownCode ? `${shownCode.split("\n").length} lines` : undefined}
-            />
-            {codeExpanded && <CodeSection code={shownCode} />}
-          </div>
-        )}
+            >
+              <CodeSection code={shownCode} />
+            </SettingsGroup>
+          )}
+        </div>
 
         {/* Empty State */}
         {isEmpty && (
-          <div className="flex flex-1 items-center justify-center p-6">
+          <div className="flex flex-1 items-center justify-center px-6 py-12">
             <div className="max-w-[220px] text-center">
-              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white/[0.05] p-3">
+              <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-[14px] bg-white/[0.05] p-3 ring-1 ring-white/10">
                 <svg
-                  className="h-full w-full text-white/60"
+                  className="h-full w-full text-key"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -379,7 +411,7 @@ export function InspectPanel({ store, onStoreIteration }: InspectPanelProps) {
                   />
                 </svg>
               </div>
-              <p className="text-[13px] leading-[18px] text-white/60">
+              <p className="type-callout leading-[18px] text-white/60">
                 Generate a model to see parameters and code
               </p>
             </div>

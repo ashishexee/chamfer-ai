@@ -206,9 +206,9 @@ function ReceiptRow({
   };
 
   return (
-    <div className="flex h-10 items-center justify-between gap-3 px-3.5 transition-colors duration-150 hover:bg-[#FA586A]/[0.06]">
+    <div className="flex h-10 items-center justify-between gap-3 px-3.5 transition-colors duration-150 hover:bg-key/[0.06]">
       <span className="flex min-w-0 items-center gap-2.5">
-        <Icon className="h-[15px] w-[15px] shrink-0 text-[#FA586A]" />
+        <Icon className="h-[15px] w-[15px] shrink-0 text-key" />
         <span className="truncate text-[11px] font-medium uppercase tracking-[0.08em] text-white/60">
           {label}
         </span>
@@ -302,9 +302,9 @@ function ArtifactRow({
   };
 
   return (
-    <div className="flex h-10 items-center justify-between gap-3 px-3.5 transition-colors duration-150 hover:bg-[#FA586A]/[0.06]">
+    <div className="flex h-10 items-center justify-between gap-3 px-3.5 transition-colors duration-150 hover:bg-key/[0.06]">
       <span className="flex min-w-0 items-center gap-2.5">
-        <Icon className="h-[15px] w-[15px] shrink-0 text-[#FA586A]" />
+        <Icon className="h-[15px] w-[15px] shrink-0 text-key" />
         <span className="truncate text-[11px] font-medium uppercase tracking-[0.08em] text-white/60">
           {label}
         </span>
@@ -353,7 +353,7 @@ function StatusRow({
   return (
     <div className="flex h-10 items-center justify-between gap-3 px-3.5">
       <span className="flex min-w-0 items-center gap-2.5">
-        <Icon className="h-[15px] w-[15px] shrink-0 text-[#FA586A]" />
+        <Icon className="h-[15px] w-[15px] shrink-0 text-key" />
         <span className="truncate text-[11px] font-medium uppercase tracking-[0.08em] text-white/40">
           {label}
         </span>
@@ -361,7 +361,7 @@ function StatusRow({
       <span
         className={cn(
           'flex items-center gap-1.5 text-[11px]',
-          status === 'uploading' ? 'text-[#FA586A]' : 'text-white/40',
+          status === 'uploading' ? 'text-key' : 'text-white/40',
         )}
       >
         {status === 'uploading' && <Loader2 className="h-3 w-3 animate-spin" />}

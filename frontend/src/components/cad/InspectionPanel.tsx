@@ -44,10 +44,10 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
   const status = invalid
     ? { text: 'Invalid geometry', dot: 'bg-[#FF453A]', cls: 'text-[#FF453A]' }
     : isClean
-      ? { text: 'Valid solid', dot: 'bg-white', cls: 'text-white' }
+      ? { text: 'Valid solid', dot: 'bg-[#30D158]', cls: 'text-[#30D158]' }
       : hasErrors
         ? { text: 'Validation errors', dot: 'bg-[#FF453A]', cls: 'text-[#FF453A]' }
-        : { text: 'Needs review', dot: 'bg-[#E6C15A]', cls: 'text-white' };
+        : { text: 'Needs review', dot: 'bg-[#FFD60A]', cls: 'text-[#FFD60A]' };
 
   const visionChecking = inspection.visionChecking;
   const visionVerified = inspection.visionVerified;
@@ -72,7 +72,7 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
   }
 
   return (
-    <div className="flex flex-col gap-3 px-4 pb-4 pt-3">
+    <div className="flex flex-col gap-3 px-4 pb-4 pt-2">
       {/* Quiet status line */}
       {size && (
         <div className="flex items-center gap-2">
@@ -85,7 +85,7 @@ export function InspectionPanel({ inspection }: InspectionPanelProps) {
 
       {/* Geometry summary card */}
       {size && (
-        <div className="overflow-hidden rounded-[14px] bg-white/[0.05] shadow-card ring-1 ring-white/10">
+        <div className="overflow-hidden rounded-[12px] bg-white/[0.04] ring-1 ring-white/[0.07]">
           <div className="flex items-start justify-between gap-3 px-3.5 pb-3 pt-3.5">
             <div>
               <div className="text-[11px] font-medium uppercase leading-none tracking-[0.08em] text-white/60">

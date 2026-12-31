@@ -113,7 +113,7 @@ export function RewindConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="inline-flex items-center justify-center gap-1.5 rounded-[14px] bg-[#FA586A] px-3.5 py-1.5 type-callout-emphasized text-white transition-opacity duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex items-center justify-center gap-1.5 rounded-[14px] bg-key px-3.5 py-1.5 type-callout-emphasized text-white transition-opacity duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
           >
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <History className="h-3.5 w-3.5" />}
             {busy ? "Rewinding…" : `Go back to v${target.version}`}

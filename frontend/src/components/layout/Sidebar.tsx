@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Plus, LogOut, Wallet, Copy, Check, Search, X, ChevronsUpDown, PanelLeftClose, PanelLeftOpen, Pencil, Download, MessageSquare } from 'lucide-react';
+import { Plus, LogOut, Wallet, Copy, Check, Search, X, ChevronsUpDown, PanelLeftClose, PanelLeftOpen, Pencil, Download, MessageSquare, Settings } from 'lucide-react';
 import { WalletAvatar } from '@/components/layout/WalletAvatar';
 import { NutIcon } from '@/components/hardware/NutIcon';
 import { GlideMenu } from '@/components/ui/glide-menu';
@@ -22,6 +22,7 @@ interface SidebarProps {
   onSelectSession?: (id: string) => void;
   onRenameSession?: (id: string, title: string) => void | Promise<void>;
   onExportData?: () => void | Promise<void>;
+  onOpenSettings?: () => void;
 }
 
 const SIDEBAR_MOTION = {
@@ -40,12 +41,12 @@ const navItem =
 const navIcon =
   'grid size-5 flex-none place-items-center transition-colors duration-200';
 const navIconIdle = 'text-white/60 group-hover:text-white';
-const navIconActive = 'text-[#FA586A] group-hover:text-[#FA586A]';
+const navIconActive = 'text-key group-hover:text-key';
 
 export function Sidebar({
   isOpen, onNewTask, onToggleSidebar, walletAddress, isConnected,
   isAuthLoading, onConnect, onDisconnect, email, onLinkWallet,
-  sessions, activeSessionId, onSelectSession, onRenameSession, onExportData,
+  sessions, activeSessionId, onSelectSession, onRenameSession, onExportData, onOpenSettings,
 }: SidebarProps) {
   const [copied, setCopied] = useState(false);
   const [query, setQuery] = useState('');
@@ -191,7 +192,7 @@ export function Sidebar({
               <button
                 type="button"
                 onClick={onNewTask}
-                className={`${navItem} ${!activeSessionId ? 'bg-[#FA586A]/[0.12]' : ''}`}
+                className={`${navItem} ${!activeSessionId ? 'bg-key/[0.12]' : ''}`}
               >
                 <span className={`${navIcon} ${!activeSessionId ? navIconActive : navIconIdle}`}>
                   <Plus className="h-[18px] w-[18px]" strokeWidth={2.2} />
@@ -209,7 +210,7 @@ export function Sidebar({
                 <TooltipTrigger asChild>
                   <button
                     onClick={onNewTask}
-                    className={`grid size-9 place-items-center rounded-[11px] transition-colors ${!activeSessionId ? 'bg-[#FA586A]/[0.12] text-[#FA586A]' : 'text-white/60 hover:bg-white/[0.05] hover:text-white'}`}
+                    className={`grid size-9 place-items-center rounded-[11px] transition-colors ${!activeSessionId ? 'bg-key/[0.12] text-key' : 'text-white/60 hover:bg-white/[0.05] hover:text-white'}`}
                   >
                     <Plus className="h-[18px] w-[18px]" strokeWidth={2.2} />
                   </button>
@@ -234,7 +235,7 @@ export function Sidebar({
                       onChange={(event) => setQuery(event.target.value)}
                       placeholder="Search chats"
                       aria-label="Search chat history"
-                      className="h-[34px] w-full rounded-full border border-white/[0.15] bg-page pl-8 pr-8 text-[12px] leading-[15px] text-white outline-none transition-colors placeholder:text-white/40 focus:border-[#FA586A]/60"
+                      className="h-[34px] w-full rounded-full border border-white/[0.15] bg-page pl-8 pr-8 text-[12px] leading-[15px] text-white outline-none transition-colors placeholder:text-white/40 focus:border-key/60"
                     />
                     {query && (
                       <button
@@ -265,7 +266,7 @@ export function Sidebar({
                             title={s.title}
                             className={`group/row relative z-10 flex h-9 w-full items-center gap-2.5 rounded-[11px] px-2.5 text-left transition-colors duration-150 ${
                               active
-                                ? 'bg-[#FA586A]/[0.12] text-white group-hover/glide:bg-[#FA586A]/[0.12]'
+                                ? 'bg-key/[0.12] text-white group-hover/glide:bg-key/[0.12]'
                                 : 'text-[color:var(--systemPrimary)] hover:bg-white/[0.05]'
                             }`}
                           >
@@ -297,7 +298,7 @@ export function Sidebar({
                                     finishRename(s.id);
                                   }}
                                   aria-label="Chat title"
-                                  className="min-w-0 flex-1 rounded-[8px] bg-[#FA586A]/[0.12] px-2 py-0.5 text-[13px] text-white outline-none ring-1 ring-[#FA586A]/60"
+                                  className="min-w-0 flex-1 rounded-[8px] bg-key/[0.12] px-2 py-0.5 text-[13px] text-white outline-none ring-1 ring-key/60"
                                 />
                                 <button
                                   type="button"
@@ -359,7 +360,8 @@ export function Sidebar({
           <div className="mt-auto px-3 pt-2">
             {isOpen ? (
               isConnected ? (
-                <div className="relative">
+                <div className="flex items-center gap-1">
+                <div className="relative min-w-0 flex-1">
                   <button
                     type="button"
                     data-wallet-trigger
@@ -468,14 +470,39 @@ export function Sidebar({
                       </button>
                     </div>
                   )}
+                  </div>
+                  {onOpenSettings && (
+                    <button
+                      type="button"
+                      onClick={onOpenSettings}
+                      aria-label="Settings"
+                      title="Settings"
+                      className="grid size-9 shrink-0 place-items-center rounded-[11px] text-white/60 transition-colors duration-150 hover:bg-white/[0.05] hover:text-white"
+                    >
+                      <Settings className="h-[18px] w-[18px]" strokeWidth={1.9} />
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="pb-2">
-                  <div className="px-2.5 pb-2">
-                    <p className="text-[13px] font-semibold leading-4 text-white">Sign in to Chamfer AI</p>
-                    <p className="mt-1 text-[11px] leading-[14px] text-white/60">
-                      Save and revisit your designs.
-                    </p>
+                  <div className="flex items-start justify-between gap-2 px-2.5 pb-2">
+                    <div>
+                      <p className="text-[13px] font-semibold leading-4 text-white">Sign in to Chamfer AI</p>
+                      <p className="mt-1 text-[11px] leading-[14px] text-white/60">
+                        Save and revisit your designs.
+                      </p>
+                    </div>
+                    {onOpenSettings && (
+                      <button
+                        type="button"
+                        onClick={onOpenSettings}
+                        aria-label="Settings"
+                        title="Settings"
+                        className="grid size-8 shrink-0 place-items-center rounded-[10px] text-white/60 transition-colors duration-150 hover:bg-white/[0.05] hover:text-white"
+                      >
+                        <Settings className="h-[18px] w-[18px]" strokeWidth={1.9} />
+                      </button>
+                    )}
                   </div>
                   <button
                     onClick={onConnect}
@@ -536,7 +563,7 @@ export function Sidebar({
                       <button
                         onClick={onConnect}
                         disabled={isAuthLoading}
-                        className="grid size-9 place-items-center rounded-full bg-[#FA233B] text-white transition-opacity duration-150 hover:opacity-90 disabled:opacity-50"
+                        className="grid size-9 place-items-center rounded-full bg-key-bg text-white transition-opacity duration-150 hover:opacity-90 disabled:opacity-50"
                       >
                         <Wallet className="h-4 w-4" />
                       </button>
@@ -544,6 +571,22 @@ export function Sidebar({
                     <TooltipContent side="right" className="flex flex-col">
                       <span className="font-semibold">Continue with Google</span>
                       <span className="text-xs text-muted-foreground">Sign in to save projects</span>
+                    </TooltipContent>
+                  </Tooltip>
+                )}
+                {onOpenSettings && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        onClick={onOpenSettings}
+                        aria-label="Settings"
+                        className="grid size-8 place-items-center rounded-full text-white/60 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white"
+                      >
+                        <Settings className="h-[18px] w-[18px]" strokeWidth={1.9} />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent side="right">
+                      <span className="font-semibold">Settings</span>
                     </TooltipContent>
                   </Tooltip>
                 )}

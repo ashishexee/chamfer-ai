@@ -18,11 +18,13 @@
     --systemQuaternary: #ffffff1a;
     --systemQuinary: #ffffff0d;
 
-    --keyColor: #fa586a;
-    --keyColor-rollover: #ff5f7a;
-    --keyColor-pressed: #ff4661;
-    --keyColorBG: #fa233b;
-    --selectionColor: #c11b2e;
+    --key-rgb: 250 88 106;
+    --key-bg-rgb: 250 35 59;
+    --keyColor: rgb(var(--key-rgb));
+    --keyColor-rollover: rgb(var(--key-rgb) / 0.9);
+    --keyColor-pressed: rgb(var(--key-rgb) / 0.8);
+    --keyColorBG: rgb(var(--key-bg-rgb));
+    --selectionColor: rgb(var(--key-bg-rgb));
 
     --systemRed: #ff453a;
     --systemGreen: #32d74b;
@@ -130,7 +132,7 @@
   }
 
   ::selection {
-    background: rgba(250, 88, 106, 0.32);
+    background: rgba(var(--key-rgb), 0.32);
     color: #fff;
   }
 
@@ -154,7 +156,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid rgba(250, 88, 106, 0.65);
+    outline: 2px solid rgba(var(--key-rgb), 0.65);
     outline-offset: 2px;
   }
 
@@ -385,7 +387,7 @@
   background-color: rgba(255, 255, 255, 0.28);
 }
 .resize-handle[data-resize-handle-state='drag'] {
-  background-color: rgba(250, 88, 106, 0.7);
+  background-color: rgba(var(--key-rgb), 0.7);
 }
 
 .bg-gradient-conic {
@@ -489,4 +491,14 @@
   .composer-controls .selector-chevron {
     display: none;
   }
+}
+
+/* Respect the in-app Reduce motion preference. */
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }
